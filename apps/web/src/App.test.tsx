@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { vi } from 'vitest'
 import { App } from './App'
 import { t } from './i18n'
 
@@ -14,5 +15,13 @@ describe('App 라우팅', () => {
     window.history.pushState({}, '', '/check')
     render(<App />)
     expect(screen.getByTestId('check-page')).toBeInTheDocument()
+  })
+
+  it('/ 에서도 인터넷이 끊기면 오프라인 배너를 보인다', () => {
+    window.history.pushState({}, '', '/')
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<App />)
+    expect(screen.getByText(t('common.offline'))).toBeInTheDocument()
+    spy.mockRestore()
   })
 })
