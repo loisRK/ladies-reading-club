@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(18);
 
 -- 가상 유저만 사용
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -52,13 +52,28 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 select lives_ok($$select public.save_push_subscription('https://e/1','p','a','ua')$$, '모모 구독 저장');
+select lives_ok($$select public.save_push_subscription('https://e/m','p','a','ua')$$, '모모 두 번째 구독 저장');
 select is((select count(*)::int from public.members), 9, 'active 모모는 전원 보임(시드 5 + 테스트 4)');
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 select lives_ok($$select public.save_push_subscription('https://e/1','p2','a2','ua2')$$, '보리가 같은 endpoint 저장');
-select is((select count(*)::int from public.push_subscriptions), 1, '보리에게는 자기 구독 1행만 보임(모모 행 안 보임)');
+select is((select count(*)::int from public.push_subscriptions), 1, '보리에게는 자기 구독 1행만 보임(모모의 e/m은 안 보임)');
+create temp table del_count (n int);
+grant all on del_count to authenticated;
+do $$
+declare n int;
+begin
+  delete from public.push_subscriptions where member_id = '00000000-0000-0000-0000-0000000000a2';
+  get diagnostics n = row_count;
+  insert into del_count values (n);
+end $$;
+select is((select n from del_count), 0, '보리가 모모 구독 DELETE는 0행');
+select throws_ok($$insert into public.push_subscriptions (member_id, endpoint, p256dh, auth)
+  values ('00000000-0000-0000-0000-0000000000a2', 'https://e/x', 'p', 'a')$$,
+  '42501', null, '모모 member_id로 직접 INSERT는 RLS 위반');
 reset role;
+select is((select count(*)::int from public.push_subscriptions), 2, '전체 구독은 2행(보리 e/1, 모모 e/m)');
 select is((select member_id::text from public.push_subscriptions where endpoint = 'https://e/1'),
           '00000000-0000-0000-0000-0000000000a1', 'endpoint 하나, 주인은 보리');
 
