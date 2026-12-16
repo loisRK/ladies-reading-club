@@ -1,0 +1,15 @@
+{
+  "name": "ladies-reading-club",
+  "private": true,
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "test": "npm test -w apps/web",
+    "test:functions": "deno test --allow-env --permit-no-files supabase/functions",
+    "check:functions": "if [ -n \"$(find supabase/functions -name '*.ts' -print -quit)\" ]; then deno check supabase/functions/ && deno lint supabase/functions/; else echo 'no function sources yet'; fi",
+    "typecheck": "npm run typecheck -w apps/web",
+    "lint": "npm run lint -w apps/web",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db"
+  }
+}
