@@ -59,11 +59,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .eq('member_id', uid)
   if (subsErr) return json(500, { error: 'server_error' })
   const rows: SubRow[] = subs ?? []
-  if (rows.length === 0) return json(200, { sent: 0, removed: 0, failed: 0 })
 
   if (parsed.delaySeconds > 0) await new Promise((r) => setTimeout(r, parsed.delaySeconds * 1000))
+  if (rows.length === 0) return json(200, { sent: 0, removed: 0, failed: 0 })
 
-  webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate)
+  try {
+    webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate)
+  } catch {
+    return json(500, { error: 'server_misconfigured' })
+  }
   const { title, body } = pushText(parsed.kind, locale)
   const payload = JSON.stringify({ title, body, url: '/check?from=push', badge: 1 })
 
@@ -76,7 +80,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const res = await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         payload,
-        { TTL: 60 },
+        { TTL: 3600, urgency: 'high' },
       )
       status = res.statusCode
     } catch (e) {
@@ -87,13 +91,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const kind = classifyPushResponse(status)
     if (kind === 'ok') okIds.push(s.id)
     else if (kind === 'gone') goneIds.push(s.id)
-    else failed++
+    else {
+      failed++
+      console.warn('push failed', status)
+    }
   }))
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false } })
-  if (goneIds.length) await admin.from('push_subscriptions').delete().in('id', goneIds)
-  if (okIds.length) {
-    await admin.from('push_subscriptions').update({ last_ok_at: new Date().toISOString() }).in('id', okIds)
+  let removed = goneIds.length
+  if (goneIds.length) {
+    const { error } = await admin.from('push_subscriptions').delete().in('id', goneIds)
+    if (error) {
+      removed = 0
+      console.error('cleanup failed', error.code)
+    }
   }
-  return json(200, { sent: okIds.length, removed: goneIds.length, failed })
+  if (okIds.length) {
+    const { error } = await admin.from('push_subscriptions')
+      .update({ last_ok_at: new Date().toISOString() }).in('id', okIds)
+    if (error) console.error('cleanup failed', error.code)
+  }
+  return json(200, { sent: okIds.length, removed, failed })
 })
