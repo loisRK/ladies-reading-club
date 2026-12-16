@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0d3a">
+<title>교환독서 — 화면 시안 v1.1</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@500;700;800;900&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* ── Design.md 토큰 ─────────────────────────────── */
+:root{
+  --primary:#5865f2; --on-primary:#fff; --green:#35ed7e; --magenta:#ec48bd; --link:#00b0f4;
+  --canvas:#0a0d3a; --indigo:#1e2353; --indigo-2:#283070; --onyx:#23272a; --black:#000;
+  --ink:#fff; --ink-2:rgba(255,255,255,.7); --ink-3:rgba(255,255,255,.45); --ink-dark:#000;
+  --line:rgba(255,255,255,.08);
+  --r-xs:6px; --r-sm:12px; --r-md:14px; --r-lg:16px; --r-xl:40px; --r-pill:50px; --r-full:9999px;
+  --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',system-ui,sans-serif;
+  --num:'Space Grotesk',var(--font);
+  --glow:0 3px 68px rgba(69,42,124,.1);
+  --grad:linear-gradient(135deg,#5865f2 0%,#8a4fe0 50%,#ec48bd 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{font-family:var(--font);background:#05061c;color:var(--ink);display:flex;gap:48px;justify-content:center;align-items:flex-start;padding:32px 24px;word-break:keep-all;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit;color:inherit}
+em{font-style:normal}
+
+/* ── 폰 프레임 ─────────────────────────────── */
+.phone{position:relative;width:390px;height:844px;border-radius:56px;background:var(--canvas);overflow:hidden;flex:none;
+  box-shadow:0 0 0 12px #13152d,0 0 0 13px #2d3160,0 40px 120px rgba(88,101,242,.28)}
+.mesh{position:absolute;inset:-25%;pointer-events:none;filter:blur(8px);
+  background:radial-gradient(38% 28% at 18% 8%,rgba(88,101,242,.55),transparent 70%),
+             radial-gradient(32% 26% at 92% 26%,rgba(236,72,189,.32),transparent 70%),
+             radial-gradient(44% 34% at 28% 92%,rgba(120,64,210,.34),transparent 70%);
+  animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(5%,-4%) rotate(8deg)}}
+.statusbar{position:absolute;top:0;left:0;right:0;height:54px;display:flex;justify-content:space-between;align-items:center;padding:16px 34px 0 40px;font-weight:600;font-size:16px;z-index:40;pointer-events:none}
+.statusbar.dark{color:#000}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:122px;height:35px;background:#000;border-radius:20px;z-index:41}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:62px 20px 120px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.no-tab{padding-bottom:48px}
+
+/* ── 글자 ─────────────────────────────── */
+.eyebrow{font-size:14px;font-weight:600;color:var(--ink-2);letter-spacing:.01em}
+.d-xl{font-size:40px;font-weight:900;line-height:1.1;letter-spacing:-.03em}
+.d-lg{font-size:32px;font-weight:850;line-height:1.12;letter-spacing:-.025em}
+.h-md{font-size:22px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
+.h-sm{font-size:18px;font-weight:700;line-height:1.3}
+.body{font-size:16px;line-height:1.55;color:var(--ink-2)}
+.small{font-size:14px;font-weight:500;color:var(--ink-2);line-height:1.45}
+.tiny{font-size:12px;color:var(--ink-3)}
+.num{font-family:var(--num);font-weight:700;letter-spacing:-.02em}
+.gt{background:linear-gradient(90deg,#8f98ff,#ff7fd6);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ── 버튼 ─────────────────────────────── */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:14px 24px;border-radius:var(--r-sm);font-size:17px;font-weight:700;width:100%;transition:transform .12s,filter .12s;text-align:center}
+.btn:active{transform:scale(.97);filter:brightness(.92)}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-green{background:var(--green);color:#000}
+.btn-white{background:#fff;color:#000;border-radius:var(--r-lg)}
+.btn-ghost{background:var(--indigo);color:#fff;border-radius:var(--r-lg)}
+.btn-ghost.on-card{background:rgba(255,255,255,.09)}
+.btn-sm{min-height:42px;padding:8px 16px;font-size:15px;border-radius:var(--r-sm)}
+.btn-auto{width:auto}
+.btn-text{color:var(--link);font-weight:600;font-size:15px;padding:10px;display:inline-block}
+.btn-row{display:flex;gap:8px}
+.done-note{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:var(--r-sm);background:rgba(255,255,255,.06);font-size:14px;font-weight:600;color:var(--ink-2);padding:8px 12px;text-align:center}
+
+/* ── 카드·뱃지 ─────────────────────────────── */
+.card{background:var(--indigo);border-radius:24px;padding:20px}
+.card + .card{margin-top:12px}
+.feature{border-radius:28px;padding:24px;background:var(--grad);position:relative;overflow:hidden}
+.feature.magenta{background:linear-gradient(140deg,#ec48bd,#b23ad8 60%,#6b46e8)}
+.sec-h{display:flex;align-items:center;gap:8px;margin:30px 2px 12px;font-size:19px;font-weight:800}
+.sec-h .cnt{font-family:var(--num);font-size:13px;background:var(--magenta);border-radius:var(--r-lg);padding:1px 9px;font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-lg);font-size:13px;font-weight:600;background:rgba(255,255,255,.09);white-space:nowrap}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.badge.READING i{background:#8f98ff}
+.badge.READY i,.badge.TRANSIT i,.badge.RETURNING i{background:var(--magenta)}
+.badge.HOME i,.badge.RESTING i{background:var(--link)}
+.badge.hot{background:var(--magenta);color:#fff}
+.avatar{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;font-weight:800;font-size:15px;color:#fff;flex:none}
+.avatar.lg{width:72px;height:72px;font-size:28px}
+.avatar.sm{width:26px;height:26px;font-size:12px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.ellipsis{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.divider{height:1px;background:var(--line);margin:14px 0}
+
+/* ── 책 표지 (색 블록) ─────────────────────────────── */
+.cover{position:relative;aspect-ratio:2/3;border-radius:6px 12px 12px 6px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;color:#fff;flex:none;box-shadow:inset 4px 0 0 rgba(0,0,0,.18),var(--glow)}
+.cover b{font-weight:800;line-height:1.18;letter-spacing:-.02em}
+.cover span{opacity:.8}
+.cover::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.18),transparent 40%)}
+
+/* ── 탭 바 ─────────────────────────────── */
+.tabbar{position:absolute;left:12px;right:12px;bottom:22px;height:70px;border-radius:26px;background:rgba(22,26,74,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);display:flex;justify-content:space-around;align-items:center;z-index:20;border:1px solid var(--line);padding:0 6px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--ink-3);padding:8px 0;border-radius:18px;flex:1;transition:.2s}
+.tab svg{width:24px;height:24px}
+.tab.on{color:#fff;background:var(--primary)}
+.tab .dot{position:absolute;margin:-2px 0 0 18px;width:8px;height:8px;border-radius:50%;background:var(--magenta)}
+
+/* ── 홈 ─────────────────────────────── */
+.task{background:var(--indigo);border-radius:24px;padding:18px}
+.task + .task{margin-top:12px}
+.task-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.task-h b{font-size:17px;font-weight:800}
+.mini-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.mini{display:flex;align-items:center;gap:12px}
+.mini .t{font-weight:700;font-size:15px}
+.hint{display:flex;gap:8px;font-size:13px;color:var(--ink-2);background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;margin-top:10px;line-height:1.45}
+
+/* ── 책장 ─────────────────────────────── */
+.search{display:flex;align-items:center;gap:10px;background:var(--indigo);border-radius:var(--r-lg);padding:0 16px;height:50px;margin-top:16px}
+.search input{flex:1;background:none;border:0;outline:0;font-size:16px}
+.search input::placeholder{color:var(--ink-3)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:14px -20px 0;padding:0 20px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 15px;border-radius:var(--r-pill);background:var(--indigo);font-size:14px;font-weight:700;color:var(--ink-2)}
+.chip.on{background:#fff;color:#000}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.bcard{background:var(--indigo);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.bcard .t{font-weight:800;font-size:15px;line-height:1.25}
+.bcard .actions{margin-top:auto}
+
+/* ── 현황 ─────────────────────────────── */
+.stat{background:var(--primary);border-radius:28px;padding:20px 8px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:16px}
+.stat .n{font-family:var(--num);font-size:34px;font-weight:700;line-height:1}
+.stat .l{font-size:12px;font-weight:600;margin-top:6px;opacity:.85}
+.seg{display:flex;background:var(--indigo);border-radius:14px;padding:4px;margin-top:16px}
+.seg button{flex:1;height:38px;border-radius:10px;font-size:14px;font-weight:700;color:var(--ink-2)}
+.seg button.on{background:#fff;color:#000}
+.mx-wrap{overflow-x:auto;border-radius:20px;background:var(--indigo);margin-top:14px}
+table.mx{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+.mx th,.mx td{padding:9px 3px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+.mx tr:last-child td{border-bottom:0}
+.mx th{font-size:12px;font-weight:700;color:var(--ink-2);padding-top:12px}
+.mx .bk{position:sticky;left:0;background:var(--indigo);text-align:left;z-index:2;padding-left:14px;max-width:112px;width:112px}
+.mx .bk b{display:block;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.mx .bk span{font-size:11px;color:var(--ink-3)}
+.mx .me{background:rgba(88,101,242,.28)}
+.mx th.me{color:#fff}
+.mx td.cell{cursor:pointer;font-size:15px}
+.mx td.cell .q{font-family:var(--num);font-size:11px;font-weight:700;vertical-align:super}
+.mx .pg{font-family:var(--num);font-size:12px;color:var(--ink-2);padding-right:10px}
+.mx tfoot td{font-family:var(--num);font-weight:700;font-size:13px;color:var(--ink-2);border-bottom:0}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:12px;font-size:12px;color:var(--ink-2);background:rgba(255,255,255,.04);border-radius:16px;padding:14px}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:4px}
+
+/* ── 책 상세 ─────────────────────────────── */
+.topbar{display:flex;justify-content:space-between;align-items:center;margin:0 -8px 8px}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08)}
+.iconbtn svg{width:22px;height:22px}
+.status-line{display:flex;align-items:center;gap:12px;background:var(--indigo);border-radius:20px;padding:16px 18px;margin-top:20px;font-size:16px;font-weight:700}
+.status-line .em{font-size:26px}
+.journey{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
+.jn{display:inline-flex;align-items:center;gap:6px;padding:6px 10px 6px 6px;border-radius:var(--r-pill);background:rgba(255,255,255,.07);font-size:13px;font-weight:700}
+.jn.now{background:var(--primary)}
+.jn.next{outline:2px dashed var(--magenta);background:transparent}
+.jn.wait{opacity:.55}
+.jarrow{color:var(--ink-3);font-size:12px}
+details.acc{background:var(--indigo);border-radius:var(--r-lg);margin-top:12px}
+details.acc summary{list-style:none;padding:18px 20px;font-weight:700;font-size:16px;display:flex;justify-content:space-between;cursor:pointer}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc summary::after{content:"+";font-size:20px;line-height:1;color:var(--ink-2)}
+details.acc[open] summary::after{content:"–"}
+details.acc .in{padding:0 20px 18px;font-size:14px;color:var(--ink-2);line-height:1.6}
+
+/* ── 온보딩 ─────────────────────────────── */
+.inapp-bar{position:absolute;top:0;left:0;right:0;height:96px;background:#111;z-index:10;display:flex;align-items:flex-end;padding:0 14px 10px;gap:10px;font-size:14px;color:#ddd}
+.inapp-bar .url{flex:1;text-align:center;font-size:13px;line-height:1.3}
+.inapp-bar .url small{display:block;color:#888;font-size:11px}
+.inapp-bar .dots{font-size:22px;letter-spacing:1px;padding:0 6px;border-radius:8px;position:relative}
+.pointer{position:absolute;z-index:11;font-size:30px;animation:poke 1.1s ease-in-out infinite}
+@keyframes poke{50%{transform:translate(-5px,-7px)}}
+.ring{position:absolute;width:44px;height:44px;border-radius:50%;border:3px solid var(--green);z-index:11;animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.5);opacity:0}}
+.method{background:var(--indigo);border-radius:24px;padding:20px;margin-top:12px}
+.method .tag{display:inline-block;font-size:12px;font-weight:800;color:var(--magenta);margin-bottom:8px;letter-spacing:.04em}
+.step{display:flex;gap:14px;align-items:center;border-radius:var(--r-lg);padding:18px;background:linear-gradient(135deg,#ec48bd,#a43fd9);margin-top:10px}
+.step .n{font-family:var(--num);font-size:34px;font-weight:700;line-height:1;width:28px;flex:none}
+.step .tx{flex:1;font-size:16px;font-weight:600;line-height:1.4}
+.step .tx b{font-weight:900}
+.step svg{flex:none;width:64px;height:64px}
+.step.plain{background:var(--indigo)}
+.safari-bar{position:absolute;left:0;right:0;bottom:0;height:92px;background:#f5f5f7;z-index:10;display:flex;justify-content:space-around;align-items:flex-start;padding-top:14px;color:#0a84ff}
+.safari-bar svg{width:26px;height:26px}
+.arrow-hint{position:absolute;left:50%;bottom:104px;transform:translateX(-50%);z-index:11;display:flex;flex-direction:column;align-items:center;gap:4px;animation:bob 1s ease-in-out infinite}
+.arrow-hint .lbl{background:var(--green);color:#000;font-weight:800;font-size:14px;padding:7px 14px;border-radius:var(--r-pill);white-space:nowrap}
+.arrow-hint .ar{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:14px solid var(--green)}
+@keyframes bob{50%{transform:translate(-50%,8px)}}
+.appicon{width:96px;height:96px;border-radius:24px;background:var(--grad);display:grid;place-items:center;box-shadow:0 20px 60px rgba(236,72,189,.35)}
+.field{background:var(--indigo);border-radius:var(--r-lg);padding:0 18px;height:60px;display:flex;align-items:center;border:2px solid transparent}
+.field:focus-within{border-color:var(--primary)}
+.field input{flex:1;background:none;border:0;outline:0;font-size:20px;font-weight:700}
+.dots-prog{display:flex;gap:6px;margin-bottom:28px}
+.dots-prog i{height:6px;flex:1;border-radius:3px;background:rgba(255,255,255,.14)}
+.dots-prog i.on{background:var(--primary)}
+.center{text-align:center}
+.bottom-cta{position:absolute;left:20px;right:20px;bottom:40px;z-index:5}
+
+/* ── 토스트·시트·알림 흉내 ─────────────────────────────── */
+.toast{position:absolute;left:14px;right:14px;bottom:106px;background:#fff;color:#000;border-radius:18px;padding:14px 16px;display:flex;gap:12px;justify-content:space-between;align-items:center;font-weight:600;font-size:15px;z-index:50;transform:translateY(16px);opacity:0;transition:.25s;pointer-events:none;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.toast.show{opacity:1;transform:none;pointer-events:auto}
+.toast.no-tab{bottom:40px}
+.toast button{color:var(--primary);font-weight:800;white-space:nowrap;padding:4px}
+.toast .bar5{position:absolute;left:16px;right:16px;bottom:6px;height:3px;border-radius:2px;background:#e8e8ef;overflow:hidden}
+.toast .bar5 i{display:block;height:100%;background:var(--primary);transform-origin:left}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:60;opacity:0;pointer-events:none;transition:.2s}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--indigo);border-radius:30px 30px 0 0;padding:12px 20px 40px;z-index:61;transform:translateY(105%);transition:.32s cubic-bezier(.2,.8,.2,1);max-height:85%;overflow:auto}
+.sheet.show{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin:0 auto 18px}
+.sitem{display:flex;align-items:center;gap:14px;width:100%;padding:16px 12px;border-radius:14px;font-size:16px;font-weight:600;text-align:left}
+.sitem:active{background:rgba(255,255,255,.06)}
+.sitem .ic{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:18px}
+.sitem small{display:block;font-size:13px;color:var(--ink-3);font-weight:500;margin-top:2px}
+.push{position:absolute;top:10px;left:10px;right:10px;background:rgba(242,242,247,.95);color:#000;backdrop-filter:blur(20px);border-radius:22px;padding:12px 14px;display:flex;gap:10px;align-items:center;z-index:70;transform:translateY(-150%);transition:.45s cubic-bezier(.2,.9,.3,1.15);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.push.show{transform:none}
+.push .pi{width:38px;height:38px;border-radius:9px;background:var(--grad);flex:none;display:grid;place-items:center}
+.push b{font-size:14px}.push p{font-size:14px;line-height:1.3}
+.push .tm{margin-left:auto;align-self:flex-start;font-size:12px;color:#888}
+.ios-alert{position:absolute;inset:0;z-index:80;background:rgba(0,0,0,.35);display:none;place-items:center}
+.ios-alert.show{display:grid}
+.ios-alert .box{width:270px;background:rgba(235,235,240,.97);border-radius:14px;color:#000;text-align:center;overflow:hidden}
+.ios-alert .bd{padding:18px 16px}
+.ios-alert b{font-size:17px;display:block;margin-bottom:4px;line-height:1.3}
+.ios-alert p{font-size:13px}
+.ios-alert .bt{display:flex;border-top:1px solid rgba(0,0,0,.15)}
+.ios-alert .bt button{flex:1;padding:12px;color:#0a84ff;font-size:17px}
+.ios-alert .bt button+button{border-left:1px solid rgba(0,0,0,.15);font-weight:600}
+.toggle{width:52px;height:32px;border-radius:16px;background:rgba(255,255,255,.18);position:relative;transition:.2s;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:var(--primary)}
+.toggle.on::after{left:23px}
+
+/* ── 결산 스토리 ─────────────────────────────── */
+.story{position:absolute;inset:0;z-index:90;background:var(--grad);display:none;flex-direction:column;padding:60px 28px 48px;cursor:pointer}
+.story.show{display:flex}
+.story .prog{display:flex;gap:4px}
+.story .prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}
+.story .prog i.on{background:#fff}
+.story .x{position:absolute;top:70px;right:22px;font-size:24px;font-weight:700}
+.story .sb{margin-top:auto;margin-bottom:auto}
+.story .big{font-family:var(--num);font-size:120px;font-weight:700;line-height:.9;letter-spacing:-.05em}
+
+/* ── 옆 패널 ─────────────────────────────── */
+.panel{width:340px;flex:none;position:sticky;top:32px;max-height:calc(100vh - 64px);overflow:auto;padding-bottom:20px;scrollbar-width:thin}
+.panel h1{font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
+.panel .grp{margin-top:26px}
+.panel .gl{font-size:13px;font-weight:800;color:var(--magenta);letter-spacing:.06em;margin-bottom:10px}
+.panel .jump{display:flex;flex-wrap:wrap;gap:6px}
+.panel .jump button{padding:8px 12px;border-radius:10px;background:var(--indigo);font-size:13px;font-weight:600}
+.panel .jump button.on{background:var(--primary)}
+.panel ol{padding-left:18px;font-size:13.5px;line-height:1.6;color:var(--ink-2)}
+.panel ol li{margin-bottom:6px}
+.panel ol b{color:#fff}
+.panel .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.panel .sw{border-radius:12px;height:54px;display:flex;align-items:flex-end;padding:6px;font-size:10px;font-family:var(--num);font-weight:700}
+.panel label.sw-t{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer}
+
+/* 추측 표시 */
+body.show-guess [data-guess]{outline:2px dashed #ffd36e;outline-offset:3px;position:relative}
+body.show-guess [data-guess]::before{content:"추측: " attr(data-guess);position:absolute;top:-12px;left:6px;z-index:9;background:#ffd36e;color:#000;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+
+@media (max-width:820px){
+  body{flex-direction:column;align-items:center;padding:0;gap:0}
+  .phone{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  .island,.statusbar{display:none}
+  .view{padding-top:calc(env(safe-area-inset-top) + 20px)}
+  .panel{position:static;width:100%;padding:36px 20px 60px;max-height:none}
+}
+
+/* ── v1.1: 이미지 표지 ─────────────────────────────── */
+.cover{display:block;padding:0;background:#222;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.cover img{display:block;width:100%;height:100%;object-fit:cover}
+.cover::after{background:linear-gradient(90deg,rgba(0,0,0,.22) 0,rgba(255,255,255,.18) 3%,transparent 7%),linear-gradient(120deg,rgba(255,255,255,.12),transparent 40%)}
+.story .covers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:22px 0}
+.story .covers .cover{width:100%!important;transform:rotate(var(--r))}
+
+/* ── v1.1: 영어 ─────────────────────────────── */
+html[lang=en] .d-xl,html[lang=en] .d-lg,html[lang=en] .h-md,html[lang=en] .story .big,html[lang=en] .panel h1{font-family:'Hanken Grotesk',var(--font)}
+html[lang=en] .d-xl{font-weight:900;letter-spacing:-.04em;font-size:38px}
+html[lang=en] .d-lg{font-weight:800;letter-spacing:-.035em;font-size:30px}
+html[lang=en] .h-md{font-weight:800;letter-spacing:-.02em}
+html[lang=en] .view .eyebrow{letter-spacing:.06em;text-transform:uppercase;font-size:12px;font-weight:700}
+html[lang=en] .tab{font-size:11px}
+html[lang=en] body{word-break:normal;overflow-wrap:break-word}
+html[lang=en] .btn{letter-spacing:-.005em}
+
+/* ── v1.1: 아이콘 후보 ─────────────────────────────── */
+.homescreen{background:linear-gradient(160deg,#2b4f8a,#c56aa0 60%,#f3a37a);border-radius:22px;padding:18px 14px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}
+.hs-app{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10.5px;font-weight:500;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);text-align:center}
+.hs-app .ic{width:56px;height:56px;border-radius:13px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.hs-app .ic svg{width:100%;height:100%;display:block}
+.hs-app .ic.blank{background:rgba(255,255,255,.25)}
+.hs-app.cand .ic{outline:2px solid #ffd36e;outline-offset:2px}
+.langsw{display:flex;gap:6px}
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="mesh"></div>
+  <div class="island"></div>
+  <div class="statusbar" id="sbar"><span>9:41</span><span>
+    <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor"><rect x=".5" y=".5" width="22" height="11" rx="3.5" opacity=".5"/><rect x="2.5" y="2.5" width="16" height="7" rx="2" fill="currentColor" stroke="none"/></svg></span></div>
+  <div class="view" id="view"></div>
+  <nav class="tabbar" id="tabbar"></nav>
+  <div class="toast" id="toast"><span id="toastMsg"></span><button id="undoBtn"></button><div class="bar5"><i id="toastBar"></i></div></div>
+  <div class="scrim" id="scrim" data-a="closeSheet"></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="push" id="push"><div class="pi">📚</div><div class="grow"><b id="pushT"></b><p id="pushB"></p></div><span class="tm" id="pushTm"></span></div>
+  <div class="ios-alert" id="iosAlert"></div>
+  <div class="story" id="story"></div>
+</div>
+
+<aside class="panel">
+  <p class="eyebrow">ladies-reading-club · 화면 시안 v1.1</p>
+  <h1>교환독서 앱<br><span class="gt">화면 둘러보기</span></h1>
+  <p class="small" style="margin-top:10px">폰 화면 안의 버튼은 실제로 눌려요. 데이터는 가짜고, 새로고침하면 처음으로 돌아가요.</p>
+
+  <div class="grp"><div class="gl">폰 언어</div><div class="jump" id="langs"></div>
+    <p class="tiny" style="margin-top:8px">처음엔 이 기기(브라우저)의 언어 설정을 따라가요. 실제 앱도 아이폰 언어 설정을 보고 정해요.</p></div>
+
+  <div class="grp"><div class="gl">화면 바로가기</div><div class="jump" id="jump"></div></div>
+
+  <div class="grp"><div class="gl">누구 화면으로 볼까</div><div class="jump" id="who"></div>
+    <p class="tiny" style="margin-top:8px">사람을 바꾸면 홈·책장 버튼이 그 사람 기준으로 바뀌어요.</p></div>
+
+  <div class="grp"><div class="gl">홈 화면 아이콘 후보</div>
+    <div class="homescreen" id="hs"></div>
+    <p class="tiny" style="margin-top:8px">노란 테두리가 후보예요. 지금은 진짜 아이콘 파일이 없어서, 고르면 180×180 PNG로 만들어요.</p></div>
+
+  <div class="grp"><div class="gl">추측한 부분</div>
+    <label class="sw-t"><span class="toggle" id="guessT"></span>화면에 노란 점선으로 표시</label>
+    <ol style="margin-top:12px">
+      <li><b>어두운 남색 배경 하나만</b> 만들었어요. Design.md가 다크 전용이라 밝은 모드는 안 넣었어요.</li>
+      <li><b>글자 크기를 폰에 맞게 줄였어요.</b> 문서의 82px 제목은 웹사이트 기준이라 40px로 맞췄어요.</li>
+      <li><b>한글은 Pretendard 아주 굵게(900)</b>, 숫자는 Space Grotesk.</li>
+      <li><b>영어 제목은 Hanken Grotesk 800~900</b>(Design.md가 권한 대체 글꼴), 본문은 Pretendard 영문(Inter 계열). 대문자 제목은 작은 머리글에만 썼어요.</li>
+      <li><b>영어 앱 이름 "Book Relay"</b>, 한국어 "교환독서" 둘 다 임시예요.</li>
+      <li><b>초록 버튼은 화면마다 가장 중요한 것 하나</b>에만: 받았어요, 알림 켜기, 등록.</li>
+      <li><b>"쉬는 책 ☕"(영어 Resting)</b> 이름은 제가 지었어요.</li>
+      <li><b>책 표지는 제가 그린 가짜 표지</b>예요. 실제 앱은 알라딘 검색 결과의 표지 주소를 그대로 넣고, 표지가 없으면 색 블록으로 보여 줘요.</li>
+      <li><b>친구 이름은 영어 모드에서도 그대로</b> 보여요. 각자 정한 이름이라서요.</li>
+      <li><b>토스트는 흰색</b>으로 뒤집었어요. 남색 위에 남색이면 안 보여서요.</li>
+    </ol></div>
+
+  <div class="grp"><div class="gl">Design.md에서 가져온 것</div>
+    <div class="swatches">
+      <div class="sw" style="background:#5865f2">#5865f2<br>주 버튼</div>
+      <div class="sw" style="background:#35ed7e;color:#000">#35ed7e<br>핵심 버튼</div>
+      <div class="sw" style="background:#ec48bd">#ec48bd<br>단계·뱃지</div>
+      <div class="sw" style="background:#00b0f4">#00b0f4<br>링크</div>
+      <div class="sw" style="background:#0a0d3a;border:1px solid #333">#0a0d3a<br>배경</div>
+      <div class="sw" style="background:#1e2353">#1e2353<br>카드</div>
+      <div class="sw" style="background:var(--grad);grid-column:span 2">그라데이션 배경·카드</div>
+    </div>
+    <p class="small" style="margin-top:10px">모서리 12·16·24px, 간격 8px 단위, 그림자 대신 색과 그라데이션으로 깊이.</p>
+  </div>
+  <div class="grp"><button class="btn btn-ghost btn-sm" data-a="reset">데이터 처음으로</button></div>
+</aside>
+
+<script>
+/* ── 언어 ─────────────────────────────── */
+let LANG=(navigator.language||'ko').toLowerCase().startsWith('ko')?'ko':'en';
+const L=(ko,en)=>LANG==='ko'?ko:en;
+const APP=()=>L('교환독서','Book Relay');
+function ord(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+
+/* ── 가짜 데이터 (가상 닉네임) ─────────────────────────────── */
+const MEMBERS=['보리','모모','두부','콩이','밤톨'];
+const ADMIN='보리';
+const AV={보리:'#5865f2',모모:'#ec48bd',두부:'#16a35a',콩이:'#0094d4',밤톨:'#c2410c'};
+function seed(){return [
+ {id:1,t:'여름의 끝에서',a:'한서윤',owner:'모모',holder:'보리',state:'READY',to:'두부',queue:[],readers:['모모','콩이','보리'],sep:[],path:['모모','콩이','보리']},
+ {id:2,t:'느린 편지',a:'이도담',owner:'보리',holder:'보리',state:'READY',to:'두부',queue:[],readers:['보리'],sep:[],path:['보리']},
+ {id:3,t:'바다로 가는 우체국',a:'오하람',owner:'콩이',holder:'콩이',state:'TRANSIT',to:'보리',queue:[],readers:['콩이'],sep:[],path:['콩이']},
+ {id:4,t:'달 아래 식탁',a:'문새벽',owner:'밤톨',holder:'콩이',state:'READY',to:'보리',queue:['모모'],readers:['밤톨','콩이'],sep:[],path:['밤톨','콩이']},
+ {id:5,t:'밤의 도서관',a:'정이안',owner:'두부',holder:'보리',state:'READING',to:null,queue:['콩이'],readers:['두부','모모'],sep:[],path:['두부','모모','보리']},
+ {id:6,t:'작은 숲 일기',a:'서나무',owner:'모모',holder:'밤톨',state:'READING',to:null,queue:['콩이','보리'],readers:['모모','두부'],sep:[],path:['모모','두부','밤톨']},
+ {id:7,t:'두 번째 봄',a:'윤가을',owner:'보리',holder:'모모',state:'RESTING',to:null,queue:[],readers:['보리','두부','모모'],sep:[],path:['보리','두부','모모']},
+ {id:8,t:'겨울 정원',a:'최온',owner:'두부',holder:'두부',state:'HOME',to:null,queue:[],readers:['두부','모모'],sep:[],path:['두부','모모','두부']},
+ {id:9,t:'오후의 레시피',a:'김단',owner:'콩이',holder:'밤톨',state:'READING',to:null,queue:[],readers:['콩이','보리'],sep:[],path:['콩이','보리','밤톨']},
+ {id:10,t:'구름 수집가',a:'하로운',owner:'콩이',holder:'두부',state:'RETURNING',to:'콩이',queue:[],readers:['콩이','모모','두부'],sep:[],path:['콩이','모모','두부']},
+ {id:11,t:'고양이 산책법',a:'류보미',owner:'밤톨',holder:'밤톨',state:'HOME',to:null,queue:[],readers:['밤톨','모모'],sep:['모모'],path:['밤톨']},
+ {id:12,t:'우리가 빛나던 밤',a:'남궁별',owner:'모모',holder:'모모',state:'READING',to:null,queue:[],readers:[],sep:[],path:['모모']},
+];}
+/* 알라딘 검색 결과 흉내. 실제로는 cover 필드에 표지 이미지 주소가 들어와요 */
+const SEARCH=[
+ {t:'모순',a:'양귀자',p:'쓰다',k:13},{t:'빛의 정원사',a:'백나래',p:'봄볕출판',k:14},{t:'빛이 머무는 자리',a:'김여울',p:'파란책',k:15},{t:'우리가 빛나던 밤',a:'남궁별',p:'달빛서가',k:12},
+ {t:'바람의 지도',a:'이온유',p:'새벽숲',k:16},{t:'바다 건너 책방',a:'조은솔',p:'파도문고',k:3},{t:'첫눈 오는 날의 편지',a:'한겨울',p:'하얀집',k:8},
+];
+
+let S={books:seed(),me:'보리',route:'home',tab:'home',shelfFilter:'all',shelfQ:'',statusSeg:'mx',openPerson:null,addQ:'',notif:true,onbName:'보리'};
+
+/* ── 도우미 ─────────────────────────────── */
+const $=s=>document.querySelector(s);
+const B=id=>S.books.find(b=>b.id===id);
+const live=()=>S.books.filter(b=>b.state!=='ARCHIVED');
+function batchim(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c<=11171&&c%28!==0}
+const j=(w,a,b)=>w+(batchim(w)?a:b);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function av(n,cls=''){return `<span class="avatar ${cls}" style="background:${AV[n]||'#555'}">${n[0]}</span>`}
+const bookOf=(b,m)=>b.owner===m?L('내 책','My book'):L(`${b.owner} 책`,`${b.owner}'s`);
+
+/* ── 가짜 표지 그림 (실제 앱은 알라딘 cover 주소) ─────────────────────────────── */
+const ART={
+ 1:{bg:['#ffb36b','#f06b8a'],ink:'#3a1630',m:'<circle cx="100" cy="128" r="50" fill="#fff3c4"/><rect y="150" width="200" height="150" fill="#3a5bb8"/><g stroke="#fff3c4" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M70 168h60M80 182h40M90 196h20"/></g>'},
+ 2:{bg:['#f6ede1','#ead9c4'],ink:'#4a3528',m:'<rect x="38" y="80" width="124" height="84" rx="6" fill="#fff" stroke="#c99b6d" stroke-width="3"/><path d="M40 84l60 46 60-46" fill="none" stroke="#c99b6d" stroke-width="3"/><path d="M100 150c-8-8-16-12-16-19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 7-8 11-16 19z" fill="#e0565b"/>'},
+ 3:{bg:['#bfe6f2','#8fcbe6'],ink:'#14385e',m:'<rect x="84" y="70" width="32" height="44" fill="#e0565b"/><path d="M78 72l22-18 22 18z" fill="#b8333a"/><rect x="95" y="114" width="10" height="40" fill="#6b4a33"/><g fill="none" stroke="#2f6db5" stroke-width="5" stroke-linecap="round"><path d="M0 170q25-14 50 0t50 0 50 0 50 0"/><path d="M0 190q25-14 50 0t50 0 50 0 50 0" opacity=".7"/></g>'},
+ 4:{bg:['#1c2450','#2d2560'],ink:'#f7e7a6',m:'<circle cx="146" cy="70" r="26" fill="#f7e7a6"/><circle cx="136" cy="64" r="24" fill="#24275a"/><rect x="30" y="160" width="140" height="10" rx="3" fill="#e9c79b"/><rect x="44" y="170" width="8" height="40" fill="#e9c79b"/><rect x="148" y="170" width="8" height="40" fill="#e9c79b"/><ellipse cx="80" cy="156" rx="20" ry="5" fill="#fff"/><ellipse cx="124" cy="156" rx="20" ry="5" fill="#fff"/><rect x="99" y="130" width="4" height="26" fill="#ffd36e"/><path d="M101 122c4 4 4 8 0 9-4-1-4-5 0-9z" fill="#ffb03b"/>'},
+ 5:{bg:['#141a3d','#0c0f26'],ink:'#ffd9a0',m:'<g fill="#fff"><circle cx="30" cy="40" r="1.6"/><circle cx="70" cy="22" r="1.2"/><circle cx="160" cy="38" r="1.8"/><circle cx="120" cy="60" r="1.2"/><circle cx="180" cy="90" r="1.4"/></g><path d="M40 210V120a60 60 0 0 1 120 0v90z" fill="#26306b"/><g><rect x="56" y="140" width="10" height="70" fill="#ec48bd"/><rect x="68" y="130" width="12" height="80" fill="#ffd36e"/><rect x="82" y="146" width="9" height="64" fill="#5865f2"/><rect x="93" y="124" width="12" height="86" fill="#35ed7e"/><rect x="107" y="138" width="10" height="72" fill="#ff8a5c"/><rect x="119" y="132" width="12" height="78" fill="#8fc3ff"/><rect x="133" y="148" width="10" height="62" fill="#f59ab8"/></g>'},
+ 6:{bg:['#e9f0df','#d4e3c6'],ink:'#23452c',m:'<g><path d="M40 190l26-70 26 70z" fill="#2f6b45"/><path d="M78 190l30-96 30 96z" fill="#3f8a57"/><path d="M124 190l24-62 24 62z" fill="#5aa86f"/><rect x="104" y="190" width="8" height="16" fill="#6b4a33"/></g><circle cx="150" cy="60" r="14" fill="#f6c36a"/>'},
+ 7:{bg:['#dff4e9','#c3ead6'],ink:'#2f4a3c',m:'<g><g transform="translate(70 120)"><circle r="13" cy="-18" fill="#f59ab8"/><circle r="13" cx="17" cy="-5" fill="#f59ab8"/><circle r="13" cx="10" cy="15" fill="#f59ab8"/><circle r="13" cx="-10" cy="15" fill="#f59ab8"/><circle r="13" cx="-17" cy="-5" fill="#f59ab8"/><circle r="9" fill="#ffd36e"/></g><g transform="translate(138 160) scale(.7)"><circle r="13" cy="-18" fill="#ec48bd"/><circle r="13" cx="17" cy="-5" fill="#ec48bd"/><circle r="13" cx="10" cy="15" fill="#ec48bd"/><circle r="13" cx="-10" cy="15" fill="#ec48bd"/><circle r="13" cx="-17" cy="-5" fill="#ec48bd"/><circle r="9" fill="#ffd36e"/></g></g>'},
+ 8:{bg:['#f1f4f9','#dfe6f0'],ink:'#2b3a52',m:'<path d="M20 200C70 170 90 120 120 90M95 135c20-6 40-2 55 10M110 105c-10-16-10-30-4-44" stroke="#6b5b4b" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#d6404a"><circle cx="150" cy="146" r="6"/><circle cx="140" cy="152" r="5"/><circle cx="106" cy="60" r="5"/></g><g fill="#b6c4da"><circle cx="40" cy="60" r="3"/><circle cx="70" cy="90" r="2.5"/><circle cx="160" cy="50" r="3"/><circle cx="175" cy="110" r="2.5"/><circle cx="50" cy="140" r="2"/></g>'},
+ 9:{bg:['#ffd76a','#ffc247'],ink:'#5a3410',m:'<path d="M50 140h100a50 50 0 0 1-100 0z" fill="#fff"/><path d="M50 140h100" stroke="#e0565b" stroke-width="6"/><g stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"><path d="M80 120c-8-10 8-16 0-28"/><path d="M100 118c-8-10 8-16 0-28"/><path d="M120 120c-8-10 8-16 0-28"/></g><path d="M150 100l20-34" stroke="#5a3410" stroke-width="5" stroke-linecap="round"/>'},
+ 10:{bg:['#8fc3ff','#d4e8ff'],ink:'#17406e',m:'<g fill="#fff"><circle cx="60" cy="90" r="22"/><circle cx="84" cy="80" r="28"/><circle cx="110" cy="92" r="20"/><rect x="40" y="92" width="88" height="20" rx="10"/><circle cx="130" cy="160" r="16"/><circle cx="150" cy="152" r="20"/><circle cx="170" cy="162" r="14"/><rect x="116" y="162" width="68" height="14" rx="7"/></g><path d="M60 200v-50" stroke="#17406e" stroke-width="3"/><path d="M60 150l-14 14m14-14 14 14" stroke="#17406e" stroke-width="3" fill="none"/>'},
+ 11:{bg:['#ff9a6b','#ff7b5c'],ink:'#2a1410',m:'<g fill="#2a1410"><ellipse cx="104" cy="172" rx="42" ry="30"/><circle cx="76" cy="128" r="26"/><path d="M56 116l4-28 18 18zM96 116l-4-28-18 18z"/><path d="M144 176c26-4 30-40 10-50" stroke="#2a1410" stroke-width="9" fill="none" stroke-linecap="round"/></g><g fill="#ffd36e"><circle cx="68" cy="126" r="3.5"/><circle cx="86" cy="126" r="3.5"/></g>'},
+ 12:{bg:['#3a1f6e','#151033'],ink:'#ffd36e',m:'<g fill="#ffd36e"><circle cx="40" cy="50" r="2.5"/><circle cx="90" cy="30" r="1.8"/><circle cx="150" cy="56" r="2.8"/><circle cx="120" cy="90" r="1.6"/><circle cx="60" cy="100" r="1.8"/><path d="M160 110l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/></g><g fill="#1b1446"><rect x="10" y="150" width="30" height="70"/><rect x="44" y="130" width="26" height="90"/><rect x="74" y="160" width="34" height="60"/><rect x="112" y="120" width="24" height="100"/><rect x="140" y="146" width="50" height="74"/></g><g fill="#ffd36e" opacity=".8"><rect x="50" y="140" width="5" height="6"/><rect x="118" y="132" width="5" height="6"/><rect x="150" y="158" width="5" height="6"/><rect x="20" y="164" width="5" height="6"/></g>'},
+ 13:{bg:['#f3efe8','#e4ddd1'],ink:'#1d1d1d',m:'<rect x="40" y="70" width="120" height="120" fill="none" stroke="#1d1d1d" stroke-width="2"/><circle cx="100" cy="130" r="40" fill="#c43b3b"/>'},
+ 14:{bg:['#2e5b4a','#1d3d32'],ink:'#f6e7c1',m:'<circle cx="100" cy="110" r="46" fill="#f6e7c1" opacity=".95"/><path d="M100 160v-50m0 18c-14-4-22-14-22-26 12 0 22 8 22 26zm0-10c14-4 22-14 22-26-12 0-22 8-22 26z" stroke="#2e5b4a" stroke-width="3" fill="#7fb38f"/>'},
+ 15:{bg:['#ffe3cf','#ffc9a8'],ink:'#5a2d1a',m:'<rect x="60" y="70" width="80" height="110" rx="40" fill="#fff6ec"/><path d="M60 180l40-60 40 60z" fill="#ff9a6b" opacity=".6"/>'},
+ 16:{bg:['#d6ecf5','#b3d8ea'],ink:'#1b3d5a',m:'<path d="M30 80h140M30 110h140M30 140h140" stroke="#1b3d5a" stroke-width="1" opacity=".3"/><path d="M40 170c30-60 60 0 90-60 10-20 30-30 40-30" stroke="#ec48bd" stroke-width="4" fill="none" stroke-dasharray="6 6"/><circle cx="170" cy="80" r="8" fill="#ec48bd"/>'},
+};
+function splitTitle(t){if(t.length<=6)return[t];const w=t.split(' ');if(w.length===1)return[t];let best=[t],d=1e9;for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),x=Math.abs(a.length-b.length);if(x<d){d=x;best=[a,b]}}return best}
+const artCache={};
+function artCover(t,a,k){
+  const key=t+'|'+k;if(artCache[key])return artCache[key];
+  const A=ART[k]||ART[((k-1)%16)+1];const lines=splitTitle(t);const fs=lines.some(l=>l.length>6)?19:23;
+  const y0=300-34-(lines.length-1)*(fs+4)-18;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${A.bg[0]}"/><stop offset="1" stop-color="${A.bg[1]}"/></linearGradient></defs><rect width="200" height="300" fill="url(#g)"/>${A.m}<rect y="${y0-fs-12}" width="200" height="${300-y0+fs+12}" fill="${A.bg[1]}" opacity=".0"/>${lines.map((l,i)=>`<text x="18" y="${y0+i*(fs+4)}" font-family="AppleMyungjo,'Nanum Myeongjo','Noto Serif KR',serif" font-size="${fs}" font-weight="700" fill="${A.ink}">${esc(l)}</text>`).join('')}<text x="18" y="${284}" font-family="'Apple SD Gothic Neo',sans-serif" font-size="11" fill="${A.ink}" opacity=".75">${esc(a)}</text></svg>`;
+  return artCache[key]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function cover(b,w){
+  const k=b.k||b.id, fb=artCover(b.t,b.a,k);
+  return `<span class="cover" style="width:${w}px"><img src="${b.img||fb}" alt="${esc(b.t)} 표지" loading="lazy" data-fb="${fb}" onerror="this.onerror=null;this.src=this.dataset.fb"></span>`;
+}
+
+/* ── 상태 문구 ─────────────────────────────── */
+const LABEL=()=>L({READING:'읽는 중',READY:'보낼 차례',TRANSIT:'전달 중',RETURNING:'반납 중',HOME:'주인 책장',RESTING:'쉬는 책',ARCHIVED:'보관'},
+                  {READING:'Reading',READY:'Ready to send',TRANSIT:'On the way',RETURNING:'Going home',HOME:'On the shelf',RESTING:'Resting',ARCHIVED:'Archived'});
+function badge(b){return `<span class="badge ${b.state}"><i></i>${LABEL()[b.state]}</span>`}
+function statusLine(b){
+  const ko=LANG==='ko';
+  switch(b.state){
+    case 'READING':return ['📖',ko?`${j(b.holder,'이','가')} 읽는 중`:`${b.holder} is reading`];
+    case 'READY':return ['📦',ko?`${b.holder} → ${b.to} 보낼 차례`:`${b.holder} → ${b.to}, ready to send`];
+    case 'TRANSIT':return ['🚚',ko?`${b.holder} → ${b.to} 전달 중`:`${b.holder} → ${b.to}, on the way`];
+    case 'RETURNING':return ['🏠',ko?`${b.holder} → ${b.owner} 반납 중`:`${b.holder} → ${b.owner}, going home`];
+    case 'HOME':return ['🗄️',ko?`${b.owner} 책장에 있어요`:`On ${b.owner}'s shelf`];
+    case 'RESTING':return ['☕',ko?`${j(b.holder,'이','가')} 다 읽고 보관 중`:`${b.holder} finished and is keeping it`];
+    default:return ['📦',L('모임에서 뺀 책','Removed from the club')];
+  }
+}
+const read=(b,m)=>b.readers.includes(m);
+function canWant(b,m){return b.state!=='ARCHIVED'&&!read(b,m)&&b.holder!==m&&b.owner!==m&&!b.queue.includes(m)&&b.to!==m}
+
+/* 나 기준 버튼 (기획안 6.4 + 쉬는 책) */
+function actionFor(b,m,compact){
+  const sm=compact?' btn-sm':'';
+  if(b.to===m&&['READY','TRANSIT','RETURNING'].includes(b.state)) return `<button class="btn btn-green${sm}" data-a="receive" data-id="${b.id}">${L('받았어요','Got it')}</button>`;
+  if(b.holder===m){
+    if(b.state==='READING') return `<button class="btn btn-primary${sm}" data-a="finish" data-id="${b.id}">${L('다 읽었어요','Finished')}</button>`;
+    if(b.state==='READY'||b.state==='RETURNING') return `<button class="btn btn-primary${sm}" data-a="send" data-id="${b.id}">${L('보냈어요','Sent it')}</button>`;
+    if(b.state==='TRANSIT') return `<div class="done-note">${L(`${j(b.to,'이','가')} 받으면 끝나요`,`Done when ${b.to} gets it`)}</div>`;
+    if(b.state==='RESTING') return `<div class="done-note">☕ ${L('내가 보관 중','Keeping it')}</div>`;
+    if(b.state==='HOME') return `<div class="done-note">🗄️ ${L('내 책장에 있어요','On my shelf')}</div>`;
+  }
+  if(b.owner===m&&b.state==='RESTING') return `<button class="btn btn-ghost on-card${sm}" data-a="reclaim" data-id="${b.id}">${L('돌려받기','Ask for it back')}</button>`;
+  const qi=b.queue.indexOf(m);
+  if(qi>=0) return compact?`<div class="done-note">⏳ ${L(`${qi+1}번째 차례`,`${ord(qi+1)} in line`)}</div>`:
+    `<div class="done-note" style="margin-bottom:8px">⏳ ${L(`${qi+1}번째 차례예요`,`You're ${ord(qi+1)} in line`)}</div><button class="btn btn-ghost on-card btn-sm" data-a="cancel" data-id="${b.id}">${L('신청 취소','Cancel request')}</button>`;
+  if(read(b,m)) return `<div class="done-note">✓ ${L('읽은 책이에요','Already read')}</div>`;
+  if(b.owner===m) return `<div class="done-note">${L('내 책이에요','My book')}</div>`;
+  return `<button class="btn btn-primary${sm}" data-a="want" data-id="${b.id}">${L('읽고 싶어요','I want to read')}</button>`;
+}
+
+/* ── 상태 바꾸기 (+5초 되돌리기) ─────────────────────────────── */
+let undoSnap=null,toastT=null;
+function toast(msg,undo=true){
+  const t=$('#toast');$('#toastMsg').textContent=msg;$('#undoBtn').textContent=L('되돌리기','Undo');$('#undoBtn').style.display=undo?'':'none';$('#toastBar').parentElement.style.display=undo?'':'none';
+  t.classList.toggle('no-tab',!hasTab());t.classList.add('show');
+  const bar=$('#toastBar');bar.style.transition='none';bar.style.transform='scaleX(1)';requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition='transform 5s linear';bar.style.transform='scaleX(0)'}));
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove('show');undoSnap=null},undo?5000:2600);
+}
+function push(body){$('#pushT').textContent=APP();$('#pushTm').textContent=L('지금','now');$('#pushB').textContent=body;const p=$('#push');p.classList.add('show');setTimeout(()=>p.classList.remove('show'),3200)}
+function mutate(fn){undoSnap=JSON.stringify(S.books);const msg=fn();render(false);if(msg)toast(msg)}
+function receiveOne(b,m){b.holder=m;b.path.push(m);b.to=null;b.queue=b.queue.filter(x=>x!==m);
+  if(m===b.owner&&!b.queue.length){b.state='HOME'}else{b.state=read(b,m)?'RESTING':'READING'}}
+const ACT={
+  finish(b,m){if(!read(b,m))b.readers.push(m);
+    if(b.queue.length){b.state='READY';b.to=b.queue.shift();return L(`다음은 ${b.to} 차례예요. 보내 주세요!`,`${b.to} is next. Please send it!`)}
+    if(b.owner===m){b.state='HOME';return L('다 읽었어요! 내 책장에 꽂아 둘게요','Nice! Back on your shelf')}
+    b.state='RESTING';return L('다 읽었어요! 신청이 들어올 때까지 갖고 있으면 돼요','Nice! Just keep it until someone asks')},
+  send(b){const to=b.to;b.state='TRANSIT';return L(`${to}에게 보냈다고 알렸어요`,`Told ${to} it's on the way`)},
+  receive(b,m){receiveOne(b,m);return b.state==='HOME'?L('내 책장으로 돌아왔어요','Back on your shelf'):L('받았어요! 즐거운 독서 되세요','Got it! Happy reading')},
+  want(b,m){if(b.state==='HOME'||b.state==='RESTING'){b.state='READY';b.to=m;return L(`${b.holder}에게 보내 달라고 알렸어요`,`Asked ${b.holder} to send it`)}
+    b.queue.push(m);return L(`신청했어요. ${b.queue.length}번째 차례예요`,`Requested. You're ${ord(b.queue.length)} in line`)},
+  cancel(b,m){b.queue=b.queue.filter(x=>x!==m);return L('신청을 취소했어요','Request canceled')},
+  reclaim(b){b.state='RETURNING';b.to=b.owner;return L(`${b.holder}에게 돌려 달라고 알렸어요`,`Asked ${b.holder} to return it`)},
+  sep(b,m){if(!read(b,m))b.readers.push(m);b.sep.push(m);b.queue=b.queue.filter(x=>x!==m);return L('따로 읽은 책으로 표시했어요','Marked as read elsewhere')},
+  archive(b){b.state='ARCHIVED';return L('모임에서 뺐어요','Removed from the club')},
+};
+
+/* ── 아이콘 ─────────────────────────────── */
+const IC={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ shelf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="9" y="4" width="4" height="16" rx="1"/><path d="m15.5 5.2 3.8-1 3 15.4-3.8 1z"/></svg>',
+ status:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+ me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+ search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity=".55"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/><path d="M12 15V3m-4 4 4-4 4 4"/></svg>',
+ logo:'<svg width="56" height="56" viewBox="0 0 56 56" fill="none"><rect x="9" y="12" width="17" height="32" rx="3" fill="#fff"/><rect x="30" y="12" width="17" height="32" rx="3" fill="#fff" opacity=".7"/><path d="M20 6c6-3 10-3 16 0m0 0-3-3m3 3-3 3" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 50c-6 3-10 3-16 0m0 0 3 3m-3-3 3-3" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+/* 홈 화면 아이콘 후보 (180×180 기준 그림) */
+const ICONS=[
+ ['후보 1','<svg viewBox="0 0 180 180"><defs><linearGradient id="i1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5865f2"/><stop offset=".5" stop-color="#8a4fe0"/><stop offset="1" stop-color="#ec48bd"/></linearGradient></defs><rect width="180" height="180" fill="url(#i1)"/><g transform="translate(34 34) scale(2)"><rect x="9" y="12" width="17" height="32" rx="3" fill="#fff"/><rect x="30" y="12" width="17" height="32" rx="3" fill="#fff" opacity=".7"/><path d="M20 6c6-3 10-3 16 0m0 0-3-3m3 3-3 3M36 50c-6 3-10 3-16 0m0 0 3 3m-3-3 3-3" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'],
+ ['후보 2','<svg viewBox="0 0 180 180"><rect width="180" height="180" fill="#0a0d3a"/><circle cx="140" cy="40" r="60" fill="#5865f2" opacity=".5"/><path d="M90 58c-14-10-34-12-52-8v76c18-4 38-2 52 8 14-10 34-12 52-8V50c-18-4-38-2-52 8z" fill="#ec48bd"/><path d="M90 58v76" stroke="#0a0d3a" stroke-width="4"/><path d="M50 64c12-2 26 0 34 6M50 80c12-2 26 0 34 6M96 70c8-6 22-8 34-6M96 86c8-6 22-8 34-6" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round"/></svg>'],
+ ['후보 3',()=>`<svg viewBox="0 0 180 180"><defs><linearGradient id="i3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5865f2"/><stop offset="1" stop-color="#ec48bd"/></linearGradient></defs><rect width="180" height="180" fill="url(#i3)"/><text x="90" y="${LANG==='ko'?122:126}" text-anchor="middle" font-family="'Pretendard Variable','Hanken Grotesk',sans-serif" font-weight="900" font-size="${LANG==='ko'?104:116}" fill="#fff">${L('교','B')}</text><circle cx="140" cy="44" r="10" fill="#35ed7e"/></svg>`],
+];
+
+/* ── 화면들 ─────────────────────────────── */
+const DOW=()=>L('2026년 12월 16일 수요일','Wednesday, December 16');
+function vHome(){
+  const m=S.me,Lv=live();
+  const sendB=Lv.filter(b=>b.holder===m&&['READY','RETURNING','TRANSIT'].includes(b.state));
+  const sendG={};sendB.forEach(b=>{(sendG[b.to]=sendG[b.to]||[]).push(b)});
+  const recvB=Lv.filter(b=>b.to===m&&b.holder!==m&&['READY','TRANSIT','RETURNING'].includes(b.state));
+  const recvG={};recvB.forEach(b=>{(recvG[b.holder]=recvG[b.holder]||[]).push(b)});
+  const reading=Lv.filter(b=>b.holder===m&&b.state==='READING');
+  const resting=Lv.filter(b=>b.owner===m&&b.state==='RESTING'&&b.holder!==m);
+  const keeping=Lv.filter(b=>b.holder===m&&b.state==='RESTING');
+  const waiting=Lv.filter(b=>b.queue.includes(m));
+  const todo=Object.values(sendG).filter(g=>g.some(b=>b.state!=='TRANSIT')).length+Object.keys(recvG).length+reading.length;
+  const n=`<span class="gt num" style="font-size:48px">${todo}</span>`;
+  let h=`<p class="eyebrow">${DOW()}</p>
+  <h1 class="d-xl" style="margin-top:6px">${L(`${esc(m)}, 오늘<br>할 일 ${n}개`,`Hi ${esc(m)},<br>${n} thing${todo===1?'':'s'} to do`)}</h1>
+  <div class="feature magenta" style="margin-top:22px;cursor:pointer" data-a="story" data-guess="${L('연말 결산 카드 모양','year-end card')}">
+    <p style="font-size:13px;font-weight:800;opacity:.85">${L('12월에만 보여요','Only in December')}</p>
+    <p class="h-md" style="margin-top:4px">${L('2026 우리 모임 결산이<br>나왔어요 ✨','Our 2026 reading<br>recap is here ✨')}</p>
+    <p style="margin-top:10px;font-weight:700;font-size:15px">${L('올해 읽은 책 보러 가기 →','See what we read →')}</p>
+    <div style="position:absolute;right:-6px;bottom:-26px;display:flex;gap:6px;transform:rotate(-12deg)">${cover(S.books[5],56)}${cover(S.books[0],56)}</div>
+  </div>`;
+  if(Object.keys(recvG).length){
+    h+=`<div class="sec-h">📥 ${L('받을 책','Coming to you')} <span class="cnt">${recvB.length}</span></div>`;
+    for(const [from,bs] of Object.entries(recvG)){
+      const sent=bs.some(b=>b.state==='TRANSIT');
+      h+=`<div class="task"><div class="task-h">${av(from)}<div class="grow"><b>${L(`${esc(j(from,'이','가'))} 보내 줄 책`,`From ${esc(from)}`)}</b><p class="small">${sent?L('보냈대요! 받으면 눌러 주세요','On its way! Tap when it arrives'):L('아직 출발 전이에요','Not sent yet')}</p></div></div>
+      <div class="mini-list">${bs.map(b=>`<div class="mini" data-a="open" data-id="${b.id}">${cover(b,40)}<div class="grow"><p class="t ellipsis">${esc(b.t)}</p><p class="tiny">${bookOf(b,m)} · ${LABEL()[b.state]}</p></div></div>`).join('')}</div>
+      <button class="btn btn-green" data-a="receiveAll" data-from="${esc(from)}">${bs.length>1?L('모두 받았어요','Got them all'):L('받았어요','Got it')}</button></div>`;
+    }
+  }
+  if(sendB.length){
+    h+=`<div class="sec-h">📦 ${L('보낼 책','To send')} <span class="cnt">${sendB.filter(b=>b.state!=='TRANSIT').length}</span></div>`;
+    for(const [to,bs] of Object.entries(sendG)){
+      const pending=bs.filter(b=>b.state!=='TRANSIT'), ret=bs.some(b=>b.state==='RETURNING');
+      h+=`<div class="task"><div class="task-h">${av(to)}<div class="grow"><b>${ret?L(`${esc(to)}에게 돌려주기`,`Return to ${esc(to)}`):L(`${esc(to)}에게 보내기`,`Send to ${esc(to)}`)}</b><p class="small">${ret?L('주인에게 반납 · ','Back to owner · '):''}${L(`${bs.length}권`,`${bs.length} book${bs.length>1?'s':''}`)}</p></div></div>
+      <div class="mini-list">${bs.map(b=>`<div class="mini" data-a="open" data-id="${b.id}">${cover(b,40)}<div class="grow"><p class="t ellipsis">${esc(b.t)}</p><p class="tiny">${b.state==='TRANSIT'?'🚚 '+L(`보냈어요 · ${j(to,'이','가')} 받으면 끝`,`Sent · done when ${to} gets it`):bookOf(b,m)}</p></div></div>`).join('')}</div>
+      ${pending.length?`<button class="btn btn-primary" data-a="sendAll" data-to="${esc(to)}">${L('보냈어요','Sent it')}</button>`:`<div class="done-note">${L(`${j(to,'이','가')} 받았어요를 누르면 끝나요`,`Done when ${to} taps "Got it"`)}</div>`}</div>`;
+    }
+  }
+  if(reading.length){
+    h+=`<div class="sec-h">📖 ${L('읽고 있는 책','Reading now')}</div>`;
+    reading.forEach(b=>{const nx=b.queue[0];
+      h+=`<div class="task"><div class="row" data-a="open" data-id="${b.id}" style="cursor:pointer">${cover(b,72)}<div class="grow"><p class="h-sm">${esc(b.t)}</p><p class="small" style="margin-top:2px">${bookOf(b,m)}</p>
+      <p class="small" style="margin-top:8px">${nx?`${L('다음 차례','Next:')} ${av(nx,'sm')} <b style="color:#fff">${nx}</b>`:L('아직 신청한 사람이 없어요','No one has asked yet')}</p></div></div>
+      ${!nx&&b.owner!==m?`<div class="hint" data-guess="${L('쉬는 책 규칙 안내 문구','resting rule hint')}">☕ <span>${L('다 읽어도 신청한 사람이 없으면 돌려주지 말고 그냥 갖고 있으면 돼요.','If no one asks for it when you finish, just keep it. No need to return it yet.')}</span></div>`:''}
+      <div style="margin-top:14px">${actionFor(b,m)}</div></div>`});
+  }
+  if(resting.length){
+    h+=`<div class="sec-h">☕ ${L('쉬고 있는 내 책','My books resting')}</div>`;
+    resting.forEach(b=>{h+=`<div class="task"><div class="row">${cover(b,48)}<div class="grow" data-a="open" data-id="${b.id}"><p class="h-sm ellipsis">${esc(b.t)}</p><p class="small">${L(`${j(b.holder,'이','가')} 다 읽고 보관 중이에요`,`${b.holder} finished and is keeping it`)}</p></div>
+      <button class="btn btn-ghost on-card btn-sm btn-auto" data-a="reclaim" data-id="${b.id}">${L('돌려받기','Get it back')}</button></div></div>`});
+  }
+  if(waiting.length){
+    h+=`<div class="sec-h">⏳ ${L('내가 신청한 책','Waiting for')}</div><div class="card" style="padding:8px 16px">`;
+    waiting.forEach((b,i)=>{const q=b.queue.indexOf(m)+1;h+=`${i?'<div class="divider" style="margin:0"></div>':''}<div class="row" style="padding:12px 0;cursor:pointer" data-a="open" data-id="${b.id}">${cover(b,40)}<div class="grow"><p class="t" style="font-weight:700">${esc(b.t)}</p><p class="tiny">${statusLine(b)[1]}</p></div><span class="badge hot">${L(`${q}번째`,ord(q))}</span></div>`});
+    h+=`</div>`;
+  }
+  if(keeping.length){
+    h+=`<div class="sec-h" style="font-size:16px;color:var(--ink-2)">${L('내가 보관 중인 책','Books I\'m keeping')}</div><div class="card" style="padding:14px 16px">`;
+    keeping.forEach(b=>{h+=`<div class="row" style="padding:4px 0" data-a="open" data-id="${b.id}">${cover(b,32)}<div class="grow"><p style="font-weight:700;font-size:14px">${esc(b.t)}</p><p class="tiny">${bookOf(b,m)} · ${L('신청이 오면 알려 드릴게요',"We'll tell you if someone asks")}</p></div></div>`});
+    h+=`</div>`;
+  }
+  if(!todo&&!waiting.length&&!resting.length){
+    h+=`<div class="card center" style="margin-top:24px;padding:36px 24px"><div style="font-size:48px">🌙</div><p class="h-md" style="margin-top:10px">${L('지금은 할 일이 없어요','Nothing to do right now')}</p><p class="body" style="margin-top:6px">${L('책장에서 읽고 싶은 책을 찾아보세요','Find something to read on the shelf')}</p><button class="btn btn-primary" style="margin-top:20px" data-a="tab" data-r="shelf">${L('책장 보기','Go to shelf')}</button></div>`;
+  }
+  return h;
+}
+
+const SHELF_F={all:()=>true,can:b=>canWant(b,S.me),reading:b=>b.state==='READING',read:b=>read(b,S.me),mine:b=>b.owner===S.me};
+const SHELF_L=()=>({all:L('전체','All'),can:L('신청 가능','Available'),reading:L('읽는 중','Reading'),read:L('내가 읽은 책','Read by me'),mine:L('내 책','My books')});
+function vShelf(){
+  return `<div class="row"><h1 class="d-lg grow">${L('책장','Shelf')}</h1><button class="btn btn-white btn-sm btn-auto" data-a="go" data-r="add">＋ ${L('책 등록','Add book')}</button></div>
+  <p class="small" style="margin-top:4px">${L(`모임 책 ${live().length}권`,`${live().length} books in the club`)}</p>
+  <label class="search">${IC.search}<input id="shelfQ" placeholder="${L('제목이나 지은이로 찾기','Search title or author')}" value="${esc(S.shelfQ)}"></label>
+  <div class="chips">${Object.entries(SHELF_L()).map(([k,l])=>`<button class="chip ${S.shelfFilter===k?'on':''}" data-a="filter" data-k="${k}">${l}</button>`).join('')}</div>
+  <div class="grid" id="shelfGrid">${shelfGrid()}</div>`;
+}
+function shelfGrid(){
+  const m=S.me,q=S.shelfQ.trim();
+  const list=live().filter(SHELF_F[S.shelfFilter]).filter(b=>!q||b.t.includes(q)||b.a.includes(q));
+  return list.map(b=>`<div class="bcard" data-a="open" data-id="${b.id}">
+    <div style="display:flex;justify-content:center;padding:6px 0 2px">${cover(b,104)}</div>
+    <p class="t">${esc(b.t)}</p><p class="tiny ellipsis" style="margin-top:-4px">${bookOf(b,m)}</p><div>${badge(b)}</div>
+    <div class="actions">${actionFor(b,m,true)}</div></div>`).join('')||`<p class="small" style="grid-column:span 2;text-align:center;padding:40px 0">${L('찾는 책이 없어요','No books found')}</p>`;
+}
+
+function cellOf(b,m){
+  if(b.holder===m) return {READING:'📖',READY:'📦',TRANSIT:'🚚',RETURNING:'↩️',RESTING:'☕',HOME:'🗄️'}[b.state];
+  if(b.to===m) return '📥';
+  const qi=b.queue.indexOf(m); if(qi>=0) return `⏳<span class="q">${qi+1}</span>`;
+  if(b.sep.includes(m)) return '🔁';
+  if(read(b,m)) return '✅';
+  return '<span style="color:var(--ink-3)">·</span>';
+}
+function vStatus(){
+  const Lv=live(), m=S.me;
+  const moving=Lv.filter(b=>b.state!=='HOME').length, pend=Lv.filter(b=>['READY','TRANSIT','RETURNING'].includes(b.state)).length;
+  let h=`<h1 class="d-lg">${L('현황','Overview')}</h1><p class="small" style="margin-top:4px">${L('우리 모임 전체 지도','The whole club at a glance')}</p>
+  <div class="stat"><div><div class="n">${moving}</div><div class="l">${L('돌고 있는 책','Circulating')}</div></div><div><div class="n">${pend}</div><div class="l">${L('전달 대기','To hand over')}</div></div><div data-guess="${L('이번 달 완독 수는 가짜 숫자','fake number')}"><div class="n">4</div><div class="l">${L('이번 달 완독','Finished this month')}</div></div></div>
+  <div class="seg">${[['mx',L('책 × 사람','Grid')],['ppl',L('사람별','People')],['bk',L('책별','Books')]].map(([k,l])=>`<button class="${S.statusSeg===k?'on':''}" data-a="seg" data-k="${k}">${l}</button>`).join('')}</div>`;
+  if(S.statusSeg==='mx'){
+    h+=`<div class="mx-wrap"><table class="mx"><thead><tr><th class="bk">${L('책','Book')}</th>${MEMBERS.map(p=>`<th class="${p===m?'me':''}">${p}</th>`).join('')}<th class="pg">${L('읽음','Read')}</th></tr></thead><tbody>
+    ${Lv.map(b=>`<tr><td class="bk" data-a="open" data-id="${b.id}"><b>${esc(b.t)}</b><span>🏠 ${b.owner}</span></td>${MEMBERS.map(p=>`<td class="cell ${p===m?'me':''}" data-a="open" data-id="${b.id}">${cellOf(b,p)}</td>`).join('')}<td class="pg">${b.readers.length}/${MEMBERS.length}</td></tr>`).join('')}
+    </tbody><tfoot><tr><td class="bk" style="font-family:var(--font);font-size:12px">${L('읽은 권수','Books read')}</td>${MEMBERS.map(p=>`<td class="${p===m?'me':''}">${Lv.filter(b=>read(b,p)).length}</td>`).join('')}<td></td></tr></tfoot></table></div>
+    <div class="legend">${[['✅',L('읽음','Read')],['🔁',L('따로 구해서 읽음','Read elsewhere')],['📖',L('읽는 중','Reading')],['📦',L('다 읽고 보낼 차례','Ready to send')],['🚚',L('보내는 중','On the way')],['📥',L('받을 차례','Coming to them')],['⏳',L('기다리는 중 (순번)','In line (number)')],['☕',L('다 읽고 보관 중','Finished, keeping it')],['↩️',L('주인에게 돌려주는 중','Going back to owner')],['🗄️',L('주인 책장에 있음',"On owner's shelf")]].map(([e,t])=>`<span>${e} ${t}</span>`).join('')}<span style="grid-column:span 2">🏠 ${L('책 주인 · 파란 줄은 나','Owner · blue column is you')}</span></div>`;
+  }else if(S.statusSeg==='ppl'){
+    h+=`<div style="margin-top:14px">`+MEMBERS.map(p=>{
+      const hold=Lv.filter(b=>b.holder===p),rd=Lv.filter(b=>read(b,p)),wait=Lv.filter(b=>b.queue.includes(p)),own=Lv.filter(b=>b.owner===p),open=S.openPerson===p;
+      const none=`<p class="small">${L('없어요','None')}</p>`;
+      return `<div class="card" style="cursor:pointer;${p===m?'box-shadow:inset 0 0 0 2px var(--primary)':''}" data-a="person" data-p="${p}">
+      <div class="row">${av(p)}<div class="grow"><p class="h-sm">${p}${p===m?` <span class="tiny">${L('나','you')}</span>`:''}</p><p class="small">${L('읽음','Read')} <b class="num" style="color:#fff">${rd.length}</b> · ${L('가진 책','Holding')} <b class="num" style="color:#fff">${hold.length}</b> · ${L('기다림','Waiting')} <b class="num" style="color:#fff">${wait.length}</b></p></div><span style="color:var(--ink-3)">${open?'–':'+'}</span></div>
+      ${open?`<div class="divider"></div>
+        <p class="tiny" style="margin-bottom:6px">${L('지금 갖고 있는 책','Holding now')}</p>${hold.map(b=>`<p class="small" style="color:#fff">${statusLine(b)[0]} ${esc(b.t)} <span class="tiny">· ${LABEL()[b.state]}</span></p>`).join('')||none}
+        <p class="tiny" style="margin:12px 0 6px">${L('기다리는 책','Waiting for')}</p>${wait.map(b=>{const q=b.queue.indexOf(p)+1;return `<p class="small" style="color:#fff">⏳ ${esc(b.t)} <span class="tiny">· ${L(q+'번째',ord(q))}</span></p>`}).join('')||none}
+        <p class="tiny" style="margin:12px 0 6px">${L('읽은 책','Read')}</p><p class="small" style="color:#fff">${rd.map(b=>esc(b.t)+(b.sep.includes(p)?L(' (따로)',' (elsewhere)'):'')).join(', ')||L('아직 없어요','None yet')}</p>
+        <p class="tiny" style="margin:12px 0 6px">${L('주인인 책 · 지금 어디 있나','Owns · where it is now')}</p>${own.map(b=>`<p class="small" style="color:#fff">${esc(b.t)} <span class="tiny">· ${statusLine(b)[1]}</span></p>`).join('')||none}`:''}
+      </div>`}).join('')+`</div>`;
+  }else{
+    h+=`<div class="card" style="margin-top:14px;padding:6px 16px">`+Lv.map((b,i)=>{const n=new Set(b.path).size;return `${i?'<div class="divider" style="margin:0"></div>':''}<div class="row" style="padding:14px 0;cursor:pointer" data-a="open" data-id="${b.id}">${cover(b,44)}<div class="grow"><div class="row" style="gap:8px"><p style="font-weight:800;font-size:15px" class="grow ellipsis">${esc(b.t)}</p>${badge(b)}</div><p class="tiny" style="margin:3px 0 8px">🏠 ${b.owner} · ${L(`거쳐 간 사람 ${n}명`,`${n} ${n>1?'people':'person'} so far`)}</p><div class="row" style="gap:8px"><div class="bar grow"><i style="width:${b.readers.length/MEMBERS.length*100}%"></i></div><span class="num tiny" style="color:#fff">${b.readers.length}/${MEMBERS.length}</span></div></div></div>`}).join('')+`</div>`;
+  }
+  return h;
+}
+
+function vMe(){
+  const m=S.me;
+  return `<h1 class="d-lg">${L('나','Me')}</h1>
+  <div class="card center" style="margin-top:18px;padding:28px 20px">${av(m,'lg')}<p class="h-md" style="margin-top:12px">${m}</p><p class="small">${m===ADMIN?L('모임 관리자','Club admin'):L('모임 멤버','Member')}</p>
+    <button class="btn-text" data-a="soon">${L('이름 바꾸기','Change name')}</button></div>
+  <div class="card"><div class="row"><div class="grow"><p class="h-sm">${L('알림','Notifications')}</p><p class="small">${S.notif?L('켜져 있어요. 내 차례가 되면 알려 드려요',"On. We'll tell you when it's your turn"):L('꺼져 있어요','Off')}</p></div><span class="toggle ${S.notif?'on':''}" data-a="notifT"></span></div>
+    <button class="btn btn-ghost on-card btn-sm" style="margin-top:14px" data-a="testPush">${L('테스트 알림 보내기','Send a test notification')}</button></div>
+  ${m===ADMIN?`<div class="sec-h">${L('관리','Admin')} <span class="badge hot" style="font-size:11px">${L('관리자에게만 보여요','Only admins see this')}</span></div>
+  <div class="card"><p class="small" style="margin-bottom:10px">${L('승인 기다리는 사람','Waiting for approval')}</p><div class="row">${av('새','')}<div class="grow"><p style="font-weight:700">새싹</p><p class="tiny">${L('방금 들어왔어요','Just joined')}</p></div><button class="btn btn-primary btn-sm btn-auto" data-a="approve">${L('승인','Approve')}</button></div></div>
+  <div class="card"><p class="small" style="margin-bottom:10px">${L('멤버별 준비 상태','Member setup')}</p>${MEMBERS.map((p,i)=>`<div class="row" style="padding:6px 0">${av(p,'sm')}<span class="grow" style="font-weight:600">${p}</span><span class="tiny">${i===3?L('📱 아이콘 ✓ · 🔕 알림 꺼짐','📱 Icon ✓ · 🔕 Alerts off'):L('📱 아이콘 ✓ · 🔔 알림 ✓','📱 Icon ✓ · 🔔 Alerts ✓')}</span></div>`).join('')}</div>
+  <div class="card"><p class="h-sm">${L('초대 메시지','Invite message')}</p><p class="small" style="margin:4px 0 12px">${L('인스타 DM에 붙여넣기만 하면 돼요','Just paste it into an Instagram DM')}</p><button class="btn btn-ghost on-card btn-sm" data-a="copyInvite">${L('초대 메시지 복사','Copy invite message')}</button></div>`:''}
+  <div class="center" style="margin-top:20px"><button class="btn-text" style="color:var(--ink-3)" data-a="soon">${L('로그아웃','Sign out')}</button></div>
+  <div class="card" style="margin-top:20px;background:transparent;border:1px dashed rgba(255,255,255,.2)"><p class="small">시안 보기용: 처음 들어오는 화면부터 다시 보기</p><button class="btn btn-ghost btn-sm" style="margin-top:10px" data-a="go" data-r="onbA">온보딩 처음부터</button></div>`;
+}
+
+function vBook(id){
+  const b=B(id),m=S.me; if(!b) return '';
+  const [em,line]=statusLine(b);
+  const chain=b.path.map((p,i)=>{const now=i===b.path.length-1;return `${i?'<span class="jarrow">→</span>':''}<span class="jn ${now?'now':''}">${av(p,'sm')}${p}${i===0?L(' (주인)',' (owner)'):''}${now?L(' · 지금',' · now'):''}</span>`}).join('')
+    +(b.to?`<span class="jarrow">→</span><span class="jn next">${av(b.to,'sm')}${b.to} · ${L('받을 차례','next')}</span>`:'')
+    +b.queue.map((p,i)=>`<span class="jarrow">→</span><span class="jn wait">${av(p,'sm')}${p} · ${L('대기 '+(i+1),'waiting '+(i+1))}</span>`).join('');
+  const days=LANG==='ko'?['12/2','12/5','12/9','12/12','12/14']:['Dec 2','Dec 5','Dec 9','Dec 12','Dec 14'];
+  const log=b.path.slice(1).map((p,i)=>`<p>${days[i%5]} · ${b.path[i]} → ${p} ${L('받음','received')}</p>`).reverse().join('')+`<p>${L('11/28','Nov 28')} · ${L(`${j(b.owner,'이','가')} 등록`,`added by ${b.owner}`)}</p>`;
+  return `<div class="topbar"><button class="iconbtn" data-a="back">${IC.back}</button><button class="iconbtn" data-a="more" data-id="${b.id}">${IC.more}</button></div>
+  <div class="center"><div style="display:inline-block;filter:drop-shadow(0 24px 40px rgba(236,72,189,.35))">${cover(b,150)}</div>
+  <h1 class="d-lg" style="margin-top:20px">${esc(b.t)}</h1><p class="body" style="margin-top:4px">${esc(b.a)} · ${L('주인','Owner:')} ${b.owner}</p></div>
+  <div class="status-line"><span class="em">${em}</span><span class="grow">${line}</span>${badge(b)}</div>
+  <div style="margin-top:14px">${actionFor(b,m)}</div>
+  <div class="sec-h" style="font-size:16px">${L('책이 지나온 길','Where it has been')}</div><div class="journey">${chain}</div>
+  <div class="sec-h" style="font-size:16px">${L('읽은 사람','Read by')} <span class="cnt">${b.readers.length}/${MEMBERS.length}</span></div>
+  <div class="row" style="flex-wrap:wrap;gap:10px">${b.readers.map(p=>`<span class="jn">${av(p,'sm')}${p}${b.sep.includes(p)?` <span class="tiny">${L('따로','elsewhere')}</span>`:''}</span>`).join('')||`<p class="small">${L('아직 없어요','No one yet')}</p>`}</div>
+  <details class="acc" style="margin-top:22px"><summary>${L('지난 기록','History')}</summary><div class="in">${log}</div></details>`;
+}
+
+function vAdd(){
+  return `<div class="topbar"><button class="iconbtn" data-a="back">${IC.back}</button><span></span></div>
+  <h1 class="d-lg">${L('책 등록','Add a book')}</h1><p class="small" style="margin-top:4px">${L('제목 몇 글자만 쳐 보세요 (예: "모순", "빛", "바다")','Type part of the title (try "모순", "빛", "바다")')}</p>
+  <label class="search">${IC.search}<input id="addQ" placeholder="${L('책 제목 검색','Search by title')}" value="${esc(S.addQ)}" autocomplete="off"></label>
+  <div id="addRes" style="margin-top:14px">${addResults()}</div>`;
+}
+function addResults(){
+  const q=S.addQ.trim();
+  const res=q?SEARCH.filter(r=>r.t.includes(q)||r.a.includes(q)):[];
+  return `${res.map(r=>{const dup=S.books.some(b=>b.t===r.t);
+    return `<div class="row card" style="padding:12px 14px;margin-top:8px;cursor:pointer" data-a="pick" data-i="${SEARCH.indexOf(r)}">${cover(r,44)}<div class="grow"><p style="font-weight:800">${esc(r.t)}</p><p class="tiny">${esc(r.a)} · ${esc(r.p)}</p>${dup?`<p class="tiny" style="color:#ff9bd8;margin-top:2px">${L('이미 모임에 있는 책이에요','Already in the club')}</p>`:''}</div></div>`}).join('')}
+  ${q&&!res.length?`<p class="small center" style="padding:30px 0">${L('검색 결과가 없어요','No results')}</p>`:''}
+  ${q?`<div class="center"><button class="btn-text" data-a="soon">${L('찾는 책이 없어요 → 직접 입력',"Can't find it? Enter it yourself")}</button></div>`:''}`;
+}
+
+/* 온보딩 */
+function vOnbA(){
+  return `<div class="inapp-bar"><span style="font-size:20px">✕</span><div class="url">${APP()}<small>${L('링크 주소','link address')}</small></div><span class="dots">···</span></div>
+  <div class="ring" style="top:50px;right:9px"></div><div class="pointer" style="top:84px;right:14px">👆</div>
+  <div style="padding-top:62px">
+  <p class="eyebrow" style="color:var(--green)">${L('잠깐!','Wait!')}</p>
+  <h1 class="d-xl" style="margin-top:6px">${L('Safari에서<br>열어야 해요','Please open<br>this in Safari')}</h1>
+  <p class="body" style="margin-top:12px">${L('지금은 인스타그램 안에서 열려 있어서 앱을 설치할 수 없어요.',"It's open inside Instagram right now, so the app can't be installed.")}</p>
+  <div class="method" data-guess="${L('버튼 하나로 열기는 실제 아이폰에서 되는지 확인 필요','needs testing on a real iPhone')}"><span class="tag">${L('방법 1 · 제일 쉬워요','OPTION 1 · EASIEST')}</span><p class="h-sm" style="margin-bottom:14px">${L('버튼 하나로 열기','Open with one tap')}</p><button class="btn btn-green" data-a="go" data-r="onbB">${L('Safari로 열기','Open in Safari')}</button></div>
+  <div class="method"><span class="tag">${L('방법 2 · 메뉴로 열기','OPTION 2 · USE THE MENU')}</span>
+    <div class="step"><span class="n">1</span><span class="tx">${L('화면 <b>오른쪽 위 ···</b> 버튼을 누르세요','Tap the <b>··· button</b> at the top right')}</span>${svgDots()}</div>
+    <div class="step"><span class="n">2</span><span class="tx">${L('<b>"외부 브라우저에서 열기"</b>를 누르세요','Tap <b>"Open in external browser"</b>')}</span>${svgMenu()}</div>
+    <p class="tiny" style="margin-top:10px">${L('메뉴 이름은 인스타그램 버전에 따라 조금 다를 수 있어요','The menu wording may differ a little by Instagram version')}</p></div>
+  <div class="method"><span class="tag">${L('방법 3 · 주소 복사해서 열기','OPTION 3 · COPY THE LINK')}</span><p class="small" style="margin-bottom:14px">${L('복사한 다음 Safari 주소창을 길게 누르고 "붙여넣고 이동"을 누르세요','Then open Safari, press and hold the address bar, and tap "Paste and Go"')}</p><button class="btn btn-ghost on-card" data-a="copyUrl">${L('주소 복사하기','Copy link')}</button></div>
+  <details class="acc"><summary>${L('왜 Safari여야 하나요?','Why Safari?')}</summary><div class="in">${L('그래야 홈 화면에 아이콘을 만들고, 책 넘길 차례가 되면 알림을 받을 수 있어요.',"That's the only way to put the icon on your Home Screen and get notified when it's your turn.")}</div></details>
+  </div>`;
+}
+function svgDots(){return `<svg viewBox="0 0 64 64"><rect x="2" y="8" width="60" height="48" rx="10" fill="rgba(255,255,255,.15)"/><rect x="2" y="8" width="60" height="14" rx="10" fill="rgba(0,0,0,.35)"/><circle cx="44" cy="15" r="2" fill="#fff"/><circle cx="50" cy="15" r="2" fill="#fff"/><circle cx="56" cy="15" r="2" fill="#fff"/><circle cx="50" cy="15" r="8" fill="none" stroke="#35ed7e" stroke-width="2.5"/></svg>`}
+function svgMenu(){return `<svg viewBox="0 0 64 64"><rect x="6" y="6" width="52" height="52" rx="10" fill="rgba(255,255,255,.15)"/><rect x="12" y="14" width="40" height="7" rx="3" fill="rgba(255,255,255,.4)"/><rect x="10" y="27" width="44" height="11" rx="4" fill="#35ed7e"/><rect x="12" y="44" width="40" height="7" rx="3" fill="rgba(255,255,255,.4)"/></svg>`}
+function vOnbB(){
+  return `<div class="center" style="padding-top:10px"><div class="appicon" style="margin:0 auto">${IC.logo}</div>
+  <h1 class="d-lg" style="margin-top:22px">${L('홈 화면에<br>앱을 추가해 주세요','Add the app to<br>your Home Screen')}</h1>
+  <p class="body" style="margin-top:10px">${L('추가하면 다른 앱처럼 아이콘으로 바로 열고,<br>내 차례가 되면 알림이 와요.',"Then it opens like any other app,<br>and you'll get notified when it's your turn.")}</p></div>
+  <div class="step"><span class="n">1</span><span class="tx">${L('화면 아래 <b>공유 버튼</b>을 누르세요','Tap the <b>Share button</b> at the bottom')}</span><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="14" fill="rgba(255,255,255,.18)"/><g transform="translate(16 14) scale(1.35)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2"/><path d="M12 15V3m-4 4 4-4 4 4"/></g></svg></div>
+  <div class="step"><span class="n">2</span><span class="tx">${L('메뉴를 내려서 <b>"홈 화면에 추가"</b>를 누르세요','Scroll down and tap <b>"Add to Home Screen"</b>')}</span><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="12" fill="rgba(255,255,255,.18)"/><rect x="10" y="12" width="44" height="8" rx="3" fill="rgba(255,255,255,.35)"/><rect x="8" y="26" width="48" height="13" rx="4" fill="#fff"/><rect x="13" y="29" width="7" height="7" rx="2" fill="none" stroke="#ec48bd" stroke-width="2"/><path d="M16.5 30.5v4m-2-2h4" stroke="#ec48bd" stroke-width="1.6"/><rect x="24" y="30.5" width="24" height="4" rx="2" fill="#ec48bd" opacity=".6"/><rect x="10" y="45" width="44" height="8" rx="3" fill="rgba(255,255,255,.35)"/></svg></div>
+  <div class="step"><span class="n">3</span><span class="tx">${L('오른쪽 위 <b>"추가"</b>를 누르세요','Tap <b>"Add"</b> at the top right')}</span><svg viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="12" fill="rgba(255,255,255,.18)"/><rect x="36" y="10" width="20" height="11" rx="5.5" fill="#fff"/><text x="46" y="18.5" font-size="7" font-weight="800" text-anchor="middle" fill="#ec48bd">${L('추가','Add')}</text><rect x="12" y="30" width="18" height="18" rx="5" fill="rgba(255,255,255,.6)"/><rect x="34" y="34" width="18" height="4" rx="2" fill="rgba(255,255,255,.5)"/></svg></div>
+  <div class="step"><span class="n">4</span><span class="tx">${L('홈 화면에 생긴 <b>아이콘으로 다시 열어 주세요</b>','<b>Open it again from the new icon</b> on your Home Screen')}</span><svg viewBox="0 0 64 64"><g fill="rgba(255,255,255,.25)"><rect x="6" y="6" width="14" height="14" rx="4"/><rect x="25" y="6" width="14" height="14" rx="4"/><rect x="44" y="6" width="14" height="14" rx="4"/><rect x="6" y="25" width="14" height="14" rx="4"/><rect x="25" y="25" width="14" height="14" rx="4"/></g><rect x="42" y="23" width="18" height="18" rx="5" fill="#fff"/><rect x="46" y="27" width="4" height="10" rx="1" fill="#5865f2"/><rect x="52" y="27" width="4" height="10" rx="1" fill="#ec48bd"/></svg></div>
+  <details class="acc"><summary>${L('공유 버튼이 안 보여요',"I can't find the Share button")}</summary><div class="in">${L('· 화면을 살짝 위로 올리면 아래쪽에 메뉴가 나타나요<br>· 최신 iPhone은 주소창 옆 ··· 버튼 안에 공유 버튼이 있어요','· Scroll up a little and the bottom bar will appear<br>· On newer iPhones, Share is inside the ··· button next to the address bar')}</div></details>
+  <div class="center" style="margin-top:14px;padding-bottom:110px"><button class="btn-text" style="color:var(--ink-3)" data-a="skipInstall">${L('추가하지 않고 그냥 볼게요',"I'll just look around for now")}</button>
+  <p class="tiny" style="margin-top:6px">시안 보기용 ↓</p><button class="btn btn-ghost btn-sm" style="margin-top:6px" data-a="go" data-r="onbC1">아이콘으로 연 다음 화면 보기</button></div>
+  <div class="arrow-hint" data-guess="${L('화살표 위치는 iOS 버전마다 다를 수 있음','position varies by iOS')}"><span class="lbl">${L('여기를 누르세요','Tap here')}</span><span class="ar"></span></div>
+  <div class="safari-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 5-7 7 7 7"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" opacity=".35"><path d="m9 5 7 7-7 7"/></svg>${IC.share}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="12" height="12" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/></svg></div>`;
+}
+const prog=n=>`<div class="dots-prog">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+function vOnbC1(){
+  return `${prog(1)}<div class="appicon">${IC.logo}</div>
+  <h1 class="d-xl" style="margin-top:26px">${L('교환독서에<br>온 걸 환영해요 📚','Welcome to<br>Book Relay 📚')}</h1>
+  <div style="margin-top:26px;display:flex;flex-direction:column;gap:10px">
+   ${[['👀',L('누가 어떤 책을 갖고 있는지 한눈에','See who has which book')],['👆',L('읽고 싶은 책은 버튼 하나로 신청','Ask for a book with one tap')],['🔔',L('내 차례가 되면 알림으로 알려 줘요',"Get notified when it's your turn")]].map(([e,t])=>`<div class="row card" style="padding:16px 18px;margin:0"><span style="font-size:24px">${e}</span><span style="font-weight:700">${t}</span></div>`).join('')}
+  </div>
+  <div class="bottom-cta"><button class="btn btn-white" data-a="go" data-r="onbC2"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${L('Google로 계속하기','Continue with Google')}</button>
+  <div class="center"><button class="btn-text" style="font-size:14px" data-a="soon">${L('구글 로그인이 안 되면 → 이메일로 코드 받기',"Google not working? Get a code by email")}</button></div></div>`;
+}
+function vOnbC2(){
+  return `${prog(2)}<h1 class="d-lg">${L('친구들한테 보일<br>이름을 정해 주세요','What should your<br>friends call you?')}</h1><p class="body" style="margin-top:10px">${L('구글 이름을 미리 넣어 뒀어요. 바꿔도 돼요.',"We filled in your Google name. Feel free to change it.")}</p>
+  <label class="field" style="margin-top:28px"><input id="onbName" value="${esc(S.onbName)}" maxlength="10"></label>
+  <p class="tiny" style="margin-top:8px">${L("나중에 '나' 탭에서 바꿀 수 있어요",'You can change it later in the Me tab')}</p>
+  <div class="bottom-cta"><button class="btn btn-primary" data-a="go" data-r="onbC3">${L('다음','Next')}</button></div>`;
+}
+function vOnbC3(){
+  return `${prog(3)}<div class="center" style="margin-top:20px"><div style="font-size:84px;line-height:1;animation:bob2 1.6s ease-in-out infinite;display:inline-block">🔔</div></div>
+  <h1 class="d-lg center" style="margin-top:20px">${L('책 넘길 차례가 되면<br>알려 드릴게요',"We'll let you know<br>when it's your turn")}</h1>
+  <div class="card" style="margin-top:24px;background:rgba(242,242,247,.95);color:#000;border-radius:20px;padding:12px 14px" data-guess="${L('알림 예시 문구','sample notification')}"><div class="row" style="gap:10px"><div style="width:38px;height:38px;flex:none;background:var(--grad);border-radius:9px;display:grid;place-items:center">📚</div><div class="grow"><b style="font-size:14px">${APP()}</b><p style="font-size:14px">${L('모모가 『여름의 끝에서』를 보냈어요. 받으면 눌러 주세요!','모모 sent you 『여름의 끝에서』. Tap when it arrives!')}</p></div></div></div>
+  <div class="bottom-cta"><button class="btn btn-green" data-a="askNotif">${L('알림 켜기','Turn on notifications')}</button><div class="center"><button class="btn-text" style="color:var(--ink-3)" data-a="go" data-r="onbC4">${L('나중에 할게요','Maybe later')}</button></div></div>
+  <style>@keyframes bob2{50%{transform:rotate(-12deg)}}</style>`;
+}
+function vOnbC4(){
+  return `${prog(4)}<div class="center" style="margin-top:40px"><div style="font-size:72px">⏳</div>
+  <h1 class="d-lg" style="margin-top:18px">${L('거의 다 됐어요!','Almost there!')}</h1><p class="body" style="margin-top:10px">${L(`${j(ADMIN,'이','가')} 승인하면 바로 시작할 수 있어요.<br>승인되면 알림으로 알려 드릴게요.`,`You can start as soon as ${ADMIN} approves you.<br>We'll send you a notification.`)}</p></div>
+  <div class="bottom-cta"><p class="tiny center" style="margin-bottom:8px">시안 보기용 ↓</p><button class="btn btn-primary" data-a="approved">승인된 걸로 넘어가기</button></div>`;
+}
+
+/* ── 라우팅·그리기 ─────────────────────────────── */
+const TABS=()=>[['home',L('홈','Home')],['shelf',L('책장','Shelf')],['status',L('현황','Overview')],['me',L('나','Me')]];
+const ROUTES={home:vHome,shelf:vShelf,status:vStatus,me:vMe,add:vAdd,onbA:vOnbA,onbB:vOnbB,onbC1:vOnbC1,onbC2:vOnbC2,onbC3:vOnbC3,onbC4:vOnbC4};
+const hasTab=()=>['home','shelf','status','me'].includes(S.route)||S.route.startsWith('book:');
+function render(scrollTop=true){
+  document.documentElement.lang=LANG;
+  const v=$('#view');const y=v.scrollTop;
+  v.innerHTML=S.route.startsWith('book:')?vBook(+S.route.slice(5)):ROUTES[S.route]();
+  v.classList.toggle('no-tab',!hasTab());
+  v.scrollTop=scrollTop?0:y;
+  const tb=$('#tabbar');tb.style.display=hasTab()?'':'none';
+  const homeDot=live().some(b=>(b.to===S.me&&b.holder!==S.me&&['READY','TRANSIT','RETURNING'].includes(b.state))||(b.holder===S.me&&['READY','RETURNING'].includes(b.state)));
+  tb.innerHTML=TABS().map(([k,l])=>`<button class="tab ${S.tab===k?'on':''}" data-a="tab" data-r="${k}">${IC[k]}${k==='home'&&homeDot&&S.tab!=='home'?'<span class="dot"></span>':''}${l}</button>`).join('');
+  $('#iosAlert').innerHTML=`<div class="box"><div class="bd"><b>${L(`'${APP()}'에서 알림을 보내고자 합니다`,`"${APP()}" Would Like to Send You Notifications`)}</b><p>${L('알림에는 텍스트, 사운드, 아이콘 배지가 포함될 수 있습니다.','Notifications may include alerts, sounds, and icon badges.')}</p></div><div class="bt"><button data-a="notifDeny">${L('허용 안 함',"Don’t Allow")}</button><button data-a="notifAllow">${L('허용','Allow')}</button></div></div>`;
+  renderPanel();
+  // 입력창은 그대로 두고 결과만 다시 그려요 (한글 조합이 깨지지 않게)
+  const sq=$('#shelfQ');if(sq)sq.oninput=e=>{S.shelfQ=e.target.value;$('#shelfGrid').innerHTML=shelfGrid()};
+  const aq=$('#addQ');if(aq)aq.oninput=e=>{S.addQ=e.target.value;$('#addRes').innerHTML=addResults()};
+  const on=$('#onbName');if(on)on.oninput=e=>S.onbName=e.target.value;
+}
+function go(r){if(['home','shelf','status','me'].includes(r))S.tab=r;S.route=r;closeSheet();render()}
+const JUMPS=[['onbA','A. Safari로 열기'],['onbB','B. 홈 화면 추가'],['onbC1','C1. 환영·로그인'],['onbC2','C2. 이름'],['onbC3','C3. 알림 켜기'],['onbC4','C4. 승인 대기'],['home','홈'],['shelf','책장'],['status','현황'],['me','나'],['book:5','책 상세'],['add','책 등록'],['story','연말 결산']];
+function renderPanel(){
+  $('#langs').innerHTML=[['ko','한국어'],['en','English']].map(([k,l])=>`<button class="${LANG===k?'on':''}" data-a="lang" data-k="${k}">${l}</button>`).join('');
+  $('#jump').innerHTML=JUMPS.map(([r,l])=>`<button class="${S.route===r?'on':''}" data-a="${r==='story'?'story':'go'}" data-r="${r}">${l}</button>`).join('');
+  $('#who').innerHTML=MEMBERS.map(p=>`<button class="${S.me===p?'on':''}" data-a="who" data-p="${p}">${p}${p===ADMIN?' (관리자)':''}</button>`).join('');
+  const app=(n,ic)=>`<div class="hs-app ${ic?'cand':''}"><div class="ic ${ic?'':'blank'}">${ic||''}</div>${n}</div>`;
+  $('#hs').innerHTML=[L('사진','Photos'),L('메시지','Messages'),'Instagram',L('지도','Maps')].map(n=>app(n,'')).join('')
+    +ICONS.map(([,s])=>app(APP(),typeof s==='function'?s():s)).join('')+app(L('설정','Settings'),'');
+  $('#hs').querySelectorAll('.hs-app.cand').forEach((el,i)=>el.insertAdjacentHTML('beforeend',`<span style="font-size:10px;color:#ffd36e;font-weight:800">${ICONS[i][0]}</span>`));
+}
+
+/* 시트 */
+function openSheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#sheet').classList.add('show');$('#scrim').classList.add('show')}
+function closeSheet(){$('#sheet').classList.remove('show');$('#scrim').classList.remove('show')}
+function moreSheet(b){
+  const m=S.me,items=[];
+  if(!read(b,m)&&b.holder!==m) items.push(['📗',L('따로 읽었어요','I read it elsewhere'),L('다른 데서 구해 읽었으면 눌러 주세요','Tap if you got a copy somewhere else'),'sep']);
+  if(b.owner===m){items.push(['✏️',L('책 정보 고치기','Edit book info'),'','soon']);items.push(['🗃️',L('모임에서 빼기','Remove from the club'),L('책장에서 안 보이게 해요','Hides it from the shelf'),'archive'])}
+  if(m===ADMIN){items.push(['🔀',L('다른 사람에게 바로 넘기기','Hand it to someone else'),L('순서가 바뀌었을 때 관리자가 고쳐요','For fixing the order as admin'),'soon']);items.push(['↕️',L('기다리는 순서 바꾸기','Change the waiting order'),'','soon'])}
+  if(!items.length) items.push(['ℹ️',L('더 할 수 있는 게 없어요','Nothing else to do here'),'','closeSheet']);
+  openSheet(`<p class="h-sm" style="padding:0 12px 8px">${esc(b.t)}</p>`+items.map(([ic,t,s,a])=>`<button class="sitem" data-a="${a}" data-id="${b.id}"><span class="ic">${ic}</span><span>${t}${s?`<small>${s}</small>`:''}</span></button>`).join(''));
+}
+let pick={owner:null,done:false,i:0};
+function pickSheet(){
+  const r=SEARCH[pick.i];
+  openSheet(`<div class="row" style="padding:0 4px">${cover(r,64)}<div class="grow"><p class="h-sm">${esc(r.t)}</p><p class="small">${esc(r.a)} · ${esc(r.p)}</p></div></div>
+  <p class="small" style="margin:22px 4px 10px">${L('책 주인','Owner')}</p><div class="chips" style="margin:0;padding:0;flex-wrap:wrap">${MEMBERS.map(p=>`<button class="chip ${pick.owner===p?'on':''}" data-a="pickOwner" data-p="${p}">${p===S.me?L('나','Me'):p}</button>`).join('')}</div>
+  <div class="row" style="margin:22px 4px 0"><div class="grow"><p style="font-weight:700">${L('나는 이미 읽었어요',"I've already read it")}</p><p class="tiny">${L('켜면 바로 빌려줄 수 있는 책이 돼요','Turn on to make it available right away')}</p></div><span class="toggle ${pick.done?'on':''}" data-a="pickDone"></span></div>
+  <button class="btn btn-green" style="margin-top:26px" data-a="register">${L('등록하기','Add book')}</button>`);
+}
+
+/* 결산 스토리 */
+let storyI=0;
+const SLIDES=[
+  ()=>`<p class="h-md">${L('2026년, 우리 모임은','In 2026, our club')}</p><div class="big" style="margin-top:12px">37</div><p class="d-lg" style="margin-top:8px">${L('권을 함께 읽었어요','books read together')}</p>`,
+  ()=>`<p class="h-md">${L('올해 우리가 돌려 읽은 책','Books we passed around')}</p><div class="covers">${S.books.slice(0,12).map((b,i)=>`<div style="--r:${[-4,3,-2,5,2,-5,4,-3,-2,3,-4,2][i]}deg">${cover(b,70)}</div>`).join('')}</div><p class="h-sm" style="opacity:.9">${L('12권 · 5명 · 41번 주고받음','12 books · 5 people · 41 hand-offs')}</p>`,
+  ()=>`<p class="h-md">${L('가장 많이 돈 책','Most passed-around book')}</p><div style="margin:22px 0;transform:rotate(-3deg);display:inline-block">${cover(S.books[5],150)}</div><p class="d-lg">작은 숲 일기</p><p class="h-sm" style="margin-top:6px;opacity:.85">${L('5명 모두 읽었어요 🌿','All 5 of us read it 🌿')}</p>`,
+  ()=>`<p class="h-md">${L(`${S.me}의 2026`,`${S.me}'s 2026`)}</p><div class="big" style="margin-top:12px">9</div><p class="d-lg" style="margin-top:8px">${L('권 완독 · 모임 2등','books finished · 2nd in the club')}</p><p class="h-sm" style="margin-top:20px;opacity:.85">${L('스크린샷 찍어서 스토리에 올려 보세요 📸','Screenshot it for your story 📸')}</p>`,
+];
+function showStory(){const s=$('#story');s.innerHTML=`<div class="prog">${SLIDES.map((_,i)=>`<i class="${i<=storyI?'on':''}"></i>`).join('')}</div><button class="x" data-a="storyX">✕</button><div class="sb">${SLIDES[storyI]()}</div><p class="tiny" style="color:rgba(255,255,255,.75)">${L('화면을 누르면 넘어가요','Tap to continue')}</p>`;s.classList.add('show')}
+
+/* ── 클릭 처리 ─────────────────────────────── */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');
+  if(!el){ if(e.target.closest('#story')){storyI++;storyI<SLIDES.length?showStory():$('#story').classList.remove('show')} return }
+  const a=el.dataset.a,id=+el.dataset.id,b=id?B(id):null,m=S.me;
+  if(ACT[a]&&b){closeSheet();mutate(()=>ACT[a](b,m));return}
+  switch(a){
+    case 'tab':go(el.dataset.r);break;
+    case 'go':go(el.dataset.r);break;
+    case 'open':S.route='book:'+id;render();break;
+    case 'back':S.route=S.tab;render();break;
+    case 'more':moreSheet(b);break;
+    case 'closeSheet':closeSheet();break;
+    case 'filter':S.shelfFilter=el.dataset.k;render(false);break;
+    case 'seg':S.statusSeg=el.dataset.k;render(false);break;
+    case 'person':S.openPerson=S.openPerson===el.dataset.p?null:el.dataset.p;render(false);break;
+    case 'who':S.me=el.dataset.p;render(false);break;
+    case 'lang':LANG=el.dataset.k;render(false);if($('#story').classList.contains('show'))showStory();break;
+    case 'sendAll':mutate(()=>{const to=el.dataset.to,g=live().filter(x=>x.holder===m&&x.to===to&&['READY','RETURNING'].includes(x.state));g.forEach(x=>x.state='TRANSIT');return L(`${to}에게 ${g.length}권 보냈다고 알렸어요`,`Told ${to} that ${g.length} book${g.length>1?'s are':' is'} on the way`)});break;
+    case 'receiveAll':mutate(()=>{const g=live().filter(x=>x.holder===el.dataset.from&&x.to===m&&['READY','TRANSIT','RETURNING'].includes(x.state));g.forEach(x=>receiveOne(x,m));return g.length>1?L(`${g.length}권 모두 받았어요!`,`Got all ${g.length} books!`):L('받았어요! 즐거운 독서 되세요','Got it! Happy reading')});break;
+    case 'story':storyI=0;showStory();break;
+    case 'storyX':e.stopPropagation();$('#story').classList.remove('show');break;
+    case 'testPush':push(L('테스트 알림이에요. 잘 오네요! 🎉','This is a test. It works! 🎉'));break;
+    case 'notifT':S.notif=!S.notif;render(false);break;
+    case 'approve':toast(L('새싹을 승인했어요. 알림을 보냈어요','Approved 새싹 and sent a notification'),false);break;
+    case 'copyInvite':toast(L('초대 메시지를 복사했어요','Invite message copied'),false);break;
+    case 'copyUrl':toast(L('복사됐어요! Safari를 열고 주소창에 붙여넣기 하세요','Copied! Open Safari and paste it in the address bar'),false);break;
+    case 'skipInstall':toast(L('알림을 받으려면 나중에 꼭 홈 화면에 추가해 주세요','To get notifications, add it to your Home Screen later'),false);setTimeout(()=>go('onbC1'),900);break;
+    case 'askNotif':$('#iosAlert').classList.add('show');break;
+    case 'notifAllow':$('#iosAlert').classList.remove('show');S.notif=true;go('onbC4');break;
+    case 'notifDeny':$('#iosAlert').classList.remove('show');S.notif=false;toast(L('설정 → 알림 → 교환독서에서 언제든 켤 수 있어요','You can turn them on anytime in Settings → Notifications'),false);setTimeout(()=>go('onbC4'),900);break;
+    case 'approved':go('home');setTimeout(()=>push(L('승인됐어요! 지금 바로 책장을 둘러보세요',"You're in! Go check out the shelf")),400);break;
+    case 'pick':pick={owner:m,done:false,i:+el.dataset.i};pickSheet();break;
+    case 'pickOwner':pick.owner=el.dataset.p;pickSheet();break;
+    case 'pickDone':pick.done=!pick.done;pickSheet();break;
+    case 'register':{const r=SEARCH[pick.i],nid=Math.max(...S.books.map(x=>x.id))+1;
+      mutate(()=>{S.books.unshift({id:nid,k:r.k,t:r.t,a:r.a,owner:pick.owner,holder:pick.owner,state:pick.done?'HOME':'READING',to:null,queue:[],readers:pick.done?[pick.owner]:[],sep:[],path:[pick.owner]});return L(`『${r.t}』 등록했어요. 모두에게 알렸어요`,`Added 『${r.t}』 and let everyone know`)});
+      closeSheet();S.addQ='';S.shelfFilter='all';go('shelf');break}
+    case 'soon':closeSheet();toast(L('시안에선 아직 안 만들었어요','Not built in this mockup yet'),false);break;
+    case 'reset':S.books=seed();S.me='보리';go('home');break;
+  }
+});
+$('#undoBtn').onclick=()=>{if(undoSnap){S.books=JSON.parse(undoSnap);undoSnap=null;render(false);$('#toast').classList.remove('show')}};
+$('#guessT').onclick=e=>{e.currentTarget.classList.toggle('on');document.body.classList.toggle('show-guess')};
+render();
+</script>
+</body>
+</html>
