@@ -46,7 +46,12 @@ self.addEventListener('notificationclick', (event) => {
       const own = windows.find((c) => new URL(c.url).origin === self.location.origin)
       if (own) {
         await own.focus()
-        await own.navigate(target)
+        try {
+          await own.navigate(target)
+        } catch {
+          // navigate 가 없거나 거부되면 새 창으로 연다
+          await self.clients.openWindow(target)
+        }
       } else {
         await self.clients.openWindow(target)
       }

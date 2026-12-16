@@ -14,6 +14,6 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["src/sw.ts", "src/lib/push-payload.ts", "src/i18n/*.ts", "src/vite-env-sw.d.ts"],
+  "include": ["src/sw.ts", "src/lib/push-payload.ts", "src/i18n/*.ts"],
   "exclude": ["src/**/*.test.ts"]
 }
