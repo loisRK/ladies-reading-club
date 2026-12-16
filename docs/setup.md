@@ -6,13 +6,13 @@
 ## 정해진 값
 | 항목 | 값 |
 |---|---|
-| Pages 프로젝트 이름 | `lrc` → 주소 `https://lrc.pages.dev` (이름이 이미 쓰이면 뒤에 글자가 붙음. 만든 뒤 실제 주소를 확인) |
-| GitHub 저장소 변수 | `CF_PAGES_PROJECT` = `lrc` |
+| Pages 프로젝트 이름 | `ladies-reading-club` → 주소 `https://ladies-reading-club.pages.dev` |
+| GitHub 저장소 변수 | `CF_PAGES_PROJECT` = `ladies-reading-club` |
 | Supabase 프로젝트 | `ladies-reading-club` (1단계에서도 그대로 씀) |
 | 함수 시크릿 이름 | `DATA4LIBRARY_KEY`, `NL_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
 | 웹 빌드 값 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (이 3개만) |
 
-아래 `<앱 주소>`는 1단계에서 확인한 실제 주소다. (예: `https://lrc.pages.dev`)
+아래 `<앱 주소>`는 1단계에서 확인한 실제 주소다. (`https://ladies-reading-club.pages.dev`)
 
 배포 방식:
 - 웹: GitHub Actions `deploy-web.yml` 만 배포한다. Cloudflare는 GitHub와 연결하지 않는다.
@@ -20,13 +20,13 @@
 
 ---
 
-## 1. Pages 프로젝트 만들기 (`lrc`)
+## 1. Pages 프로젝트 만들기 (`ladies-reading-club`)
 - [ ] 한 번만 실행한다. (Cloudflare 로그인 창이 뜸)
   ```bash
-  npx wrangler pages project create lrc --production-branch main
+  npx wrangler pages project create ladies-reading-club --production-branch main
   ```
 - [ ] 출력된 주소를 적어둔다: `<앱 주소>` = ______________
-  - `lrc.pages.dev`가 아니면 뒤에 글자가 붙은 것이다. 그 주소를 아래 3번에 쓴다.
+  - `ladies-reading-club.pages.dev`가 아니면 뒤에 글자가 붙은 것이다. 그 주소를 아래 3번에 쓴다.
 - [ ] Cloudflare 대시보드에서 GitHub 연결은 하지 않는다.
 
 ## 2. Supabase 프로젝트 만들기
@@ -93,7 +93,7 @@ Supabase → Authentication → URL Configuration
   - `CLOUDFLARE_API_TOKEN` (10번)
   - `CLOUDFLARE_ACCOUNT_ID` (Cloudflare 대시보드 오른쪽 아래, 또는 `npx wrangler whoami`)
 - [ ] Variables
-  - `CF_PAGES_PROJECT` = `lrc`
+  - `CF_PAGES_PROJECT` = `ladies-reading-club`
 - [ ] `VITE_*` 값은 브라우저에 공개돼도 되는 값이다. 그래도 Secrets에 둔다.
 - [ ] 서비스 키(`service_role`), `VAPID_PRIVATE_KEY`, 정보나루·국중도 키는 GitHub에 넣지 않는다.
 
