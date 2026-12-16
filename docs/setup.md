@@ -36,7 +36,7 @@
 - [ ] Data API **켬**
 - [ ] "Automatically grant API access to new tables" **끔** (service_role 권한은 마이그레이션 0004에 직접 적혀 있음)
 - [ ] Automatic RLS **켬**
-- [ ] 기록: Project URL = `VITE_SUPABASE_URL`, anon 키 = `VITE_SUPABASE_ANON_KEY` (Settings → API)
+- [ ] 기록: Project URL = `VITE_SUPABASE_URL`, Publishable key(`sb_publishable_...`, 예전 이름 anon key — 둘 다 동작) = `VITE_SUPABASE_ANON_KEY` (Settings → API). **Secret key·service_role은 절대 넣지 않음**
 - [ ] 프로젝트 ref(주소 속 영문 20자)와 DB 비밀번호는 비밀번호 관리자에 보관
 
 ## 3. Auth URL 설정
@@ -55,6 +55,11 @@ Supabase → Authentication → URL Configuration
 - [ ] 본문에 링크 대신 `{{ .Token }}` 을 넣는다. 예: `로그인 코드: {{ .Token }}`
 - [ ] **Confirm sign up** 도 반드시 같은 방식으로 바꾼다 (처음 로그인하는 사람은 이 메일을 받는다. 안 바꾸면 첫 로그인 때 코드 대신 링크가 감)
 - [ ] 메일 제목·본문에 개발 용어를 쓰지 않는다
+
+**메일 발송 준비 (둘 중 하나)** — [제안] 미확정: Lois 결정 필요
+기본 메일 서비스는 Supabase 조직 팀원 주소로만 보내고, 다른 주소는 `email_address_not_authorized` 로 실패한다. 프로젝트 전체 발송량도 시간당 몇 통뿐이라, 설정하지 않으면 친구들이 6자리 코드를 받지 못한다. (Supabase 문서 확인함: 대시보드에서 Custom SMTP를 켜면 시간당 한도가 30통으로 바뀐다.)
+- [ ] (a) 0단계 동안: 친구 이메일을 Supabase 조직 팀원(Organization → Team)으로 초대한다. 발송량은 시간당 몇 통뿐이다
+- [ ] (b) Custom SMTP 설정 (Authentication → Emails → SMTP Settings). 발신 전용 메일 서비스를 쓴다. **[제안] 미확정: Lois 결정 필요**
 
 ## 6. VAPID 키 만들기
 - [ ] 한 번 실행하고, 나온 두 값을 비밀번호 관리자에 보관한다 (파일로 저장하지 않는다)
