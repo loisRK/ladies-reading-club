@@ -253,3 +253,10 @@ create table book_keywords (
 4. 실패 시 `enriched_at` null 유지 → 하루 한 번 재시도
 5. 검색 결과에 없으면 직접 입력 (제목·저자), 장르 "미분류", 주인이 KDC 류를 직접 고를 수 있음
 - 정확한 응답 필드명은 0단계에서 실제 호출로 확인 후 이 절을 갱신.
+
+**0단계 확인 메모 (2026-12-16, 키 발급 전 문서 확인)**
+- 정보나루 검색 파라미터는 문서상 `keyword` (`title` 아님). `pageNo`, `pageSize` 사용. 엔드포인트는 문서 예시대로 `http://data4library.kr/api/...`, JSON은 `format=json`.
+- `srchDtlList`, `keywordList` 경로·파라미터(`isbn13`, `loaninfoYN`, `additionalYN`)는 문서와 일치.
+- 정보나루 응답 필드명은 공식 페이지에 없음 → `fixtures/`는 가정. 실제 응답으로 교체 필요 (E2~E7).
+- 국중도 `https://www.nl.go.kr/seoji/SearchApi.do` 파라미터(`cert_key`, `result_style`, `page_no`, `page_size`, `isbn`)와 출력 필드명(TITLE, AUTHOR, EA_ISBN, KDC, PAGE, PUBLISH_PREDATE, TITLE_URL 등)은 공식 문서로 확인. 최상위 `docs[]` 배열 구조는 미확인.
+- 키 없는 환경에서 `book-search`는 `500 server_misconfigured`.

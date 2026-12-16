@@ -1,20 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
+import { CORS, json } from '../_shared/http.ts'
 import { type PushLocale, pushText } from '../_shared/push-i18n.ts'
 import { classifyPushResponse, parseSendPushRequest } from '../_shared/push-result.ts'
-
-const CORS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
-  })
-}
 
 type SubRow = { id: string; endpoint: string; p256dh: string; auth: string }
 
