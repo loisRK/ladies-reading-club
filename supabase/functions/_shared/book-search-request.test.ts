@@ -1,5 +1,5 @@
 import { assertEquals } from '@std/assert'
-import { parseBookSearchRequest } from './book-search-request.ts'
+import { isbn10to13, parseBookSearchRequest } from './book-search-request.ts'
 
 Deno.test('search: query 트림, 빈 값/100자 초과 거부', () => {
   assertEquals(parseBookSearchRequest({ mode: 'search', query: '  데미안 ' }), { mode: 'search', query: '데미안' })
@@ -25,4 +25,13 @@ Deno.test('알 수 없는 mode / 객체 아님 거부', () => {
   assertEquals(parseBookSearchRequest(null), null)
   assertEquals(parseBookSearchRequest('x'), null)
   assertEquals(parseBookSearchRequest([]), null)
+})
+
+Deno.test('ISBN-10 → ISBN-13 변환 (0-306-40615-2 ↔ 978-0-306-40615-7)', () => {
+  assertEquals(isbn10to13('0306406152'), '9780306406157')
+  assertEquals(parseBookSearchRequest({ mode: 'detail', isbn: '0-306-40615-2' }), { mode: 'detail', isbn: '9780306406157' })
+  assertEquals(parseBookSearchRequest({ mode: 'keywords', isbn: '0306406152' }), { mode: 'keywords', isbn: '9780306406157' })
+  assertEquals(parseBookSearchRequest({ mode: 'nl', isbn: '080442957x' }), { mode: 'nl', isbn: '080442957X' })
+  assertEquals(parseBookSearchRequest({ mode: 'detail', isbn: '080442957X' }), { mode: 'detail', isbn: '9780804429573' })
+  assertEquals(parseBookSearchRequest({ mode: 'detail', isbn: '97803064061X7' }), null)
 })

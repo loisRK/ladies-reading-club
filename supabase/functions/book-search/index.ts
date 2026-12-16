@@ -1,11 +1,14 @@
+import { createClient } from '@supabase/supabase-js'
 import { CORS, json } from '../_shared/http.ts'
 import { parseBookSearchRequest } from '../_shared/book-search-request.ts'
 import {
+  detectNlError,
   detectUpstreamError,
   normalizeDetail,
   normalizeKeywords,
   normalizeNl,
   normalizeSearch,
+  scrubSecrets,
 } from '../_shared/library-normalize.ts'
 
 // 문서(data4library.kr/apiUtilization)의 예시 주소가 http 이다.
@@ -33,6 +36,17 @@ async function getJson(url: URL): Promise<Fetched> {
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { status: 200, headers: CORS })
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' })
+
+  // 로그인한 사용자만 (게이트웨이는 anon 키도 통과시킨다). 본문 파싱·외부 호출보다 먼저.
+  const supaUrl = Deno.env.get('SUPABASE_URL')
+  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  if (!supaUrl || !anonKey) return json(500, { error: 'server_misconfigured' })
+  const userClient = createClient(supaUrl, anonKey, {
+    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    auth: { persistSession: false },
+  })
+  const { data: userData, error: userErr } = await userClient.auth.getUser()
+  if (userErr || !userData.user) return json(401, { error: 'unauthorized' })
 
   let body: unknown
   try {
@@ -74,8 +88,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const r = await getJson(url)
   if (!r.ok) return json(502, { error: 'upstream', detail: r.detail })
-  const upstreamErr = detectUpstreamError(r.raw)
-  if (upstreamErr) return json(502, { error: 'upstream', detail: upstreamErr })
+  // 상위 오류 메시지 원문은 내보내지 않고 고정 코드만 쓴다.
+  const upstreamErr = parsed.mode === 'nl' ? detectNlError(r.raw) : detectUpstreamError(r.raw)
+  if (upstreamErr) return json(502, { error: 'upstream', detail: 'api_error' })
 
   const normalized = parsed.mode === 'search'
     ? normalizeSearch(r.raw)
@@ -84,5 +99,5 @@ Deno.serve(async (req: Request): Promise<Response> => {
     : parsed.mode === 'keywords'
     ? normalizeKeywords(r.raw)
     : normalizeNl(r.raw)
-  return json(200, { normalized, raw: r.raw })
+  return json(200, { normalized, raw: scrubSecrets(r.raw) })
 })

@@ -13,7 +13,20 @@ export function parseBookSearchRequest(body: unknown): BookSearchRequest | null 
   if (mode === 'detail' || mode === 'keywords' || mode === 'nl') {
     if (typeof isbn !== 'string') return null
     const digits = isbn.replace(/-/g, '')
-    return /^\d{10}$|^\d{13}$/.test(digits) ? { mode, isbn: digits } : null
+    if (/^\d{13}$/.test(digits)) return { mode, isbn: digits }
+    if (/^\d{9}[\dXx]$/.test(digits)) {
+      // 정보나루는 isbn13만 받으므로 detail/keywords는 13자리로 변환
+      return { mode, isbn: mode === 'nl' ? digits.toUpperCase() : isbn10to13(digits) }
+    }
+    return null
   }
   return null
+}
+
+/** ISBN-10 → ISBN-13: 978 + 앞 9자리 + 새 체크숫자 */
+export function isbn10to13(isbn10: string): string {
+  const core = '978' + isbn10.slice(0, 9)
+  let sum = 0
+  for (let i = 0; i < 12; i++) sum += Number(core[i]) * (i % 2 === 0 ? 1 : 3)
+  return core + String((10 - (sum % 10)) % 10)
 }

@@ -92,8 +92,10 @@ export function normalizeKeywords(raw: unknown): { word: string; weight: number 
   for (const i of items) {
     const item = rec(rec(i)?.item)
     const word = str(item?.word)
-    const weight = Number(str(item?.weight))
-    if (word && Number.isFinite(weight)) out.push({ word, weight })
+    const w = str(item?.weight)
+    if (!word || w === null) continue
+    const weight = Number(w)
+    if (Number.isFinite(weight)) out.push({ word, weight })
   }
   return out
 }
@@ -117,4 +119,30 @@ export function normalizeNl(raw: unknown): NormalizedBook | null {
     pageCount: parsePageCount(d.PAGE),
     description: str(d.BOOK_INTRODUCTION) ?? str(d.BOOK_SUMMARY),
   }
+}
+
+/** 국중도 오류 응답 감지 (형태는 가정): docs 배열이 없거나 RESULT/ERR_CODE/ERR_MESSAGE/error 필드가 있으면 오류. */
+export function detectNlError(raw: unknown): string | null {
+  const r = rec(raw)
+  if (!r) return 'unknown'
+  for (const k of ['ERR_CODE', 'ERR_MESSAGE', 'RESULT', 'error', 'ERROR']) {
+    if (r[k] !== undefined && r[k] !== null && r[k] !== '') return str(r[k]) ?? 'unknown'
+  }
+  return Array.isArray(r.docs) ? null : 'no_docs'
+}
+
+const SECRET_KEYS = new Set(['authkey', 'cert_key', 'certkey', 'key', 'apikey'])
+
+/** raw 응답에서 키 이름 필드를 재귀 제거하고, 정보나루 `response.request` 블록을 뺀다. */
+export function scrubSecrets(raw: unknown, parentKey = ''): unknown {
+  if (Array.isArray(raw)) return raw.map((v) => scrubSecrets(v, parentKey))
+  const r = rec(raw)
+  if (!r) return raw
+  const out: Rec = {}
+  for (const [k, v] of Object.entries(r)) {
+    if (SECRET_KEYS.has(k.toLowerCase())) continue
+    if (parentKey === 'response' && k === 'request') continue
+    out[k] = scrubSecrets(v, k)
+  }
+  return out
 }

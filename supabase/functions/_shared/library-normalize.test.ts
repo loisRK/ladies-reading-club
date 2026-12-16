@@ -1,11 +1,13 @@
 import { assert, assertEquals } from '@std/assert'
 import {
+  detectNlError,
   detectUpstreamError,
   normalizeDetail,
   normalizeKeywords,
   normalizeNl,
   normalizeSearch,
   parsePageCount,
+  scrubSecrets,
 } from './library-normalize.ts'
 
 const fx = async (name: string): Promise<unknown> =>
@@ -76,4 +78,37 @@ Deno.test('parsePageCount', () => {
   assertEquals(parsePageCount('xii p.'), null)
   assertEquals(parsePageCount(''), null)
   assertEquals(parsePageCount(undefined), null)
+})
+
+Deno.test('키워드: weight가 없으면 건너뜀 (0으로 만들지 않음)', () => {
+  const raw = { response: { items: [
+    { item: { word: '성장' } },
+    { item: { word: '자아', weight: '' } },
+    { item: { word: '청춘', weight: '0' } },
+  ] } }
+  assertEquals(normalizeKeywords(raw), [{ word: '청춘', weight: 0 }])
+})
+
+Deno.test('detectNlError: 오류 표본·docs 없음은 오류, 정상·빈 결과는 null', async () => {
+  assertEquals(typeof detectNlError(await fx('nl-error.json')), 'string')
+  assertEquals(typeof detectNlError({ foo: 1 }), 'string')
+  assertEquals(typeof detectNlError('x'), 'string')
+  assertEquals(detectNlError(await fx('nl-seoji.json')), null)
+  assertEquals(detectNlError(await fx('nl-empty.json')), null)
+})
+
+Deno.test('scrubSecrets: 키 필드 재귀 제거, response.request 제거', () => {
+  const raw = {
+    response: { request: { authKey: 'SECRET', keyword: 'x' }, docs: [{ doc: { bookname: 'a', apiKey: 'S', Cert_Key: 'S' } }] },
+    meta: { list: [{ key: 'S', certKey: 'S', ok: 1 }], authkey: 'S' },
+    cert_key: 'S',
+  }
+  const out = scrubSecrets(raw)
+  assertEquals(out, {
+    response: { docs: [{ doc: { bookname: 'a' } }] },
+    meta: { list: [{ ok: 1 }] },
+  })
+  assert(!JSON.stringify(out).includes('S"'))
+  assertEquals(scrubSecrets('x'), 'x')
+  assertEquals(scrubSecrets(null), null)
 })
