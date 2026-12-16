@@ -4,8 +4,8 @@
   "workspaces": ["apps/web"],
   "scripts": {
     "test": "npm test -w apps/web",
-    "test:functions": "deno test --allow-env --permit-no-files supabase/functions",
-    "check:functions": "if [ -n \"$(find supabase/functions -name '*.ts' -print -quit)\" ]; then deno check supabase/functions/ && deno lint supabase/functions/; else echo 'no function sources yet'; fi",
+    "test:functions": "deno test --config supabase/functions/deno.json --allow-env --permit-no-files supabase/functions",
+    "check:functions": "if [ -n \"$(find supabase/functions -name '*.ts' -print -quit)\" ]; then deno check --config supabase/functions/deno.json supabase/functions/ && deno lint --config supabase/functions/deno.json supabase/functions/; else echo 'no function sources yet'; fi",
     "typecheck": "npm run typecheck -w apps/web",
     "lint": "npm run lint -w apps/web",
     "db:start": "supabase start",
