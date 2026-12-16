@@ -1,9 +1,10 @@
-import { APP_NAME } from '../appName'
+import { t } from '../i18n'
 
 export function Home() {
   return (
     <main className="min-h-screen p-4">
-      <h1 className="text-2xl font-bold">{APP_NAME}</h1>
+      <h1 className="text-2xl font-bold">{t('app.name')}</h1>
+      <p>{t('home.preparing')}</p>
     </main>
   )
 }
