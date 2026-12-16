@@ -46,6 +46,7 @@ export const en: Record<MessageKey, string> = {
   'check.push.oldIos': 'Notifications need iOS 16.4 or later',
   'check.push.subscribed': 'Notifications are on',
   'check.push.deniedHelp': 'Notifications are off. Turn them on in Settings → Notifications → 교환독서',
+  'check.push.dismissedHelp': 'You haven’t chosen yet. Tap [Turn on notifications] again',
   'check.push.unsupported': "Notifications aren't available on this phone",
   'check.push.sendNow': 'Send a test notification',
   'check.push.sendLater': 'Send in 10 seconds',

@@ -26,12 +26,14 @@ function pushSupported(): boolean {
  * 알림 켜기. 이미 거절된 권한이면 허용 팝업을 다시 부르지 않는다
  * (iOS 는 한 번 거절하면 설정에서만 바꿀 수 있다).
  */
-export async function enablePush(): Promise<'subscribed' | 'denied' | 'unsupported' | 'needs_login'> {
+export async function enablePush(): Promise<'subscribed' | 'denied' | 'dismissed' | 'unsupported' | 'needs_login'> {
   // 동기 확인만 먼저. iOS Safari 는 탭의 사용자 활성화 안에서 허용 팝업을 띄워야 하므로
   // requestPermission 이 첫 await 여야 한다 (getSession 은 잠금·토큰 갱신으로 늦어질 수 있음).
   if (!pushSupported()) return 'unsupported'
   if (Notification.permission === 'denied') return 'denied'
   const permission = await Notification.requestPermission()
+  // default = 팝업을 그냥 닫음. 다시 눌러 묻게 할 수 있으므로 거절(denied)과 구분한다.
+  if (permission === 'default') return 'dismissed'
   if (permission !== 'granted') return 'denied'
   if (!supabase) return 'needs_login'
   const { data } = await supabase.auth.getSession()

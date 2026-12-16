@@ -56,6 +56,7 @@ export function PushSection({ loggedIn, disabled, enableDisabled, pushCapable, o
       onPermissionChange()
       if (result === 'subscribed') return t('check.push.subscribed')
       if (result === 'denied') return t('check.push.deniedHelp')
+      if (result === 'dismissed') return t('check.push.dismissedHelp')
       if (result === 'needs_login') return t('check.push.needsLogin')
       return t('check.push.unsupported')
     })

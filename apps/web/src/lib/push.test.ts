@@ -90,6 +90,14 @@ describe('enablePush', () => {
     })
     await expect(enablePush()).resolves.toBe('denied')
   })
+
+  it('허용 팝업을 그냥 닫으면(default) denied 가 아니라 dismissed', async () => {
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: vi.fn().mockResolvedValue('default'),
+    })
+    await expect(enablePush()).resolves.toBe('dismissed')
+  })
 })
 
 describe('setBadge', () => {

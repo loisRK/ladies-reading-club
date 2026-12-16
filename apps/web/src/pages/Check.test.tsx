@@ -69,6 +69,16 @@ describe('점검 페이지', () => {
     expect(enablePush).not.toHaveBeenCalled()
   })
 
+  it('허용 팝업을 닫았으면 설정 안내 대신 다시 눌러 달라는 문구를 보인다', async () => {
+    loggedIn(true)
+    vi.stubGlobal('Notification', { permission: 'default', requestPermission: vi.fn() })
+    vi.mocked(enablePush).mockResolvedValue('dismissed')
+    render(<Check />)
+    fireEvent.click(enableButton())
+    expect(await screen.findByText(t('check.push.dismissedHelp'))).toBeInTheDocument()
+    expect(screen.queryByText(t('check.push.deniedHelp'))).toBeNull()
+  })
+
   it('코드가 틀리면 안내를 보이고 입력칸을 비워 다시 넣게 한다', async () => {
     vi.mocked(verifyEmailCode).mockResolvedValue('wrong_or_expired')
     render(<Check />)

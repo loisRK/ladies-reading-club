@@ -44,6 +44,7 @@ export const ko = {
   'check.push.oldIos': 'iOS 16.4 이상에서만 알림을 받을 수 있어요',
   'check.push.subscribed': '알림을 켰어요',
   'check.push.deniedHelp': '알림이 꺼져 있어요. 설정 → 알림 → 교환독서에서 켜 주세요',
+  'check.push.dismissedHelp': '알림 허용을 선택하지 않았어요. [알림 켜기]를 다시 눌러 주세요',
   'check.push.unsupported': '이 기기에서는 알림을 켤 수 없어요',
   'check.push.sendNow': '테스트 알림 보내기',
   'check.push.sendLater': '10초 뒤에 보내기',
