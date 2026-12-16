@@ -6,13 +6,14 @@
 ## 정해진 값
 | 항목 | 값 |
 |---|---|
-| Pages 프로젝트 이름 | `ladies-reading-club` → 주소 `https://ladies-reading-club.pages.dev` |
+| Pages 프로젝트 이름 | `ladies-reading-club` (기본 주소 `https://ladies-reading-club.pages.dev`) |
+| 앱 주소 (친구들이 쓰는 주소) | `https://lrc.rkkim.com` (Cloudflare 도메인 `rkkim.com`, Pages 프로젝트에 커스텀 도메인으로 연결) |
 | GitHub 저장소 변수 | `CF_PAGES_PROJECT` = `ladies-reading-club` |
 | Supabase 프로젝트 | `ladies-reading-club` (1단계에서도 그대로 씀) |
 | 함수 시크릿 이름 | `DATA4LIBRARY_KEY`, `NL_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` |
 | 웹 빌드 값 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_VAPID_PUBLIC_KEY` (이 3개만) |
 
-아래 `<앱 주소>`는 1단계에서 확인한 실제 주소다. (`https://ladies-reading-club.pages.dev`)
+아래 `<앱 주소>`는 `https://lrc.rkkim.com` 이다. 홈 화면 아이콘·로그인·알림이 이 주소에 묶이므로 친구들에게는 이 주소만 알려 준다 (pages.dev 주소로 추가한 아이콘은 따로 논다).
 
 배포 방식:
 - 웹: GitHub Actions `deploy-web.yml` 만 배포한다. Cloudflare는 GitHub와 연결하지 않는다.
@@ -25,9 +26,10 @@
   ```bash
   npx wrangler pages project create ladies-reading-club --production-branch main
   ```
-- [ ] 출력된 주소를 적어둔다: `<앱 주소>` = ______________
+- [ ] 출력된 기본 주소가 `ladies-reading-club.pages.dev` 인지 확인한다
   - `ladies-reading-club.pages.dev`가 아니면 뒤에 글자가 붙은 것이다. 그 주소를 아래 3번에 쓴다.
 - [ ] Cloudflare 대시보드에서 GitHub 연결은 하지 않는다.
+- [ ] Pages 프로젝트 → Custom domains → `lrc.rkkim.com` 추가 (DNS는 Cloudflare가 자동으로 만든다). 상태가 Active가 될 때까지 기다린다.
 
 ## 2. Supabase 프로젝트 만들기
 대시보드에서 새 프로젝트를 만든다. 설정은 아래와 같이 한다.
@@ -47,6 +49,7 @@ Supabase → Authentication → URL Configuration
 
 ## 4. Google Cloud OAuth 클라이언트
 - [ ] Google Cloud Console → API 및 서비스 → 사용자 인증 정보 → OAuth 클라이언트 ID (웹 애플리케이션)
+- [ ] 승인된 JavaScript 원본 = `<앱 주소>`
 - [ ] 승인된 리디렉션 URI = `https://<Supabase 프로젝트 ref>.supabase.co/auth/v1/callback` (Supabase 콜백)
 - [ ] 발급된 Client ID / Secret을 Supabase → Authentication → Providers → Google에 넣고 켠다
 
