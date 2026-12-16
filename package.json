@@ -1,7 +1,9 @@
 {
   "name": "ladies-reading-club",
   "private": true,
-  "workspaces": ["apps/web"],
+  "workspaces": [
+    "apps/web"
+  ],
   "scripts": {
     "test": "npm test -w apps/web",
     "test:functions": "deno test --config supabase/functions/deno.json --allow-env --permit-no-files supabase/functions",
@@ -11,5 +13,8 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }

@@ -1,0 +1,50 @@
+name: Deploy web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 배포가 겹치지 않게 한다. 진행 중인 배포는 끝까지 두고 다음 것을 기다린다.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - run: npm ci
+
+      - name: 빌드
+        run: npm run build -w apps/web
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
+
+      # 비밀 값 이름이 번들에 들어갔으면 배포하지 않는다.
+      - name: 빌드 결과에 시크릿이 없는지 확인
+        run: |
+          if grep -rIlE 'service_role|VAPID_PRIVATE|DATA4LIBRARY|NL_KEY' apps/web/dist; then
+            echo "::error::dist 안에 시크릿 이름이 있습니다. 배포를 중단합니다."
+            exit 1
+          fi
+          echo "dist 깨끗함"
+
+      - name: Cloudflare Pages 배포
+        run: npx wrangler pages deploy apps/web/dist --project-name="$CF_PAGES_PROJECT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
