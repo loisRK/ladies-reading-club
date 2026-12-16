@@ -51,9 +51,9 @@ Supabase → Authentication → URL Configuration
 - [ ] 발급된 Client ID / Secret을 Supabase → Authentication → Providers → Google에 넣고 켠다
 
 ## 5. 이메일 템플릿을 6자리 코드로
-- [ ] Supabase → Authentication → Email Templates → **Magic Link** (로그인 코드용)
+- [ ] Supabase → Authentication → Email Templates → **Magic link or OTP** (이미 로그인해 본 사람에게 감)
 - [ ] 본문에 링크 대신 `{{ .Token }}` 을 넣는다. 예: `로그인 코드: {{ .Token }}`
-- [ ] 필요하면 **Confirm signup** 도 같은 방식으로 바꾼다
+- [ ] **Confirm sign up** 도 반드시 같은 방식으로 바꾼다 (처음 로그인하는 사람은 이 메일을 받는다. 안 바꾸면 첫 로그인 때 코드 대신 링크가 감)
 - [ ] 메일 제목·본문에 개발 용어를 쓰지 않는다
 
 ## 6. VAPID 키 만들기
