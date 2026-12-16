@@ -7,6 +7,8 @@ import { enablePush, sendTestPush, setBadge, type PushCounts } from '../../lib/p
 type Props = {
   loggedIn: boolean
   disabled: boolean
+  /** VAPID 공개키가 없을 때: [알림 켜기]만 끈다 */
+  enableDisabled: boolean
   pushCapable: boolean
   oldIos: boolean
   onPushed: (counts: PushCounts) => void
@@ -24,7 +26,7 @@ function sentText(c: PushCounts): string {
   return c.failed > 0 ? `${sent} · ${t('check.push.someFailed', { n: c.failed })}` : sent
 }
 
-export function PushSection({ loggedIn, disabled, pushCapable, oldIos, onPushed, onPermissionChange }: Props) {
+export function PushSection({ loggedIn, disabled, enableDisabled, pushCapable, oldIos, onPushed, onPermissionChange }: Props) {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const [badgeNote, setBadgeNote] = useState<string | null>(null)
@@ -87,7 +89,7 @@ export function PushSection({ loggedIn, disabled, pushCapable, oldIos, onPushed,
       {!loggedIn && <Note>{t('check.push.needsLogin')}</Note>}
       {oldIos && <Note>{t('check.push.oldIos')}</Note>}
       {!oldIos && !pushCapable && <Note>{t('check.push.notCapable')}</Note>}
-      <Button onClick={() => void onEnable()} disabled={off}>
+      <Button onClick={() => void onEnable()} disabled={off || enableDisabled}>
         {t('check.push.enable')}
       </Button>
       <div className="flex flex-wrap gap-2">

@@ -48,12 +48,39 @@ describe('enablePush', () => {
     await expect(enablePush()).resolves.toBe('unsupported')
   })
 
-  it('로그인 안 했으면 needs_login', async () => {
-    const requestPermission = vi.fn()
-    vi.stubGlobal('Notification', { permission: 'default', requestPermission })
-    getSession.mockResolvedValue({ data: { session: null } })
+  it('requestPermission 이 getSession 보다 먼저 불린다 (탭 활성화 안에서 팝업)', async () => {
+    const order: string[] = []
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: vi.fn(async () => {
+        order.push('requestPermission')
+        return 'denied'
+      }),
+    })
+    getSession.mockImplementation(async () => {
+      order.push('getSession')
+      return { data: { session: { user: { id: 'u1' } } } }
+    })
+    await enablePush()
+    expect(order[0]).toBe('requestPermission')
+    expect(order).not.toContain('getSession')
+  })
+
+  it('허용했지만 로그인 안 했으면 needs_login (세션은 허용 뒤에 확인)', async () => {
+    const order: string[] = []
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: vi.fn(async () => {
+        order.push('requestPermission')
+        return 'granted'
+      }),
+    })
+    getSession.mockImplementation(async () => {
+      order.push('getSession')
+      return { data: { session: null } }
+    })
     await expect(enablePush()).resolves.toBe('needs_login')
-    expect(requestPermission).not.toHaveBeenCalled()
+    expect(order).toEqual(['requestPermission', 'getSession'])
   })
 
   it('허용 팝업에서 거절하면 denied', async () => {

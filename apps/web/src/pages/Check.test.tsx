@@ -7,7 +7,8 @@ import { verifyEmailCode, watchSession } from '../lib/auth'
 import { enablePush, sendTestPush, setBadge } from '../lib/push'
 import { Check } from './Check'
 
-vi.mock('../lib/supabase', () => ({ missingConfig: [] }))
+const config = vi.hoisted(() => ({ missingConfig: [] as string[] }))
+vi.mock('../lib/supabase', () => config)
 vi.mock('../lib/functions', () => ({ callFunction: vi.fn() }))
 vi.mock('../lib/auth', () => ({
   watchSession: vi.fn(),
@@ -39,6 +40,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  config.missingConfig.length = 0
   vi.clearAllMocks()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -146,5 +148,25 @@ describe('점검 페이지', () => {
       window.dispatchEvent(new Event('offline'))
     })
     await waitFor(() => expect(screen.getByText(t('common.offline'))).toBeInTheDocument())
+  })
+
+  it('VAPID 키만 없으면 [알림 켜기]만 꺼지고 로그인·테스트 알림·책 검색은 쓸 수 있다', () => {
+    config.missingConfig.push('VITE_VAPID_PUBLIC_KEY')
+    loggedIn(true)
+    render(<Check />)
+    expect(screen.getByText(t('check.config.missing', { names: 'VITE_VAPID_PUBLIC_KEY' }))).toBeInTheDocument()
+    expect(enableButton()).toBeDisabled()
+    expect(screen.getByRole('button', { name: t('check.push.sendNow') })).toBeEnabled()
+    expect(screen.getByRole('button', { name: t('check.auth.signOut') })).toBeEnabled()
+    expect(screen.getByLabelText(t('check.book.queryLabel'))).toBeEnabled()
+  })
+
+  it('URL·anon 키가 없으면 로그인·알림·책 검색이 모두 꺼진다', () => {
+    config.missingConfig.push('VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY')
+    render(<Check />)
+    expect(screen.getByRole('button', { name: t('check.auth.google') })).toBeDisabled()
+    expect(screen.getByLabelText(t('check.auth.emailLabel'))).toBeDisabled()
+    expect(enableButton()).toBeDisabled()
+    expect(screen.getByLabelText(t('check.book.queryLabel'))).toBeDisabled()
   })
 })

@@ -31,7 +31,9 @@ export function Check() {
   const [lastPush, setLastPush] = useState<PushCounts>()
   const [lastSearch, setLastSearch] = useState<CheckState['lastSearch']>()
   const [copied, setCopied] = useState<string | null>(null)
-  const configOff = missingConfig.length > 0
+  // URL·anon 키가 없으면 supabase 가 null → 로그인·알림·책 검색 모두 끔. VAPID 키만 없으면 [알림 켜기]만 끔.
+  const clientOff = missingConfig.some((name) => name !== 'VITE_VAPID_PUBLIC_KEY')
+  const vapidOff = missingConfig.includes('VITE_VAPID_PUBLIC_KEY')
   const screen = onboardingScreen(env)
 
   useEffect(() => watchSession(setSession), [])
@@ -64,19 +66,20 @@ export function Check() {
       <OfflineBanner />
       <main className="mx-auto flex max-w-md flex-col gap-4 p-4">
         <h1 className="text-2xl font-bold">{t('check.title')}</h1>
-        {configOff && <Note>{t('check.config.missing', { names: missingConfig.join(', ') })}</Note>}
+        {missingConfig.length > 0 && <Note>{t('check.config.missing', { names: missingConfig.join(', ') })}</Note>}
         <EnvSection env={env} screen={screen} userAgent={input.userAgent} permission={permission} displayMode={displayMode} />
-        <AuthSection loggedIn={session.loggedIn} email={session.email} disabled={configOff} />
+        <AuthSection loggedIn={session.loggedIn} email={session.email} disabled={clientOff} />
         <PushSection
           loggedIn={session.loggedIn}
-          disabled={configOff}
+          disabled={clientOff}
+          enableDisabled={vapidOff}
           pushCapable={env.pushCapable}
           oldIos={screen.oldIos}
           onPushed={setLastPush}
           onPermissionChange={() => setPermission(readPermission())}
         />
         <SafariSection />
-        <BookSection loggedIn={session.loggedIn} disabled={configOff} onSearched={setLastSearch} />
+        <BookSection loggedIn={session.loggedIn} disabled={clientOff} onSearched={setLastSearch} />
         <Button onClick={() => void onCopyReport()}>{t('check.report.copy')}</Button>
         {copied && <Note>{copied}</Note>}
       </main>
