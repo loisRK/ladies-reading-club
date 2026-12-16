@@ -34,10 +34,11 @@ jobs:
           VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
 
       # 비밀 값 이름이 번들에 들어갔으면 배포하지 않는다.
+      # sb_secret_ 은 supabase-js 가 키 종류를 구분하려고 문자열로 갖고 있으므로, 실제 키처럼 뒤에 값이 붙은 것만 잡는다.
       - name: 빌드 결과에 시크릿이 없는지 확인
         run: |
           test -d apps/web/dist || { echo "::error::apps/web/dist 가 없습니다. 빌드 결과를 확인할 수 없어 중단합니다."; exit 1; }
-          if grep -rIlE 'service_role|VAPID_PRIVATE|DATA4LIBRARY|NL_KEY|sb_secret_' apps/web/dist; then
+          if grep -rIlE 'service_role|VAPID_PRIVATE|DATA4LIBRARY|NL_KEY|sb_secret_[A-Za-z0-9_-]{16,}' apps/web/dist; then
             echo "::error::dist 안에 시크릿 이름이 있습니다. 배포를 중단합니다."
             exit 1
           fi
