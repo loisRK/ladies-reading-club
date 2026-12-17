@@ -34,4 +34,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font);
+  /* viewport-fit=cover + black-translucent 상태바: 시계·노치·홈 바 밑으로 글씨가 들어가지 않게 */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }

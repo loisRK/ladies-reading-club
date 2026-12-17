@@ -3,6 +3,7 @@ import type { MessageKey } from './ko'
 export const en: Record<MessageKey, string> = {
   'app.name': 'Book Relay',
   'home.preparing': 'Coming soon',
+  'home.openCheck': 'Open check screen',
   'push.fallback.title': 'Book Relay',
   'common.offline': "We'll show this again once you're back online",
 
