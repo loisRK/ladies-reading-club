@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-green: var(--green);
+  --color-magenta: var(--magenta);
+  --color-link: var(--link);
+  --color-canvas: var(--canvas);
+  --color-indigo: var(--indigo);
+  --color-indigo-2: var(--indigo-2);
+  --color-onyx: var(--onyx);
+  --color-black: var(--black);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-dark: var(--ink-dark);
+  --color-line: var(--line);
+  --radius-xs: var(--r-xs);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-pill: var(--r-pill);
+  --radius-full: var(--r-full);
+  --font-sans: var(--font);
+  --font-num: var(--num);
+  --shadow-glow: var(--glow);
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font);
+}

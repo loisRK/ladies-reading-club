@@ -1,0 +1,4 @@
+{"response":{"request":{"keyword":"데미안","pageNo":1,"pageSize":10},"numFound":2,"resultNum":2,"docs":[
+{"doc":{"no":1,"bookname":"데미안","authors":"헤르만 헤세 지음; 전영애 옮김","publisher":"민음사","publication_year":"2000","isbn13":"9788937460449","vol":"","class_no":"853","class_nm":"문학 > 독일문학 > 독일소설","bookImageURL":"https://image.example.com/cover/9788937460449.jpg","bookDtlUrl":"https://data4library.kr/bookV?seq=1","loan_count":"1234"}},
+{"doc":{"no":2,"bookname":"데미안 (큰글자책)","authors":"헤르만 헤세","publisher":"예시출판","publication_year":"2019","isbn13":"9791100000002","vol":"","class_no":"853","class_nm":"문학 > 독일문학 > 독일소설","bookImageURL":"","bookDtlUrl":"https://data4library.kr/bookV?seq=2","loan_count":"10"}}
+]}}
