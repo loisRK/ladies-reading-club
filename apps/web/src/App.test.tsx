@@ -11,6 +11,12 @@ describe('App 라우팅', () => {
     expect(t('app.name', undefined, 'ko')).toBe('교환독서')
   })
 
+  it('/ 에서 점검 화면으로 가는 링크를 보여준다 (홈 화면 앱엔 주소창이 없음)', () => {
+    window.history.pushState({}, '', '/')
+    render(<App />)
+    expect(screen.getByRole('link', { name: t('home.openCheck') })).toHaveAttribute('href', '/check')
+  })
+
   it('/check 에서는 check-page 를 보여준다', () => {
     window.history.pushState({}, '', '/check')
     render(<App />)

@@ -1,6 +1,7 @@
 export const ko = {
   'app.name': '교환독서',
   'home.preparing': '준비 중이에요',
+  'home.openCheck': '점검 화면 열기',
   'push.fallback.title': '교환독서',
   'common.offline': '인터넷에 연결되면 다시 보여 드릴게요',
 
