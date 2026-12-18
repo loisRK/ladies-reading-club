@@ -41,6 +41,12 @@ export type Database = {
 isOneToOne: false
       referencedRelation: "books"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "book_genres_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
     }
                   ]
                 },"book_keywords": {
@@ -59,6 +65,12 @@ isOneToOne: false
       foreignKeyName: "book_keywords_added_by_fkey"
       columns: ["added_by"]
 isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "book_keywords_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
       referencedRelation: "members"
       referencedColumns: ["id"]
     },{
@@ -67,6 +79,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "books"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "book_keywords_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
     }
                   ]
                 },"books": {
@@ -85,8 +103,20 @@ isOneToOne: false
       foreignKeyName: "books_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "books_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
       referencedRelation: "members"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "books_holder_id_fkey"
+      columns: ["holder_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
     },{
       foreignKeyName: "books_holder_id_fkey"
       columns: ["holder_id"]
@@ -97,8 +127,20 @@ isOneToOne: false
       foreignKeyName: "books_owner_id_fkey"
       columns: ["owner_id"]
 isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "books_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
       referencedRelation: "members"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "books_pass_to_id_fkey"
+      columns: ["pass_to_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
     },{
       foreignKeyName: "books_pass_to_id_fkey"
       columns: ["pass_to_id"]
@@ -123,6 +165,12 @@ isOneToOne: false
       foreignKeyName: "events_actor_id_fkey"
       columns: ["actor_id"]
 isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
       referencedRelation: "members"
       referencedColumns: ["id"]
     },{
@@ -131,6 +179,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "books"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
     }
                   ]
                 },"kdc_classes": {
@@ -177,6 +231,12 @@ isOneToOne: false
       foreignKeyName: "push_subscriptions_member_id_fkey"
       columns: ["member_id"]
 isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "push_subscriptions_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
       referencedRelation: "members"
       referencedColumns: ["id"]
     }
@@ -199,6 +259,18 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "books"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reads_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    },{
+      foreignKeyName: "reads_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
     },{
       foreignKeyName: "reads_member_id_fkey"
       columns: ["member_id"]
@@ -226,6 +298,18 @@ isOneToOne: false
       referencedRelation: "books"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "requests_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    },{
+      foreignKeyName: "requests_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
       foreignKeyName: "requests_member_id_fkey"
       columns: ["member_id"]
 isOneToOne: false
@@ -236,7 +320,15 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "member_book_status": {
+                  Row: {
+                    "book_id": number,"finished_at": string | null,"is_owner": boolean | null,"is_read": boolean | null,"member_id": string,"queue_position": number | null,"relation": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "_finished_at":
@@ -303,6 +395,9 @@ isOneToOne: false
                            },
 "mark_received":
 { Args: { "p_book_ids": (number)[] }; Returns: undefined
+                           },
+"read_started_at":
+{ Args: { "p_book_id": number,"p_member_id": string }; Returns: string
                            },
 "reclaim_book":
 { Args: { "p_book_id": number }; Returns: undefined
