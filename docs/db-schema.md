@@ -216,14 +216,14 @@ create table book_keywords (
 
 | 나 \ 상태 | READING | READY_TO_PASS | HOLDING | RETURNING | AT_HOME |
 |---|---|---|---|---|---|
-| 보유자 | [다 읽었어요] | (보낼 차례 표시) | (보관 중 표시) | (반납 차례 표시) | — |
+| 보유자 | [다 읽었어요] | (보낼 차례 표시) | (보관 중 표시) | (반납 차례 표시) | — (안 읽은 주인이면 아래 [읽고 싶어요] = T8b) |
 | 받을 사람 | — | [받았어요] | — | [받았어요] (주인) | — |
 | 주인 (보유자 아님) | — | — | **[돌려받기]** | — | — |
 | 대기열에 있음 | [신청 취소] | [신청 취소] | — | — | — |
-| 안 읽은 멤버 | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] (안 읽은 주인은 AT_HOME에서 이 버튼이 T8b = 바로 읽기 시작) |
-| 안 읽은 멤버 (더보기) | [따로 읽었어요] | 〃 | 〃 | 〃 | 〃 |
+| 안 읽은 멤버 (보유자 제외, AT_HOME의 주인은 예외) | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] (LEND_FIRST 등으로 안 읽은 주인이 집에 갖고 있으면 이 버튼이 T8b = 바로 읽기 시작) |
+| 안 읽은 멤버 (더보기, **보유자 제외**) | [따로 읽었어요] | 〃 | 〃 | 〃 | 〃 |
 | 이미 읽은 멤버 | "읽은 책이에요 ✓" | 〃 | 〃 | 〃 | 〃 |
-| 주인 (더보기) | [책 정보 수정] [모임에서 빼기] | 〃 | 〃 | 〃 | 〃 |
+| 주인 (더보기) | [책 정보 수정] (+ 주인이 보유 중이면 [모임에서 빼기]) | [책 정보 수정] | [책 정보 수정] | [책 정보 수정] | [책 정보 수정] [모임에서 빼기] |
 
 ## 6. RPC 목록
 
@@ -250,7 +250,7 @@ create table book_keywords (
 `error.notActiveMember`, `error.notFound`, `error.notHolder`, `error.notReceiver`, `error.notOwner`, `error.notQueued`, `error.alreadyRead`, `error.alreadyQueued`, `error.isHolder`, `error.sameIsbnBusy`, `error.archived`, `error.badState`, `error.futureDate`, `error.ownerNotActive`, `error.notReader`.
 검사 순서는 TS 도메인(`nextState`)과 같다: actor active → 책 존재 → 행동별 검사.
 
-공통: `security definer`, `set search_path = public`, 시작에 책 행 `for update` 잠금(`_lock_book`), 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).
+공통: `security definer`, `set search_path = ''` (이름은 전부 `public.`으로 씀), 시작에 책 행 `for update` 잠금(`_lock_book`), 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).
 
 ## 7. RLS
 
