@@ -1,6 +1,6 @@
 -- RPC ① (0007)에서 시나리오 표가 다루지 않는 것: 완독 시각, payload, created_by, 책 없음, 실행 권한
 begin;
-select plan(15);
+select plan(19);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000d1', 'bori.f@example.com', '{"full_name":"보리"}'),
@@ -32,7 +32,16 @@ select throws_ok($$select public._finished_at(null)$$, '42501', null, '내부 �
 -- 모모가 보리를 주인으로 등록
 select set_config('t.book', public.register_book('9780000000001', '가상책4', null, null, null,
   '00000000-0000-0000-0000-0000000000d1', 'LEND_FIRST')::text, true);
+-- 등록 입력 검사: 방식 없음 / 제목 없음·빈칸 → error.badState (아무것도 넣지 않음)
+select throws_ok($$select public.register_book(null, '가상책6', null, null, null,
+  '00000000-0000-0000-0000-0000000000d1', null)$$, 'P0001', 'error.badState', '등록 방식 null → error.badState');
+select throws_ok($$select public.register_book(null, null, null, null, null,
+  '00000000-0000-0000-0000-0000000000d1', 'READ_NOW')$$, 'P0001', 'error.badState', '제목 null → error.badState');
+select throws_ok($$select public.register_book(null, '   ', null, null, null,
+  '00000000-0000-0000-0000-0000000000d1', 'READ_NOW')$$, 'P0001', 'error.badState', '제목 빈칸 → error.badState');
 reset role;
+select is((select count(*)::int from public.books where title in ('가상책6', '   ') or title is null), 0,
+  '거부된 등록은 책을 만들지 않음');
 
 select is((select finished_at from public.reads where book_id = 9101), timestamptz '2026-11-10 12:00:00+09',
   '지난 완독일 → 그날 12:00 Asia/Seoul');

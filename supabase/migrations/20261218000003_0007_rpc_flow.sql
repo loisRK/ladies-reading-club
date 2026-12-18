@@ -98,6 +98,10 @@ declare
   v_actor   uuid := public._require_active();
   v_book_id bigint;
 begin
+  -- 입력 검사: 등록 방식과 제목(빈칸 제외)은 꼭 있어야 한다
+  if p_mode is null or nullif(btrim(p_title), '') is null then
+    raise exception using errcode = 'P0001', message = 'error.badState';
+  end if;
   if p_owner_id is null or not exists (
     select 1 from public.members where id = p_owner_id and status = 'active'
   ) then
