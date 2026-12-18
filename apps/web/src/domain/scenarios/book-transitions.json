@@ -1,0 +1,1173 @@
+{
+  "members": { "active": ["보리", "모모", "두부", "콩이"], "pending": ["밤톨"] },
+  "scenarios": [
+    {
+      "id": "T1",
+      "given": { "book": null, "queue": [], "readers": {} },
+      "actor": "보리",
+      "action": { "type": "register", "owner": "보리", "mode": "READ_NOW", "isbn": "A", "title": "봄날의 책" },
+      "expect": {
+        "book": { "status": "READING", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": {},
+        "events": ["REGISTER"]
+      }
+    },
+    {
+      "id": "T1-other-owner",
+      "given": { "book": null, "queue": [], "readers": {} },
+      "actor": "모모",
+      "action": { "type": "register", "owner": "보리", "mode": "READ_NOW", "isbn": "A", "title": "봄날의 책" },
+      "expect": {
+        "book": { "status": "READING", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": {},
+        "events": ["REGISTER"]
+      }
+    },
+    {
+      "id": "T2",
+      "given": { "book": null, "queue": [], "readers": {} },
+      "actor": "보리",
+      "action": { "type": "register", "owner": "보리", "mode": "ALREADY_READ", "isbn": "A", "title": "봄날의 책" },
+      "expect": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["REGISTER"]
+      }
+    },
+    {
+      "id": "T2b",
+      "given": { "book": null, "queue": [], "readers": {} },
+      "actor": "보리",
+      "action": { "type": "register", "owner": "보리", "mode": "LEND_FIRST", "isbn": null, "title": "봄날의 책" },
+      "expect": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": null },
+        "queue": [],
+        "readers": {},
+        "events": ["REGISTER"]
+      }
+    },
+    {
+      "id": "T3",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "모모",
+      "action": { "type": "finish", "finishedOn": "2026-11-10" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "두부" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["FINISH"]
+      }
+    },
+    {
+      "id": "T3-owner-holder",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": ["두부"],
+        "readers": {}
+      },
+      "actor": "보리",
+      "action": { "type": "finish" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "보리", "passTo": "두부" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["FINISH"]
+      }
+    },
+    {
+      "id": "T4",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": {}
+      },
+      "actor": "보리",
+      "action": { "type": "finish" },
+      "expect": {
+        "book": { "status": "AT_HOME", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["FINISH"]
+      }
+    },
+    {
+      "id": "T5",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "모모",
+      "action": { "type": "finish", "finishedOn": "2026-11-30" },
+      "expect": {
+        "book": { "status": "HOLDING", "holder": "모모", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["FINISH", "HOLD"]
+      }
+    },
+    {
+      "id": "T6",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "reclaim" },
+      "expect": {
+        "book": { "status": "RETURNING", "holder": "모모", "passTo": "보리" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["RECLAIM"]
+      }
+    },
+    {
+      "id": "T6-owner-unread",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "reclaim" },
+      "expect": {
+        "book": { "status": "RETURNING", "holder": "모모", "passTo": "보리" },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" },
+        "events": ["RECLAIM"]
+      }
+    },
+    {
+      "id": "T6-then-T12",
+      "given": {
+        "book": { "status": "RETURNING", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": {
+        "book": { "status": "AT_HOME", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" },
+        "events": ["RECEIVE"]
+      }
+    },
+    {
+      "id": "T7",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "두부" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T7-owner-unread",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "보리" },
+        "queue": ["보리"],
+        "readers": { "모모": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T8",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "보리", "passTo": "두부" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T8-lend-first",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": {}
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "보리", "passTo": "두부" },
+        "queue": ["두부"],
+        "readers": {},
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T8b",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": {}
+      },
+      "actor": "보리",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READING", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": {},
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T9",
+      "given": {
+        "book": { "status": "RETURNING", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "두부" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T10",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "콩이",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READING", "holder": "모모", "passTo": null },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T10-ready-to-pass",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "콩이",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "두부" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T10-owner-unread",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": {}
+      },
+      "actor": "보리",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READING", "holder": "모모", "passTo": null },
+        "queue": ["보리"],
+        "readers": {},
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T10-isbn-other-archived",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "ARCHIVED", "owner": "콩이", "holder": "콩이", "passTo": null, "isbn": "A" },
+            "queue": [],
+            "readers": { "콩이": "CIRCULATION", "두부": "CIRCULATION" }
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READING", "holder": "모모", "passTo": null },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "isbn-null-not-same",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "AT_HOME", "owner": "콩이", "holder": "콩이", "passTo": null, "isbn": null },
+            "queue": [],
+            "readers": { "콩이": "CIRCULATION", "두부": "CIRCULATION" }
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": {
+        "book": { "status": "READING", "holder": "모모", "passTo": null },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["REQUEST"]
+      }
+    },
+    {
+      "id": "T12",
+      "given": {
+        "book": { "status": "RETURNING", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": {
+        "book": { "status": "AT_HOME", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["RECEIVE"]
+      }
+    },
+    {
+      "id": "T12-owner-unread",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": ["보리", "두부"],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": {
+        "book": { "status": "READING", "holder": "보리", "passTo": null },
+        "queue": ["두부"],
+        "readers": { "모모": "CIRCULATION" },
+        "events": ["RECEIVE"]
+      }
+    },
+    {
+      "id": "T12-owner-requested",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": ["보리"],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": {
+        "book": { "status": "READING", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" },
+        "events": ["RECEIVE"]
+      }
+    },
+    {
+      "id": "T13",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": {
+        "book": { "status": "READING", "holder": "두부", "passTo": null },
+        "queue": ["콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["RECEIVE"]
+      }
+    },
+    {
+      "id": "T13-from-home",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "보리", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": {
+        "book": { "status": "READING", "holder": "두부", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["RECEIVE"]
+      }
+    },
+    {
+      "id": "T13-multi",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "READY_TO_PASS", "owner": "콩이", "holder": "모모", "passTo": "두부", "isbn": "B" },
+            "queue": ["두부", "보리"],
+            "readers": { "콩이": "CIRCULATION", "모모": "CIRCULATION" }
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "receive", "books": ["self", "B"] },
+      "expect": {
+        "book": { "status": "READING", "holder": "두부", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["RECEIVE"],
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "READING", "holder": "두부", "passTo": null },
+            "queue": ["보리"],
+            "readers": { "콩이": "CIRCULATION", "모모": "CIRCULATION" },
+            "events": ["RECEIVE"]
+          }
+        ]
+      }
+    },
+    {
+      "id": "T14",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부", "콩이", "보리"],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "cancel" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "콩이" },
+        "queue": ["콩이", "보리"],
+        "readers": { "모모": "CIRCULATION" },
+        "events": ["CANCEL"]
+      }
+    },
+    {
+      "id": "T14-skip-self",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "cancel" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "콩이" },
+        "queue": ["콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["CANCEL"]
+      }
+    },
+    {
+      "id": "T15",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "cancel" },
+      "expect": {
+        "book": { "status": "HOLDING", "holder": "모모", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["CANCEL"]
+      }
+    },
+    {
+      "id": "T16",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "보리", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "cancel" },
+      "expect": {
+        "book": { "status": "AT_HOME", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["CANCEL"]
+      }
+    },
+    {
+      "id": "T17",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "콩이",
+      "action": { "type": "cancel" },
+      "expect": {
+        "book": { "status": "READING", "holder": "모모", "passTo": null },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["CANCEL"]
+      }
+    },
+    {
+      "id": "T17-ready-to-pass",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "콩이",
+      "action": { "type": "cancel" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "두부" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["CANCEL"]
+      }
+    },
+    {
+      "id": "T18",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "separate", "finishedOn": "2026-10-01" },
+      "expect": {
+        "book": { "status": "READING", "holder": "모모", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "두부": "SEPARATE" },
+        "events": ["SEPARATE_READ"]
+      }
+    },
+    {
+      "id": "T18-queued",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "콩이",
+      "action": { "type": "separate" },
+      "expect": {
+        "book": { "status": "READING", "holder": "모모", "passTo": null },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "콩이": "SEPARATE" },
+        "events": ["SEPARATE_READ"]
+      }
+    },
+    {
+      "id": "T18-as-passTo",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "separate", "finishedOn": "2026-11-01" },
+      "expect": {
+        "book": { "status": "READY_TO_PASS", "holder": "모모", "passTo": "콩이" },
+        "queue": ["콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION", "두부": "SEPARATE" },
+        "events": ["CANCEL", "SEPARATE_READ"]
+      }
+    },
+    {
+      "id": "T18-as-passTo-holding",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "separate" },
+      "expect": {
+        "book": { "status": "HOLDING", "holder": "모모", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION", "두부": "SEPARATE" },
+        "events": ["CANCEL", "SEPARATE_READ"]
+      }
+    },
+    {
+      "id": "T18-as-passTo-home",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "보리", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "separate" },
+      "expect": {
+        "book": { "status": "AT_HOME", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "두부": "SEPARATE" },
+        "events": ["CANCEL", "SEPARATE_READ"]
+      }
+    },
+    {
+      "id": "T18-owner-returning",
+      "given": {
+        "book": { "status": "RETURNING", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "separate" },
+      "expect": {
+        "book": { "status": "RETURNING", "holder": "모모", "passTo": "보리" },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION", "보리": "SEPARATE" },
+        "events": ["SEPARATE_READ"]
+      }
+    },
+    {
+      "id": "T19",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "archive" },
+      "expect": {
+        "book": { "status": "ARCHIVED", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "events": ["ARCHIVE"]
+      }
+    },
+    {
+      "id": "T19-reading-owner",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": {}
+      },
+      "actor": "보리",
+      "action": { "type": "archive" },
+      "expect": {
+        "book": { "status": "ARCHIVED", "holder": "보리", "passTo": null },
+        "queue": [],
+        "readers": {},
+        "events": ["ARCHIVE"]
+      }
+    },
+    {
+      "id": "edit-finished",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "모모",
+      "action": { "type": "updateFinished", "finishedOn": "2026-11-01" },
+      "expect": {
+        "book": { "status": "HOLDING", "holder": "모모", "passTo": null },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "events": ["EDIT"]
+      }
+    },
+
+    {
+      "id": "deny-register-ownerNotActive",
+      "given": { "book": null, "queue": [], "readers": {} },
+      "actor": "보리",
+      "action": { "type": "register", "owner": "밤톨", "mode": "READ_NOW", "isbn": "A", "title": "봄날의 책" },
+      "expect": { "error": "error.ownerNotActive" }
+    },
+    {
+      "id": "deny-request-alreadyRead",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "두부": "SEPARATE" }
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.alreadyRead" }
+    },
+    {
+      "id": "deny-request-owner-alreadyRead",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "request" },
+      "expect": { "error": "error.alreadyRead" }
+    },
+    {
+      "id": "deny-request-holder",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "모모",
+      "action": { "type": "request" },
+      "expect": { "error": "error.isHolder" }
+    },
+    {
+      "id": "deny-request-alreadyQueued",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.alreadyQueued" }
+    },
+    {
+      "id": "deny-request-alreadyPassTo",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.alreadyQueued" }
+    },
+    {
+      "id": "deny-request-owner-returning",
+      "given": {
+        "book": { "status": "RETURNING", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": [],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "request" },
+      "expect": { "error": "error.alreadyQueued" }
+    },
+    {
+      "id": "deny-request-archived",
+      "given": {
+        "book": { "status": "ARCHIVED", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.archived" }
+    },
+    {
+      "id": "deny-request-sameIsbn-read",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "AT_HOME", "owner": "콩이", "holder": "콩이", "passTo": null, "isbn": "A" },
+            "queue": [],
+            "readers": { "콩이": "CIRCULATION", "두부": "CIRCULATION" }
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.sameIsbnBusy" }
+    },
+    {
+      "id": "deny-request-sameIsbn-holder",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "READING", "owner": "콩이", "holder": "두부", "passTo": null, "isbn": "A" },
+            "queue": [],
+            "readers": { "콩이": "CIRCULATION" }
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.sameIsbnBusy" }
+    },
+    {
+      "id": "deny-request-sameIsbn-queued",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "READING", "owner": "콩이", "holder": "콩이", "passTo": null, "isbn": "A" },
+            "queue": ["두부"],
+            "readers": {}
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.sameIsbnBusy" }
+    },
+    {
+      "id": "deny-request-sameIsbn-passTo",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "RETURNING", "owner": "두부", "holder": "콩이", "passTo": "두부", "isbn": "A" },
+            "queue": [],
+            "readers": { "콩이": "CIRCULATION" }
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "request" },
+      "expect": { "error": "error.sameIsbnBusy" }
+    },
+    {
+      "id": "deny-cancel-notQueued",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "콩이",
+      "action": { "type": "cancel" },
+      "expect": { "error": "error.notQueued" }
+    },
+    {
+      "id": "deny-finish-notHolder",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "finish" },
+      "expect": { "error": "error.notHolder" }
+    },
+    {
+      "id": "deny-finish-notReading",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "모모",
+      "action": { "type": "finish" },
+      "expect": { "error": "error.badState" }
+    },
+    {
+      "id": "deny-finish-futureDate",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "모모",
+      "action": { "type": "finish", "finishedOn": "2999-01-01" },
+      "expect": { "error": "error.futureDate" }
+    },
+    {
+      "id": "deny-receive-notReceiver",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부", "콩이"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "콩이",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": { "error": "error.notReceiver" }
+    },
+    {
+      "id": "deny-receive-multi-notReceiver",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" },
+        "otherBooks": [
+          {
+            "key": "B",
+            "book": { "status": "READY_TO_PASS", "owner": "콩이", "holder": "모모", "passTo": "보리", "isbn": "B" },
+            "queue": ["보리"],
+            "readers": { "콩이": "CIRCULATION", "모모": "CIRCULATION" }
+          }
+        ]
+      },
+      "actor": "두부",
+      "action": { "type": "receive", "books": ["self", "B"] },
+      "expect": { "error": "error.notReceiver" }
+    },
+    {
+      "id": "deny-reclaim-notOwner",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "reclaim" },
+      "expect": { "error": "error.notOwner" }
+    },
+    {
+      "id": "deny-reclaim-notHolding",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "reclaim" },
+      "expect": { "error": "error.badState" }
+    },
+    {
+      "id": "deny-separate-isHolder",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "모모",
+      "action": { "type": "separate" },
+      "expect": { "error": "error.isHolder" }
+    },
+    {
+      "id": "deny-separate-alreadyRead",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "separate" },
+      "expect": { "error": "error.alreadyRead" }
+    },
+    {
+      "id": "deny-separate-archived",
+      "given": {
+        "book": { "status": "ARCHIVED", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "separate" },
+      "expect": { "error": "error.archived" }
+    },
+    {
+      "id": "deny-separate-futureDate",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "separate", "finishedOn": "2999-01-01" },
+      "expect": { "error": "error.futureDate" }
+    },
+    {
+      "id": "deny-updateFinished-notReader",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "updateFinished", "finishedOn": "2026-11-01" },
+      "expect": { "error": "error.notReader" }
+    },
+    {
+      "id": "deny-updateFinished-futureDate",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "updateFinished", "finishedOn": "2999-01-01" },
+      "expect": { "error": "error.futureDate" }
+    },
+    {
+      "id": "deny-archive-notOwner",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "두부",
+      "action": { "type": "archive" },
+      "expect": { "error": "error.notOwner" }
+    },
+    {
+      "id": "deny-archive-notWithOwner",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "archive" },
+      "expect": { "error": "error.badState" }
+    },
+    {
+      "id": "deny-archive-passing",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "보리", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "archive" },
+      "expect": { "error": "error.badState" }
+    },
+    {
+      "id": "deny-archive-archived",
+      "given": {
+        "book": { "status": "ARCHIVED", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "archive" },
+      "expect": { "error": "error.archived" }
+    },
+
+    {
+      "id": "deny-pending-register",
+      "given": { "book": null, "queue": [], "readers": {} },
+      "actor": "밤톨",
+      "action": { "type": "register", "owner": "밤톨", "mode": "READ_NOW", "isbn": "A", "title": "봄날의 책" },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-request",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "request" },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-cancel",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "cancel" },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-finish",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "finish" },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-reclaim",
+      "given": {
+        "book": { "status": "HOLDING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "reclaim" },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-receive",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" },
+        "queue": ["두부"],
+        "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-separate",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "separate" },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-updateFinished",
+      "given": {
+        "book": { "status": "READING", "owner": "보리", "holder": "모모", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "updateFinished", "finishedOn": "2026-11-01" },
+      "expect": { "error": "error.notActiveMember" }
+    },
+    {
+      "id": "deny-pending-archive",
+      "given": {
+        "book": { "status": "AT_HOME", "owner": "보리", "holder": "보리", "passTo": null, "isbn": "A" },
+        "queue": [],
+        "readers": { "보리": "CIRCULATION" }
+      },
+      "actor": "밤톨",
+      "action": { "type": "archive" },
+      "expect": { "error": "error.notActiveMember" }
+    }
+  ]
+}

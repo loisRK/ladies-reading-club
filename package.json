@@ -12,7 +12,9 @@
     "lint": "npm run lint -w apps/web",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:test": "supabase test db"
+    "db:test": "supabase test db",
+    "gen:pgtap": "node scripts/gen-pgtap-scenarios.mjs",
+    "test:scripts": "node --test \"scripts/*.test.mjs\""
   },
   "devDependencies": {
     "wrangler": "^4.173.1"

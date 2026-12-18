@@ -23,7 +23,185 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "members": {
+            "book_genres": {
+                  Row: {
+                    "book_id": number,"code": string,"depth": number,"name_en": string,"name_ko": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "book_id": number,"code": string,"depth": number,"name_en": string,"name_ko": string
+                  }
+                  Update: {
+                    "book_id"?: number,"code"?: string,"depth"?: number,"name_en"?: string,"name_ko"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "book_genres_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "book_genres_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    }
+                  ]
+                },"book_keywords": {
+                  Row: {
+                    "added_by": string | null,"book_id": number,"keyword": string,"source": string,"weight": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by"?: string | null,"book_id": number,"keyword": string,"source": string,"weight"?: number
+                  }
+                  Update: {
+                    "added_by"?: string | null,"book_id"?: number,"keyword"?: string,"source"?: string,"weight"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "book_keywords_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "book_keywords_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "book_keywords_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "book_keywords_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    }
+                  ]
+                },"books": {
+                  Row: {
+                    "author": string | null,"cover_url": string | null,"created_at": string,"created_by": string,"description": string | null,"enriched_at": string | null,"holder_id": string,"id": number,"isbn": string | null,"kdc_code": string | null,"metadata_raw": Json | null,"metadata_source": string | null,"owner_id": string,"page_count": number | null,"pass_to_id": string | null,"pub_date": string | null,"publisher": string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"enriched_at"?: string | null,"holder_id": string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id": string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"enriched_at"?: string | null,"holder_id"?: string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id"?: string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status"?: Database["public"]['Enums']["book_status"],"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "books_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "books_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "books_holder_id_fkey"
+      columns: ["holder_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "books_holder_id_fkey"
+      columns: ["holder_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "books_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "books_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "books_pass_to_id_fkey"
+      columns: ["pass_to_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "books_pass_to_id_fkey"
+      columns: ["pass_to_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "actor_id": string,"book_id": number | null,"created_at": string,"from_id": string | null,"id": number,"payload": Json | null,"to_id": string | null,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"book_id"?: number | null,"created_at"?: string,"from_id"?: string | null,"id"?: never,"payload"?: Json | null,"to_id"?: string | null,"type": string
+                  }
+                  Update: {
+                    "actor_id"?: string,"book_id"?: number | null,"created_at"?: string,"from_id"?: string | null,"id"?: never,"payload"?: Json | null,"to_id"?: string | null,"type"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "events_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    }
+                  ]
+                },"kdc_classes": {
+                  Row: {
+                    "code": string,"name_en": string,"name_ko": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"name_en": string,"name_ko": string
+                  }
+                  Update: {
+                    "code"?: string,"name_en"?: string,"name_ko"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"members": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"installed_at": string | null,"locale": string,"push_tested_at": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"]
                   }
@@ -53,6 +231,88 @@ export type Database = {
       foreignKeyName: "push_subscriptions_member_id_fkey"
       columns: ["member_id"]
 isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "push_subscriptions_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reads": {
+                  Row: {
+                    "book_id": number,"finished_at": string,"finished_at_edited": boolean,"member_id": string,"via": Database["public"]['Enums']["read_via"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "book_id": number,"finished_at"?: string,"finished_at_edited"?: boolean,"member_id": string,"via": Database["public"]['Enums']["read_via"]
+                  }
+                  Update: {
+                    "book_id"?: number,"finished_at"?: string,"finished_at_edited"?: boolean,"member_id"?: string,"via"?: Database["public"]['Enums']["read_via"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reads_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reads_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    },{
+      foreignKeyName: "reads_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "reads_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"requests": {
+                  Row: {
+                    "book_id": number,"member_id": string,"priority": number,"requested_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "book_id": number,"member_id": string,"priority"?: number,"requested_at"?: string
+                  }
+                  Update: {
+                    "book_id"?: number,"member_id"?: string,"priority"?: number,"requested_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "requests_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    },{
+      foreignKeyName: "requests_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "requests_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
       referencedRelation: "members"
       referencedColumns: ["id"]
     }
@@ -60,21 +320,103 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "member_book_status": {
+                  Row: {
+                    "book_id": number,"finished_at": string | null,"is_owner": boolean | null,"is_read": boolean | null,"member_id": string,"queue_position": number | null,"relation": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
-            "is_active_member":
+            "_finished_at":
+{ Args: { "p_on": string }; Returns: string
+                           },
+"_lock_book":
+{ Args: { "p_book_id": number }; Returns: {
+              "author": string | null,
+"cover_url": string | null,
+"created_at": string,
+"created_by": string,
+"description": string | null,
+"enriched_at": string | null,
+"holder_id": string,
+"id": number,
+"isbn": string | null,
+"kdc_code": string | null,
+"metadata_raw": Json | null,
+"metadata_source": string | null,
+"owner_id": string,
+"page_count": number | null,
+"pass_to_id": string | null,
+"pub_date": string | null,
+"publisher": string | null,
+"status": Database["public"]['Enums']["book_status"],
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "books"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"_log_event":
+{ Args: { "p_book_id": number,"p_from_id": string,"p_payload": Json,"p_to_id": string,"p_type": string }; Returns: undefined
+                           },
+"_next_receiver":
+{ Args: { "p_book_id": number,"p_exclude": (string)[] }; Returns: string
+                           },
+"_payload":
+{ Args: { "p_book": Omit<Database["public"]['Tables']["books"]['Row'], Database["public"]['Tables']["books"]['ComputedFields']>,"p_removed"?: Json }; Returns: Json
+                           },
+"_require_active":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"archive_book":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
+"cancel_request":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
+"finish_reading":
+{ Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
+                           },
+"is_active_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"mark_read_separately":
+{ Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
+                           },
+"mark_received":
+{ Args: { "p_book_ids": (number)[] }; Returns: undefined
+                           },
+"read_started_at":
+{ Args: { "p_book_id": number,"p_member_id": string }; Returns: string
+                           },
+"reclaim_book":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
+"register_book":
+{ Args: { "p_author": string,"p_cover_url": string,"p_isbn": string,"p_mode": Database["public"]['Enums']["register_mode"],"p_owner_id": string,"p_publisher": string,"p_title": string }; Returns: number
+                           },
+"request_book":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: number
+                           },
+"update_finished_at":
+{ Args: { "p_book_id": number,"p_finished_on": string }; Returns: undefined
                            }
           }
           Enums: {
-            "member_role": "member"|"admin","member_status": "pending"|"active"|"removed"
+            "book_status": "READING"|"READY_TO_PASS"|"IN_TRANSIT"|"HOLDING"|"RETURNING"|"AT_HOME"|"ARCHIVED","member_role": "member"|"admin","member_status": "pending"|"active"|"removed","read_via": "CIRCULATION"|"SEPARATE","register_mode": "READ_NOW"|"ALREADY_READ"|"LEND_FIRST"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -194,7 +536,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"]
+            "book_status": ["READING", "READY_TO_PASS", "IN_TRANSIT", "HOLDING", "RETURNING", "AT_HOME", "ARCHIVED"],"member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"],"read_via": ["CIRCULATION", "SEPARATE"],"register_mode": ["READ_NOW", "ALREADY_READ", "LEND_FIRST"]
           }
         }
 } as const
