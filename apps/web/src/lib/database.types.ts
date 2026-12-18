@@ -283,6 +283,9 @@ isOneToOne: false
 "_require_active":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"archive_book":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
 "cancel_request":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
@@ -295,6 +298,12 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"mark_read_separately":
+{ Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
+                           },
+"mark_received":
+{ Args: { "p_book_ids": (number)[] }; Returns: undefined
+                           },
 "reclaim_book":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
@@ -306,6 +315,9 @@ isOneToOne: false
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: number
+                           },
+"update_finished_at":
+{ Args: { "p_book_id": number,"p_finished_on": string }; Returns: undefined
                            }
           }
           Enums: {
