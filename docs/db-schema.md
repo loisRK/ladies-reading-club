@@ -229,14 +229,14 @@ create table book_keywords (
 
 | RPC (실제 시그니처) | 단계 | 호출 가능자 | 전이 |
 |---|---|---|---|
-| `register_book(p_isbn text, p_title text, p_author text, p_publisher text, p_cover_url text, p_owner_id uuid, p_mode register_mode) → bigint` | 1 | active (주인은 다른 active 멤버도 가능, 등록자=created_by) | T1, T2, T2b |
+| `register_book(p_isbn text, p_title text, p_author text, p_publisher text, p_cover_url text, p_owner_id uuid, p_mode register_mode) → bigint` | 1 | active (주인은 다른 active 멤버도 가능, 등록자=created_by) | T1, T2, T2b. `p_mode` null·`p_title` null/빈칸 → `error.badState` |
 | `request_book(p_book_id bigint)` | 1 | 안 읽은 active | T7~T10, T8b |
 | `cancel_request(p_book_id bigint)` | 1 | 본인 | T14~T17 |
 | `finish_reading(p_book_id bigint, p_finished_on date default null)` | 1 | 보유자 | T3~T5 |
 | `reclaim_book(p_book_id bigint)` | 1 | 주인 | T6 |
 | `mark_received(p_book_ids bigint[])` | 1 | pass_to 본인 | T12, T13 (여러 권, id 순 잠금, 하나라도 실패하면 전부 취소) |
 | `mark_read_separately(p_book_id bigint, p_finished_on date default null)` | 1 | 안 읽은 active (보유자 제외) | T18 |
-| `update_finished_at(p_book_id bigint, p_finished_on date)` | 1 | 본인 reads 행 | finished_at_edited=true, 이벤트 EDIT |
+| `update_finished_at(p_book_id bigint, p_finished_on date)` | 1 | 본인 reads 행 | finished_at_edited=true, 이벤트 EDIT. 날짜 null → `error.badState` |
 | `archive_book(p_book_id bigint)` | 1 | 주인 | T19 |
 | `approve_member(member_id)` | 1 | 관리자 | MEMBER_APPROVED |
 | `mark_sent(book_id)` | 2 | 보유자 | T11 |
@@ -244,7 +244,7 @@ create table book_keywords (
 | `reorder_queue(book_id, member_ids uuid[])` | 2 | 관리자 | REORDER |
 | `undo_event(event_id)` | 2 | actor(5초)/관리자 | T21 |
 
-**완독일 규칙** (`finish_reading`, `mark_read_separately`, `update_finished_at`): `p_finished_on`은 Asia/Seoul 기준 날짜. 오늘(또는 null) → `now()`, 지난 날짜 → 그날 12:00 (Asia/Seoul), 미래 → `error.futureDate`. 읽기 시작일보다 이른 날짜는 막지 않음.
+**완독일 규칙** (`finish_reading`, `mark_read_separately`, `update_finished_at`): `p_finished_on`은 Asia/Seoul 기준 날짜. 오늘(또는 null) → `now()`, 지난 날짜 → 그날 12:00 (Asia/Seoul), 미래 → `error.futureDate`. 단 `update_finished_at`은 null을 오늘로 보지 않고 `error.badState`. 읽기 시작일보다 이른 날짜는 막지 않음.
 
 **실패 키** (`raise exception ... message = '<키>'`, 키는 `apps/web/src/domain/types.ts`의 `FAIL_KEYS`와 같고 ko/en 사전에 있음):
 `error.notActiveMember`, `error.notFound`, `error.notHolder`, `error.notReceiver`, `error.notOwner`, `error.notQueued`, `error.alreadyRead`, `error.alreadyQueued`, `error.isHolder`, `error.sameIsbnBusy`, `error.archived`, `error.badState`, `error.futureDate`, `error.ownerNotActive`, `error.notReader`.

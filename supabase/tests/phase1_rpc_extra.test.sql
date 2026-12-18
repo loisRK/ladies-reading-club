@@ -1,6 +1,6 @@
 -- RPC ② (0008)에서 시나리오 표가 다루지 않는 것: 여러 권 받기 롤백, payload, 완독일 수정, 모임에서 빼기, 실행 권한
 begin;
-select plan(39);
+select plan(40);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000e1', 'bori.x@example.com', '{"full_name":"보리"}'),
@@ -86,6 +86,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1","role":"authenticated"}';
 select public.archive_book(9205);
 select lives_ok($$select public.update_finished_at(9207, date '2026-10-10')$$, '모임에서 뺀 책도 완독일 수정 가능');
+select throws_ok($$select public.update_finished_at(9207, null)$$, 'P0001', 'error.badState',
+  '완독일 고치기에 날짜 null → error.badState (오늘로 보지 않음)');
 reset role;
 
 select is((select status::text from public.books where id = 9205), 'ARCHIVED', '빼기 → ARCHIVED');

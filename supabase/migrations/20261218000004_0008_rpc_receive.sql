@@ -102,7 +102,7 @@ begin
 end $$;
 
 -- 완독일 고치기: 본인 reads 행만. 책 상태는 그대로. ARCHIVED 책도 허용 (결산 기록)
--- 검사 순서: 읽은 사람 아님 → 미래 날짜
+-- 검사 순서: 읽은 사람 아님 → 날짜 없음(badState) → 미래 날짜
 -- payload에는 고치기 전 reads 행(read)도 남긴다 (되돌리기용)
 create function public.update_finished_at(p_book_id bigint, p_finished_on date) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -115,6 +115,10 @@ begin
   select * into v_read from public.reads where book_id = p_book_id and member_id = v_actor for update;
   if not found then
     raise exception using errcode = 'P0001', message = 'error.notReader';
+  end if;
+  -- 고칠 날짜는 꼭 있어야 한다 (null을 오늘로 보지 않음)
+  if p_finished_on is null then
+    raise exception using errcode = 'P0001', message = 'error.badState';
   end if;
   v_at := public._finished_at(p_finished_on);
 
