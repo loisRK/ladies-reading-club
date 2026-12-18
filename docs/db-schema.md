@@ -171,8 +171,8 @@ create table book_keywords (
 | T9 | RETURNING | `request_book` | 안 읽은 멤버 | — | READY_TO_PASS | pass_to=신청자 (반납 대신 바로 다음 사람) | REQUEST |
 | T10 | READING / READY_TO_PASS / IN_TRANSIT | `request_book` | 안 읽은 멤버 | — | (그대로) | requests 추가 | REQUEST |
 | T11 | READY_TO_PASS / RETURNING | `mark_sent` (2단계) | 보유자 | — | IN_TRANSIT | pass_to 유지 | SEND |
-| T12 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 받는 사람=owner, **주인이 이미 읽었고**, queue 없음 | AT_HOME | holder=owner, pass_to=null | RECEIVE |
-| T13 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 그 외 (주인이 안 읽었으면 주인도 여기) | READING | holder=받는 사람, pass_to=null, requests에서 제거 (읽기 시작일은 RECEIVE 이벤트에서 계산) | RECEIVE |
+| T12 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 받는 사람=owner, **주인의 requests 행 없음**(직접 신청 안 함), 남은 queue 없음. 주인이 읽었든 안 읽었든 (Lois 결정 2026-12-18) | AT_HOME | holder=owner, pass_to=null, reads 추가 없음 (안 읽은 주인은 T8b로 읽기 시작) | RECEIVE |
+| T13 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 그 외 (주인이 직접 신청해서 받으면 주인도 여기) | READING | holder=받는 사람, pass_to=null, requests에서 제거 (읽기 시작일은 RECEIVE 이벤트에서 계산) | RECEIVE |
 | T14 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | 남은 queue 있음 | READY_TO_PASS | pass_to=새 queue[0] (양쪽 푸시) | CANCEL |
 | T15 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | queue 없음, holder≠owner | HOLDING | pass_to=null | CANCEL |
 | T16 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | queue 없음, holder=owner | AT_HOME | pass_to=null | CANCEL |

@@ -111,7 +111,7 @@ describe('시나리오 표 자체', () => {
     const required = [
       'T1', 'T2', 'T2b', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T8b', 'T9', 'T10',
       'T12', 'T12-owner-unread', 'T13', 'T14', 'T14-skip-self', 'T15', 'T16', 'T17',
-      'T18', 'T18-as-passTo', 'T19', 'T6-then-T12', 'isbn-null-not-same',
+      'T18', 'T18-as-passTo', 'T19', 'T6-then-T12', 'T12-owner-requested', 'isbn-null-not-same',
       'deny-request-alreadyRead', 'deny-request-holder', 'deny-request-alreadyQueued',
       'deny-request-alreadyPassTo', 'deny-request-archived', 'deny-request-sameIsbn-read',
       'deny-request-sameIsbn-holder', 'deny-request-sameIsbn-queued', 'deny-request-sameIsbn-passTo',

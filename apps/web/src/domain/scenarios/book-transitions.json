@@ -155,7 +155,7 @@
       "actor": "보리",
       "action": { "type": "receive", "books": ["self"] },
       "expect": {
-        "book": { "status": "READING", "holder": "보리", "passTo": null },
+        "book": { "status": "AT_HOME", "holder": "보리", "passTo": null },
         "queue": [],
         "readers": { "모모": "CIRCULATION" },
         "events": ["RECEIVE"]
@@ -381,6 +381,22 @@
       "expect": {
         "book": { "status": "READING", "holder": "보리", "passTo": null },
         "queue": ["두부"],
+        "readers": { "모모": "CIRCULATION" },
+        "events": ["RECEIVE"]
+      }
+    },
+    {
+      "id": "T12-owner-requested",
+      "given": {
+        "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "보리", "isbn": "A" },
+        "queue": ["보리"],
+        "readers": { "모모": "CIRCULATION" }
+      },
+      "actor": "보리",
+      "action": { "type": "receive", "books": ["self"] },
+      "expect": {
+        "book": { "status": "READING", "holder": "보리", "passTo": null },
+        "queue": [],
         "readers": { "모모": "CIRCULATION" },
         "events": ["RECEIVE"]
       }

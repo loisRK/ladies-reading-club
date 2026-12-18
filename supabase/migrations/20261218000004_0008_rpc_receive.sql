@@ -13,7 +13,6 @@ declare
   v_id      bigint;
   v_book    public.books;
   v_removed jsonb;
-  v_read    boolean;
 begin
   if coalesce(cardinality(p_book_ids), 0) = 0 then
     raise exception using errcode = 'P0001', message = 'error.notFound';
@@ -34,13 +33,14 @@ begin
     )
     select coalesce(jsonb_agg(to_jsonb(d)), '[]'::jsonb) into v_removed from d;
 
-    v_read := exists (select 1 from public.reads where book_id = v_id and member_id = v_actor);
     update public.books
     set holder_id  = v_actor,
         pass_to_id = null,
-        -- T12: 받는 사람이 주인이고, 이미 읽었고, 남은 대기열이 없으면 집으로. 그 외는 T13 READING
+        -- T12 (Lois 결정 2026-12-18): 받는 사람이 주인이고, 주인이 직접 신청한 게 아니고(지운 행 없음),
+        -- 남은 대기열이 없으면 읽었든 안 읽었든 집으로. 안 읽은 주인은 나중에 T8b로 읽기 시작한다.
+        -- 그 외(주인이 신청해서 받은 경우 포함)는 T13 READING
         status = case
-          when v_actor = v_book.owner_id and v_read
+          when v_actor = v_book.owner_id and jsonb_array_length(v_removed) = 0
                and not exists (select 1 from public.requests where book_id = v_id)
           then 'AT_HOME' else 'READING' end::public.book_status,
         updated_at = now()

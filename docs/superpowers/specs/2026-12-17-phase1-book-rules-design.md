@@ -55,14 +55,14 @@
   - 책이 ARCHIVED
   - **같은 ISBN의 다른 책(ARCHIVED 아님)을** 이미 읽었거나, 보유 중이거나, 대기열·`pass_to`에 있음 (결정 3. ISBN이 null이면 검사 안 함)
   - 주인이라고 막지 않는다 (결정 1). 주인이 이미 읽었으면 첫 조건에서 막힌다.
-- **T12 보정 (받는 사람이 주인):** 받는 사람이 주인이고 **주인이 이미 읽었고** 대기열이 비었으면 AT_HOME. 주인이 아직 안 읽었으면 T13처럼 **READING** (holder=주인).
+- **T12 보정 (받는 사람이 주인, Lois 결정 2026-12-18):** 주인이 이 책을 직접 신청해 받는 경우(주인의 `requests` 행이 있음, LEND_FIRST 경로)는 T13처럼 **READING** (holder=주인, requests 행 제거). 그렇지 않고 남은 대기열이 없으면 주인이 읽었든 안 읽었든 **AT_HOME** (holder=주인, pass_to=null, reads에 추가하지 않음). 안 읽은 주인은 나중에 AT_HOME에서 [읽고 싶어요](T8b)로 읽기 시작한다. 그 외(주인이 신청 안 했는데 다른 대기자가 있음 — 1단계에선 생기지 않음)는 READING.
 - **등록 (T1/T2/T2b):** `register_book`은 불리언 `already_read` 대신 세 값 중 하나를 받는다 (`READ_NOW` / `ALREADY_READ` / `LEND_FIRST`).
   - `READ_NOW` → T1 READING (holder=주인)
   - `ALREADY_READ` → T2 AT_HOME, `reads(주인)` 추가
   - `LEND_FIRST` → **T2b AT_HOME, `reads` 추가 없음.** 주인은 아직 안 읽은 멤버로 취급된다.
 - **T8b (주인이 안 읽은 채 집에 있는 책을 직접 읽기 시작):** AT_HOME이고 보유자=주인이고 주인이 안 읽었을 때, 주인의 [읽고 싶어요]는 대기열·전달 없이 바로 **READING** (holder 그대로, 이벤트 REQUEST). 대기자가 있으면 주인은 일반 신청처럼 대기열 뒤에 선다 (AT_HOME에는 대기자가 없으므로 실제로는 항상 바로 READING). `read_started_at`은 이 이벤트도 시작으로 본다.
 - **T4 그대로:** 보유자=주인이 다 읽었고 대기열 없음 → AT_HOME.
-- **T6 `reclaim_book`:** 주인이 아직 안 읽었어도 허용. 돌아오면 위 T12 보정에 따라 READING.
+- **T6 `reclaim_book`:** 주인이 아직 안 읽었어도 허용. 돌아오면 위 T12 보정에 따라 AT_HOME (읽으려면 T8b).
 - **T15/T16 보정:** "holder=owner"일 때 AT_HOME으로 가는 것은 보유자가 이미 읽은 상태(READY_TO_PASS는 다 읽은 뒤에만 생김)라 그대로 둔다.
 
 ### 5.1 빌더 점검 뒤 정한 것 (Claude 판단, Lois 확인 대상)

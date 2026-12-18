@@ -141,13 +141,15 @@ function receive(state: BookState, actor: MemberId): Outcome {
   if (actor !== passTo) return fail('error.notReceiver')
   if (status !== 'READY_TO_PASS' && status !== 'RETURNING' && status !== 'IN_TRANSIT') return fail('error.badState')
 
+  const requested = state.queue.includes(actor)
   const queue = without(state.queue, actor)
   const received: BookState = { ...withBook(state, { holder: actor, passTo: null }), queue }
-  // T12: 받는 사람이 주인이고, 주인이 이미 읽었고, 대기열이 비었으면 집으로
-  if (actor === owner && hasRead(state, actor) && queue.length === 0) {
+  // T12 (Lois 결정 2026-12-18): 주인이 직접 신청한 게 아니고 남은 대기열이 없으면,
+  // 읽었든 안 읽었든 집으로. 안 읽은 주인은 나중에 T8b로 읽기 시작한다.
+  if (actor === owner && !requested && queue.length === 0) {
     return ok(withBook(received, { status: 'AT_HOME' }), ['RECEIVE'])
   }
-  // T13 (+ T12 보정: 주인이 아직 안 읽었으면 읽기 시작)
+  // T13 (주인이 신청해서 받은 경우 포함)
   return ok(withBook(received, { status: 'READING' }), ['RECEIVE'])
 }
 
