@@ -34,6 +34,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: npm run test:scripts
+      # 시나리오 JSON을 고치고 생성물(pgTAP)을 안 갱신했으면 여기서 실패
+      - run: npm run gen:pgtap && git diff --exit-code supabase/tests/scenarios
 
       - uses: denoland/setup-deno@v2
         with:

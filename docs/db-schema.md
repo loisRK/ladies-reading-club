@@ -1,6 +1,7 @@
 # DB 스키마 · RLS · 책 상태 전이표
 
-> 기준: 기획안 v2 5장·8장 + 2026-12-16 확정 결정. **[제안]** 표시는 Lois 미승인 항목.
+> 기준: 기획안 v2 5장·8장 + 2026-12-16·17·18 확정 결정. **[제안]** 표시는 Lois 미승인 항목.
+> 실제 구현: 마이그레이션 `20261218000001`~`05` (0005~0009). 아래 3·4·6·8장은 구현과 일치.
 > Supabase Postgres. 마이그레이션 순서: ① 타입·테이블 → ② 인덱스 → ③ RLS → ④ RPC → ⑤ 뷰.
 
 ---
@@ -35,6 +36,7 @@ create type member_role   as enum ('member','admin');
 create type member_status as enum ('pending','active','removed');
 create type book_status   as enum ('READING','READY_TO_PASS','IN_TRANSIT','HOLDING','RETURNING','AT_HOME','ARCHIVED');
 create type read_via      as enum ('CIRCULATION','SEPARATE');
+create type register_mode as enum ('READ_NOW','ALREADY_READ','LEND_FIRST');  -- 책 등록 3가지 방식
 
 create table members (
   id             uuid primary key references auth.users(id) on delete cascade,
@@ -88,12 +90,14 @@ create table reads (                       -- 완독 기록 (결산 원천)
   book_id            bigint not null references books(id) on delete cascade,
   member_id          uuid   not null references members(id),
   via                read_via not null,
-  started_at         timestamptz,          -- [제안] 저장 대신 events에서 계산할 수도 있음
   finished_at        timestamptz not null default now(),
   finished_at_edited boolean not null default false,
   primary key (book_id, member_id)
 );
 create index reads_finished_at_idx on reads (finished_at);
+-- 읽기 시작일은 저장하지 않는다 (확정). 8장의 read_started_at(book_id, member_id)가 events에서 계산:
+--   마지막 RECEIVE(to=본인) / T8b REQUEST(주인이 직접 읽기 시작) / REGISTER(mode=READ_NOW, to=주인, 대신 등록해도 주인 기준) 중 가장 늦은 것.
+--   따로 읽음(SEPARATE)이면 null.
 
 create table events (                      -- append only. 타임라인·되돌리기·푸시 트리거
   id         bigint generated always as identity primary key,
@@ -104,7 +108,7 @@ create table events (                      -- append only. 타임라인·되돌�
                'SEPARATE_READ','FORCE_TRANSFER','REORDER','EDIT','ARCHIVE','UNDO','MEMBER_APPROVED')),
   from_id    uuid,
   to_id      uuid,
-  payload    jsonb,                        -- 되돌리기용 이전 상태 스냅샷
+  payload    jsonb,                        -- 되돌리기용 이전 상태 스냅샷 (아래 payload 형식)
   created_at timestamptz not null default now()
 );
 create index events_book_idx on events (book_id, created_at);
@@ -141,6 +145,11 @@ create table book_keywords (
 );
 ```
 
+- `events.payload` 형식 (1단계부터 채움, 2단계 되돌리기가 마이그레이션 없이 쓰게):
+  `{ "book": <바뀌기 전 books 행>, "removed_requests": [<지운 requests 행>...] }`
+  - REGISTER: `book`은 null, `mode`(register_mode) 추가.
+  - EDIT(`update_finished_at`): `read`(바뀌기 전 reads 행) 추가.
+  - 한 RPC가 이벤트 두 줄을 남기는 경우(FINISH+HOLD, CANCEL+SEPARATE_READ)는 **같은 payload를 공유**한다. 2단계 undo는 이 쌍을 한 덩어리로 되돌려야 함.
 - KDC 코드 → 이름(ko/en) 매핑은 정적 테이블 `kdc_classes(code, name_ko, name_en)`로 시드. 장르 미상이면 "미분류 / Uncategorized".
 
 ## 4. 상태 전이표
@@ -149,33 +158,44 @@ create table book_keywords (
 
 | # | 지금 상태 | 행동 (RPC) | 누가 | 조건 | 다음 상태 | 바뀌는 값 | 이벤트 |
 |---|---|---|---|---|---|---|---|
-| T1 | (없음) | `register_book` | active 멤버 | "이미 읽었어요" 꺼짐 | READING | holder=owner | REGISTER |
-| T2 | (없음) | `register_book` | active 멤버 | "이미 읽었어요" 켜짐 | AT_HOME | holder=owner, reads(owner) 추가 | REGISTER |
+| T1 | (없음) | `register_book` | active 멤버 | mode=`READ_NOW` | READING | holder=owner | REGISTER |
+| T2 | (없음) | `register_book` | active 멤버 | mode=`ALREADY_READ` | AT_HOME | holder=owner, reads(owner, CIRCULATION) 추가 | REGISTER |
+| T2b | (없음) | `register_book` | active 멤버 | mode=`LEND_FIRST` (안 읽었지만 먼저 빌려줌) | AT_HOME | holder=owner, **reads 추가 없음** (주인은 안 읽은 멤버) | REGISTER |
 | T3 | READING | `finish_reading` | 보유자 | queue 있음 | READY_TO_PASS | pass_to=queue[0], reads(holder) 추가 | FINISH |
 | T4 | READING | `finish_reading` | 보유자 | queue 없음, holder=owner | AT_HOME | reads 추가 | FINISH |
 | T5 | READING | `finish_reading` | 보유자 | queue 없음, holder≠owner | **HOLDING** | reads 추가 | FINISH, HOLD |
 | T6 | HOLDING | `reclaim_book` [돌려받기] | **주인** | — | RETURNING | pass_to=owner | RECLAIM |
 | T7 | HOLDING | `request_book` | 안 읽은 멤버 | — | READY_TO_PASS | pass_to=신청자, requests 추가 | REQUEST |
-| T8 | AT_HOME | `request_book` | 안 읽은 멤버 | — | READY_TO_PASS | pass_to=신청자 (주인에게 "보내주세요" 푸시) | REQUEST |
+| T8 | AT_HOME | `request_book` | 안 읽은 멤버 (주인 아님) | — | READY_TO_PASS | pass_to=신청자 (주인에게 "보내주세요" 푸시) | REQUEST |
+| T8b | AT_HOME | `request_book` | **주인** (안 읽음, 보유자=주인) | — | READING | holder 그대로. 대기·전달 없이 바로 읽기 시작 (`read_started_at` 시작점) | REQUEST |
 | T9 | RETURNING | `request_book` | 안 읽은 멤버 | — | READY_TO_PASS | pass_to=신청자 (반납 대신 바로 다음 사람) | REQUEST |
 | T10 | READING / READY_TO_PASS / IN_TRANSIT | `request_book` | 안 읽은 멤버 | — | (그대로) | requests 추가 | REQUEST |
 | T11 | READY_TO_PASS / RETURNING | `mark_sent` (2단계) | 보유자 | — | IN_TRANSIT | pass_to 유지 | SEND |
-| T12 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 받는 사람=owner, queue 없음 | AT_HOME | holder=owner, pass_to=null | RECEIVE |
-| T13 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 그 외 | READING | holder=받는 사람, pass_to=null, requests에서 제거, reads.started_at 후보 | RECEIVE |
+| T12 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 받는 사람=owner, **주인이 이미 읽었고**, queue 없음 | AT_HOME | holder=owner, pass_to=null | RECEIVE |
+| T13 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 그 외 (주인이 안 읽었으면 주인도 여기) | READING | holder=받는 사람, pass_to=null, requests에서 제거 (읽기 시작일은 RECEIVE 이벤트에서 계산) | RECEIVE |
 | T14 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | 남은 queue 있음 | READY_TO_PASS | pass_to=새 queue[0] (양쪽 푸시) | CANCEL |
 | T15 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | queue 없음, holder≠owner | HOLDING | pass_to=null | CANCEL |
 | T16 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | queue 없음, holder=owner | AT_HOME | pass_to=null | CANCEL |
 | T17 | 아무 상태 | `cancel_request` | 대기열 본인 (pass_to 아님) | — | (그대로) | requests 제거 | CANCEL |
-| T18 | ARCHIVED 외 | `mark_read_separately` | 안 읽은 멤버 | 날짜 필수 (기본 오늘) | (그대로, 단 본인이 pass_to면 T14~16처럼 재계산) | reads(SEPARATE) 추가, requests 제거 | SEPARATE_READ |
-| T19 | ARCHIVED 외 | `archive_book` | 주인 | 전달 상태 아님 | ARCHIVED | — | ARCHIVE |
+| T18 | ARCHIVED 외 | `mark_read_separately` | 안 읽은 멤버 (보유자 아님) | 날짜 (기본 오늘) | (그대로) | reads(SEPARATE) 추가, 본인 requests 제거 | SEPARATE_READ |
+| T18-as-passTo | READY_TO_PASS / IN_TRANSIT | `mark_read_separately` | pass_to 본인 | — | T14~16처럼 재계산 (READY_TO_PASS / HOLDING / AT_HOME) | requests 제거 + reads(SEPARATE) 추가 | CANCEL + SEPARATE_READ |
+| T19 | AT_HOME / READING | `archive_book` | 주인 | **주인이 보유 중** (AT_HOME, 또는 주인이 보유한 READING) | ARCHIVED | 그 책의 requests 전부 삭제 (reads는 유지) | ARCHIVE |
 | T20 | 아무 상태 | `force_transfer` (2단계) | 관리자 | — | READING (holder=to) | 대기열 무시 | FORCE_TRANSFER |
 | T21 | 아무 상태 | `undo_event` (2단계) | 이벤트 actor 5초 내 / 관리자 | 그 뒤 다른 이벤트 없음 | payload 스냅샷 | 복원 | UNDO |
 
 > T15: 받을 사람이 취소했고 대기자가 없으면, 보유자가 이미 다 읽은 상태이므로 HOLDING으로 간다. (기획안 v2에는 없던 경우. HOLDING 확정에 따른 자연스러운 결과라 이렇게 정함.)
 
-**신청 불가:** 이미 읽은 사람, 현재 보유자, 이미 대기열에 있는 사람, ARCHIVED 책.
-**주인 신청:** 기본은 불가 (안 읽었으면 T1으로 시작). **[제안]** 주인이 먼저 빌려준 경우 대기열 허용.
-**[제안]** 같은 ISBN 책이 여러 권이면 한 사람이 둘 다 신청 못 하게 차단.
+**신청 불가 (`request_book`):** 이미 읽은 사람, 현재 보유자(주인이 AT_HOME에서 직접 읽는 T8b는 예외), 이미 대기열에 있거나 이미 pass_to인 사람, ARCHIVED 책, 같은 ISBN 다른 책 충돌(아래).
+**주인도 자기 책 대기열에 들어갈 수 있다 (확정 2026-12-17).** 단 아직 안 읽은 경우만 (읽었으면 "이미 읽음"으로 막힘). 주인이 안 읽은 채 책이 돌아오는 길은 `LEND_FIRST` 등록(T2b).
+**같은 ISBN (확정 2026-12-17):** 한 사람이 같은 ISBN의 다른 책(ARCHIVED 제외)을 이미 읽었거나, 보유 중이거나, 대기열·pass_to에 있으면 신청 차단 (`error.sameIsbnBusy`). ISBN이 null이면 비교하지 않는다. **신청에서만 검사** — 등록은 막지 않는다.
+**분실·탈퇴:** 2단계로 미룸 (미확정).
+
+**구현에서 정한 규칙 (2026-12-18, 설계 5.1):**
+- pass_to로 정해진 사람의 `requests` 행은 **받을 때(T13)까지 남는다.** 대기 순번·다음 받을 사람 계산은 pass_to를 뺀다. pass_to가 취소하면(T14~16) 그 행을 지우고 재계산.
+- RETURNING 중 주인이 따로 읽었어요를 눌러도 pass_to(주인)·반납은 그대로 (재계산은 READY_TO_PASS/IN_TRANSIT일 때만). RETURNING 중 안 읽은 주인이 신청하면 이미 pass_to라 `alreadyQueued`.
+- 보유자는 따로 읽었어요 불가 (`error.isHolder`; [다 읽었어요]를 씀).
+- 모임에서 빼기는 주인이 보유 중일 때만, 빼면 requests 삭제. `update_finished_at`은 ARCHIVED 책에서도 허용(결산 기록).
+- 완독일 규칙: 6장.
 
 ### 상태 그림
 ```
@@ -200,31 +220,37 @@ create table book_keywords (
 | 받을 사람 | — | [받았어요] | — | [받았어요] (주인) | — |
 | 주인 (보유자 아님) | — | — | **[돌려받기]** | — | — |
 | 대기열에 있음 | [신청 취소] | [신청 취소] | — | — | — |
-| 안 읽은 멤버 | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] |
+| 안 읽은 멤버 | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] | [읽고 싶어요] (안 읽은 주인은 AT_HOME에서 이 버튼이 T8b = 바로 읽기 시작) |
 | 안 읽은 멤버 (더보기) | [따로 읽었어요] | 〃 | 〃 | 〃 | 〃 |
 | 이미 읽은 멤버 | "읽은 책이에요 ✓" | 〃 | 〃 | 〃 | 〃 |
 | 주인 (더보기) | [책 정보 수정] [모임에서 빼기] | 〃 | 〃 | 〃 | 〃 |
 
 ## 6. RPC 목록
 
-| RPC | 단계 | 호출 가능자 | 전이 |
+| RPC (실제 시그니처) | 단계 | 호출 가능자 | 전이 |
 |---|---|---|---|
-| `register_book(isbn, title, author, publisher, cover_url, owner_id, already_read)` | 1 | active | T1, T2 |
-| `request_book(book_id)` | 1 | 안 읽은 active | T7~T10 |
-| `cancel_request(book_id)` | 1 | 본인 | T14~T17 |
-| `finish_reading(book_id, finished_at)` | 1 | 보유자 | T3~T5 |
-| `reclaim_book(book_id)` | 1 | 주인 | T6 |
-| `mark_received(book_ids bigint[])` | 1 | pass_to 본인 | T12, T13 |
-| `mark_read_separately(book_id, finished_at)` | 1 | 안 읽은 active | T18 |
-| `update_finished_at(book_id, finished_at)` | 1 | 본인 | finished_at_edited=true |
-| `archive_book(book_id)` | 1 | 주인 | T19 |
+| `register_book(p_isbn text, p_title text, p_author text, p_publisher text, p_cover_url text, p_owner_id uuid, p_mode register_mode) → bigint` | 1 | active (주인은 다른 active 멤버도 가능, 등록자=created_by) | T1, T2, T2b |
+| `request_book(p_book_id bigint)` | 1 | 안 읽은 active | T7~T10, T8b |
+| `cancel_request(p_book_id bigint)` | 1 | 본인 | T14~T17 |
+| `finish_reading(p_book_id bigint, p_finished_on date default null)` | 1 | 보유자 | T3~T5 |
+| `reclaim_book(p_book_id bigint)` | 1 | 주인 | T6 |
+| `mark_received(p_book_ids bigint[])` | 1 | pass_to 본인 | T12, T13 (여러 권, id 순 잠금, 하나라도 실패하면 전부 취소) |
+| `mark_read_separately(p_book_id bigint, p_finished_on date default null)` | 1 | 안 읽은 active (보유자 제외) | T18 |
+| `update_finished_at(p_book_id bigint, p_finished_on date)` | 1 | 본인 reads 행 | finished_at_edited=true, 이벤트 EDIT |
+| `archive_book(p_book_id bigint)` | 1 | 주인 | T19 |
 | `approve_member(member_id)` | 1 | 관리자 | MEMBER_APPROVED |
 | `mark_sent(book_id)` | 2 | 보유자 | T11 |
 | `force_transfer(book_id, to_id)` | 2 | 관리자 | T20 |
 | `reorder_queue(book_id, member_ids uuid[])` | 2 | 관리자 | REORDER |
 | `undo_event(event_id)` | 2 | actor(5초)/관리자 | T21 |
 
-공통: `security definer`, `set search_path = public`, 시작에 `select ... from books where id = $1 for update`, 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).
+**완독일 규칙** (`finish_reading`, `mark_read_separately`, `update_finished_at`): `p_finished_on`은 Asia/Seoul 기준 날짜. 오늘(또는 null) → `now()`, 지난 날짜 → 그날 12:00 (Asia/Seoul), 미래 → `error.futureDate`. 읽기 시작일보다 이른 날짜는 막지 않음.
+
+**실패 키** (`raise exception ... message = '<키>'`, 키는 `apps/web/src/domain/types.ts`의 `FAIL_KEYS`와 같고 ko/en 사전에 있음):
+`error.notActiveMember`, `error.notFound`, `error.notHolder`, `error.notReceiver`, `error.notOwner`, `error.notQueued`, `error.alreadyRead`, `error.alreadyQueued`, `error.isHolder`, `error.sameIsbnBusy`, `error.archived`, `error.badState`, `error.futureDate`, `error.ownerNotActive`, `error.notReader`.
+검사 순서는 TS 도메인(`nextState`)과 같다: actor active → 책 존재 → 행동별 검사.
+
+공통: `security definer`, `set search_path = public`, 시작에 책 행 `for update` 잠금(`_lock_book`), 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).
 
 ## 7. RLS
 
@@ -241,7 +267,10 @@ create table book_keywords (
 - pgTAP 필수 케이스: pending은 books 0행 / 남의 push_subscriptions 안 보임 / 클라이언트 `update books` 거부 / 보유자 아닌 사람 `finish_reading` 거부 / 읽은 사람 `request_book` 거부 / 주인 아닌 사람 `reclaim_book` 거부.
 
 ## 8. 뷰
-- `member_book_status`: 기획안 8장 그대로 + `HOLDING`이면 보유자 relation = `HOLDING`. 
+- `member_book_status` (security_invoker, ARCHIVED 책·active 아닌 멤버 제외): `book_id, member_id, relation, is_owner, is_read, queue_position, finished_at`.
+  - `relation`: `READING` / `TO_SEND`(READY_TO_PASS·RETURNING 보유자) / `SENT`(IN_TRANSIT) / `HOLDING` / `SHELVED`(AT_HOME 보유자) / `TO_RECEIVE`(pass_to) / `READ_SEPARATELY` / `READ` / `WAITING` / `NONE`. 보유·pass_to가 읽은 여부보다 우선이라 `is_read`를 따로 낸다.
+  - `queue_position`: WAITING 순번. **pass_to는 빼고** 센다 (`priority, requested_at` 순).
+- 함수 `read_started_at(book_id, member_id) → timestamptz`: 3장 `reads` 주석의 계산 규칙. 따로 읽음(SEPARATE)이면 null.
 - `monthly_reads`, `yearly_summary`, `book_yearly_stats`: 기획안 8장 그대로 (Asia/Seoul 기준).
 - `monthly_genre_reads`: `book_genres.depth = 1`(KDC 류) 기준으로 변경.
 - `member_keyword_reads`: 그대로.
