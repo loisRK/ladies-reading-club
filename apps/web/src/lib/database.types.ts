@@ -239,11 +239,70 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "is_active_member":
+            "_finished_at":
+{ Args: { "p_on": string }; Returns: string
+                           },
+"_lock_book":
+{ Args: { "p_book_id": number }; Returns: {
+              "author": string | null,
+"cover_url": string | null,
+"created_at": string,
+"created_by": string,
+"description": string | null,
+"enriched_at": string | null,
+"holder_id": string,
+"id": number,
+"isbn": string | null,
+"kdc_code": string | null,
+"metadata_raw": Json | null,
+"metadata_source": string | null,
+"owner_id": string,
+"page_count": number | null,
+"pass_to_id": string | null,
+"pub_date": string | null,
+"publisher": string | null,
+"status": Database["public"]['Enums']["book_status"],
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "books"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"_log_event":
+{ Args: { "p_book_id": number,"p_from_id": string,"p_payload": Json,"p_to_id": string,"p_type": string }; Returns: undefined
+                           },
+"_next_receiver":
+{ Args: { "p_book_id": number,"p_exclude": (string)[] }; Returns: string
+                           },
+"_payload":
+{ Args: { "p_book": Omit<Database["public"]['Tables']["books"]['Row'], Database["public"]['Tables']["books"]['ComputedFields']>,"p_removed"?: Json }; Returns: Json
+                           },
+"_require_active":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"cancel_request":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
+"finish_reading":
+{ Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
+                           },
+"is_active_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"reclaim_book":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
+"register_book":
+{ Args: { "p_author": string,"p_cover_url": string,"p_isbn": string,"p_mode": Database["public"]['Enums']["register_mode"],"p_owner_id": string,"p_publisher": string,"p_title": string }; Returns: number
+                           },
+"request_book":
+{ Args: { "p_book_id": number }; Returns: undefined
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: number
