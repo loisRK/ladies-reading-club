@@ -56,7 +56,7 @@ function register(state: BookState | null, action: Extract<Action, { type: 'regi
 }
 
 /** 같은 ISBN의 다른 책(ARCHIVED 아님)을 읽었거나, 갖고 있거나, 대기열·pass_to에 있음. ISBN null이면 검사 안 함. */
-function busyWithSameIsbn(state: BookState, actor: MemberId): boolean {
+export function busyWithSameIsbn(state: BookState, actor: MemberId): boolean {
   const isbn = state.book.isbn
   if (isbn === null) return false
   return state.otherBooks.some(
