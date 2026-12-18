@@ -1,6 +1,6 @@
 -- 현황 뷰 member_book_status와 read_started_at: RPC로 실제 흐름을 돌린 뒤 확인
 begin;
-select plan(37);
+select plan(40);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000f1', 'bori.v@example.com',  '{"full_name":"보리"}'),
@@ -116,6 +116,19 @@ select is(pg_temp.rel('t.d', '모모'), 'TO_RECEIVE', 'D: 집에 있는 책을 �
 select is(pg_temp.rel('t.d', '보리'), 'TO_SEND/read', 'D: 보리 TO_SEND (주인이 읽음)');
 select pg_temp.act('두부'); select public.request_book(pg_temp.bid('t.d'));
 select is(pg_temp.rel('t.d', '두부'), 'WAITING:1', 'D: 두부 WAITING 1');
+
+select is(public.read_started_at(pg_temp.bid('t.d'), '00000000-0000-0000-0000-0000000000f2'), null,
+  'D: 일반 신청(T8, 모모)은 읽기 시작이 아님');
+select is(public.read_started_at(pg_temp.bid('t.d'), '00000000-0000-0000-0000-0000000000f3'), null,
+  'D: 대기열 신청(T10, 두부)은 읽기 시작이 아님');
+
+-- ===== 책 F: 보리가 모모를 주인으로 대신 등록 (READ_NOW) =====
+select pg_temp.act('보리');
+select set_config('t.f', public.register_book('979-F', '가상책F', null, null, null,
+  '00000000-0000-0000-0000-0000000000f2', 'READ_NOW')::text, true);
+select is((select e.created_at from public.events e where e.book_id = pg_temp.bid('t.f') and e.type = 'REGISTER'),
+  public.read_started_at(pg_temp.bid('t.f'), '00000000-0000-0000-0000-0000000000f2'),
+  'F: 대신 등록해도 주인(모모)의 읽기 시작일 = READ_NOW 등록 시각');
 
 -- ===== 모임에서 뺀 책, pending, 권한 =====
 select pg_temp.act('보리');

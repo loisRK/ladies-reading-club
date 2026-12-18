@@ -47,9 +47,9 @@ language sql stable set search_path = '' as $$
       select max(e.created_at) from public.events e
       where e.book_id = p_book_id and (
         (e.type = 'RECEIVE' and e.to_id = p_member_id)
+        -- T8b만 actor = from(보유자) = to(받을 사람)이 모두 본인: 일반 신청은 from이 다른 보유자이거나 to가 null
         or (e.type = 'REQUEST' and e.actor_id = p_member_id and e.from_id = p_member_id and e.to_id = p_member_id)
-        or (e.type = 'REGISTER' and e.actor_id = p_member_id and e.to_id = p_member_id
-            and e.payload->>'mode' = 'READ_NOW')
+        or (e.type = 'REGISTER' and e.to_id = p_member_id and e.payload->>'mode' = 'READ_NOW')  -- to_id = 주인 (대신 등록해도 주인 기준)
       )
     )
   end
