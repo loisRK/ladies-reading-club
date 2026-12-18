@@ -86,4 +86,20 @@ export const en: Record<MessageKey, string> = {
 
   'check.report.copy': 'Copy check results',
   'check.report.copied': 'Copied',
+
+  'error.notActiveMember': "You can do this once you've joined the club",
+  'error.notFound': "We couldn't find that book",
+  'error.notHolder': 'Only the person who has this book right now can do this',
+  'error.notReceiver': "Only the person whose turn it is to get this book can do this",
+  'error.notOwner': "Only the book's owner can do this",
+  'error.notQueued': "You haven't asked for this book",
+  'error.alreadyRead': "You've already read this book",
+  'error.alreadyQueued': "You've already asked for this book",
+  'error.isHolder': 'You have this book right now',
+  'error.sameIsbnBusy': "You've already read or asked for this same book",
+  'error.archived': 'This book has been taken out of the club',
+  'error.badState': "You can't do that right now. Please check the book again",
+  'error.futureDate': "You can't pick a date after today",
+  'error.ownerNotActive': 'Only club members can own a book here',
+  'error.notReader': 'You can only change the date for books you have read',
 }

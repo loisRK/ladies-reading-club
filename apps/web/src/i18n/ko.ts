@@ -84,6 +84,22 @@ export const ko = {
 
   'check.report.copy': '점검 결과 복사',
   'check.report.copied': '복사했어요',
+
+  'error.notActiveMember': '모임에 함께하게 되면 할 수 있어요',
+  'error.notFound': '책을 찾지 못했어요',
+  'error.notHolder': '지금 이 책을 가진 사람만 할 수 있어요',
+  'error.notReceiver': '이 책을 받을 차례인 사람만 할 수 있어요',
+  'error.notOwner': '책 주인만 할 수 있어요',
+  'error.notQueued': '아직 신청하지 않은 책이에요',
+  'error.alreadyRead': '이미 읽은 책이에요',
+  'error.alreadyQueued': '이미 신청한 책이에요',
+  'error.isHolder': '지금 갖고 있는 책이에요',
+  'error.sameIsbnBusy': '같은 책을 이미 읽었거나 신청했어요',
+  'error.archived': '모임에서 뺀 책이에요',
+  'error.badState': '지금은 할 수 없어요. 책 상황을 다시 확인해 주세요',
+  'error.futureDate': '오늘보다 뒤 날짜는 고를 수 없어요',
+  'error.ownerNotActive': '모임에 함께하는 사람만 책 주인이 될 수 있어요',
+  'error.notReader': '내가 읽은 책만 날짜를 고칠 수 있어요',
 } as const
 
 export type MessageKey = keyof typeof ko
