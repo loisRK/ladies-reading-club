@@ -114,7 +114,7 @@ insert into public.kdc_classes (code, name_ko, name_en) values
 ('10','철학','Philosophy'),
 ('11','형이상학','Metaphysics'),
 ('12','인식론·인과론·인간학','Epistemology, Causation and Anthropology'),
-('13','철학의 세부분야','Branches of Philosophy'),
+('13','철학의 체계','Philosophical Systems'),
 ('14','경학','Confucian Classics'),
 ('15','아시아(동양) 철학·사상','Asian (Eastern) Philosophy and Thought'),
 ('16','서양 철학','Western Philosophy'),
