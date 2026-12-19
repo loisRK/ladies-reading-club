@@ -46,7 +46,7 @@ export function watchSession(cb: (s: SessionInfo) => void): () => void {
   return () => data.subscription.unsubscribe()
 }
 
-async function currentUserId(): Promise<string | null> {
+export async function currentUserId(): Promise<string | null> {
   if (!supabase) return null
   const { data } = await supabase.auth.getSession()
   return data.session?.user.id ?? null

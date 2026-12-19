@@ -104,4 +104,7 @@ export const en: Record<MessageKey, string> = {
   'error.notReader': 'You can only change the date for books you have read',
   'error.badShipping': 'Please check your delivery details',
   'error.notAdmin': 'Only the organizer can do this',
+  'error.unknown': 'Something went wrong. Please try again',
+  'entry.blocked': "You can't join right now",
+  'entry.signOut': 'Log out',
 }
