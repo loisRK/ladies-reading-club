@@ -100,6 +100,7 @@ export const ko = {
   'error.futureDate': '오늘보다 뒤 날짜는 고를 수 없어요',
   'error.ownerNotActive': '모임에 함께하는 사람만 책 주인이 될 수 있어요',
   'error.notReader': '내가 읽은 책만 날짜를 고칠 수 있어요',
+  'error.badShipping': '배송 정보를 다시 확인해 주세요',
 } as const
 
 export type MessageKey = keyof typeof ko

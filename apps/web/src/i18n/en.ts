@@ -102,4 +102,5 @@ export const en: Record<MessageKey, string> = {
   'error.futureDate': "You can't pick a date after today",
   'error.ownerNotActive': 'Only club members can own a book here',
   'error.notReader': 'You can only change the date for books you have read',
+  'error.badShipping': 'Please check your delivery details',
 }

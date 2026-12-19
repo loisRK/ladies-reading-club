@@ -1,0 +1,202 @@
+{
+  "cases": [
+    {
+      "id": "hk-phone",
+      "input": {
+        "recipientName": "보리",
+        "phone": "+852 9123 4567",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "seoul-paren",
+      "input": {
+        "recipientName": "보리",
+        "phone": "(02) 123-4567",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "us-phone",
+      "input": {
+        "recipientName": "보리",
+        "phone": "+1 416-555-0199",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "phone-6digits",
+      "input": {
+        "recipientName": "보리",
+        "phone": "12-3456",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": false,
+      "field": "phone"
+    },
+    {
+      "id": "phone-7digits",
+      "input": {
+        "recipientName": "보리",
+        "phone": "123-4567",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "phone-15digits",
+      "input": {
+        "recipientName": "보리",
+        "phone": "+123456789012345",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "phone-16digits",
+      "input": {
+        "recipientName": "보리",
+        "phone": "+1234567890123456",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": false,
+      "field": "phone"
+    },
+    {
+      "id": "phone-letter",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-abcd",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": false,
+      "field": "phone"
+    },
+    {
+      "id": "name-empty-after-trim",
+      "input": {
+        "recipientName": "   ",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": false,
+      "field": "recipientName"
+    },
+    {
+      "id": "name-31",
+      "input": {
+        "recipientName": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": false,
+      "field": "recipientName"
+    },
+    {
+      "id": "name-30",
+      "input": {
+        "recipientName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "korean-chars-count",
+      "input": {
+        "recipientName": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "address-empty",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-5678",
+        "address": "  ",
+        "addressDetail": ""
+      },
+      "ok": false,
+      "field": "address"
+    },
+    {
+      "id": "address-200",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-5678",
+        "address": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "addressDetail": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "address-201",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-5678",
+        "address": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "addressDetail": ""
+      },
+      "ok": false,
+      "field": "address"
+    },
+    {
+      "id": "detail-100",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "ok": true
+    },
+    {
+      "id": "detail-101",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "ok": false,
+      "field": "addressDetail"
+    },
+    {
+      "id": "detail-empty",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": "   "
+      },
+      "ok": true
+    },
+    {
+      "id": "detail-trimmed-100",
+      "input": {
+        "recipientName": "보리",
+        "phone": "010-1234-5678",
+        "address": "서울 마포구 ○○로 12",
+        "addressDetail": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  "
+      },
+      "ok": true
+    }
+  ]
+}

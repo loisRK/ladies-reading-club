@@ -201,6 +201,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"member_shipping": {
+                  Row: {
+                    "address": string,"address_detail": string | null,"member_id": string,"phone": string,"recipient_name": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"address_detail"?: string | null,"member_id": string,"phone": string,"recipient_name": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address"?: string,"address_detail"?: string | null,"member_id"?: string,"phone"?: string,"recipient_name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_shipping_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "member_shipping_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"members": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"installed_at": string | null,"locale": string,"push_tested_at": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"]
@@ -381,6 +407,9 @@ isOneToOne: false
 "cancel_request":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
+"clear_shipping":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "finish_reading":
 { Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
                            },
@@ -410,6 +439,9 @@ isOneToOne: false
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: number
+                           },
+"save_shipping":
+{ Args: { "p_address": string,"p_address_detail": string,"p_phone": string,"p_recipient_name": string }; Returns: undefined
                            },
 "update_finished_at":
 { Args: { "p_book_id": number,"p_finished_on": string }; Returns: undefined
