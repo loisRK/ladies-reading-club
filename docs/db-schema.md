@@ -1,7 +1,7 @@
 # DB 스키마 · RLS · 책 상태 전이표
 
 > 기준: 기획안 v2 5장·8장 + 2026-12-16·17·18 확정 결정. **[제안]** 표시는 Lois 미승인 항목.
-> 실제 구현: 마이그레이션 `20261218000001`~`05` (0005~0009). 아래 3·4·6·8장은 구현과 일치.
+> 실제 구현: 마이그레이션 `20261218000001`~`05` (0005~0009), `20261220000001`~`03` (0010~0012, 1단계-2 온보딩·배송·발신함). 아래 3·4·6·7·8장은 구현과 일치.
 > Supabase Postgres. 마이그레이션 순서: ① 타입·테이블 → ② 인덱스 → ③ RLS → ④ RPC → ⑤ 뷰.
 
 ---
@@ -45,6 +45,7 @@ create table members (
   status         member_status not null default 'pending',
   locale         text not null default 'ko' check (locale in ('ko','en')), -- 푸시 문구 언어. 앱이 폰 언어로 갱신
   installed_at   timestamptz,   -- 홈 화면 앱으로 처음 접속
+  onboarded_at   timestamptz,   -- 온보딩을 끝낸 시각 (0011). 클라이언트 UPDATE 불가, finish_onboarding RPC로만
   push_tested_at timestamptz,   -- 테스트 알림 수신 확인
   created_at     timestamptz not null default now()
 );
@@ -143,6 +144,37 @@ create table book_keywords (
   added_by uuid references members(id),    -- source='member'일 때
   primary key (book_id, keyword, source)
 );
+
+-- 0010: 배송 정보. 본인만 읽음. 쓰기는 save_shipping / clear_shipping RPC로만.
+-- (책 보유자가 읽는 길은 1단계-3에서 연다. events·푸시 params에는 배송 정보를 남기지 않는다.)
+create table member_shipping (
+  member_id      uuid primary key references members(id) on delete cascade,
+  recipient_name text not null check (char_length(recipient_name) between 1 and 30), -- 받는 사람 이름 (표시 이름과 별도)
+  phone          text not null check (phone ~ '^[0-9+()\- ]+$'
+                                      and char_length(regexp_replace(phone, '[^0-9]', '', 'g')) between 7 and 15), -- 해외 번호 허용
+  address        text not null check (char_length(address) between 1 and 200),
+  address_detail text check (address_detail is null or char_length(address_detail) <= 100),
+  updated_at     timestamptz not null default now()
+);
+
+-- 0011: 알림 발신함. 문구는 저장하지 않고 보낼 때 받는 사람 locale로 만든다.
+create type push_kind     as enum ('member_waiting','member_approved');
+create type outbox_status as enum ('pending','sent','failed','skipped');
+
+create table push_outbox (
+  id           bigint generated always as identity primary key,
+  recipient_id uuid not null references members(id) on delete cascade,
+  kind         push_kind not null,
+  params       jsonb not null default '{}',   -- 문구에 넣을 값만. 배송 정보 등 개인정보 금지
+  send_after   timestamptz not null default now(),
+  status       outbox_status not null default 'pending',
+  attempts     int not null default 0,        -- 잡을 때마다 +1, 3회 상한
+  last_error   text,                          -- 상태 코드 등만
+  created_at   timestamptz not null default now(),
+  sent_at      timestamptz,
+  claimed_at   timestamptz                    -- 잡은 지 30초 안이면 다시 안 잡음
+);
+create index push_outbox_status_send_after_idx on push_outbox (status, send_after);
 ```
 
 - `events.payload` 형식 (1단계부터 채움, 2단계 되돌리기가 마이그레이션 없이 쓰게):
@@ -238,7 +270,11 @@ create table book_keywords (
 | `mark_read_separately(p_book_id bigint, p_finished_on date default null)` | 1 | 안 읽은 active (보유자 제외) | T18 |
 | `update_finished_at(p_book_id bigint, p_finished_on date)` | 1 | 본인 reads 행 | finished_at_edited=true, 이벤트 EDIT. 날짜 null → `error.badState` |
 | `archive_book(p_book_id bigint)` | 1 | 주인 | T19 |
-| `approve_member(member_id)` | 1 | 관리자 | MEMBER_APPROVED |
+| `finish_onboarding()` | 1 | 본인 (pending·active) | `onboarded_at` 기록. 이미 했으면 그냥 끝(멱등). 본인이 pending이면 active 관리자 전원에게 `member_waiting` 알림. 그 외 status → `error.notActiveMember` |
+| `approve_member(p_member_id uuid)` | 1 | 관리자 | pending → active, 이벤트 MEMBER_APPROVED, 본인에게 `member_approved` 알림. 관리자 아님 → `error.notAdmin`, 없는 멤버 → `error.notFound`, pending 아님 → `error.badState` |
+| `save_shipping(p_recipient_name text, p_phone text, p_address text, p_address_detail text) → void` | 1 | 본인 | 배송 정보 upsert. 앞뒤 공백(스페이스·탭·줄바꿈·NBSP·전각 공백) 제거 후 검증, 어긋나면 `error.badShipping` |
+| `clear_shipping() → void` | 1 | 본인 | 본인 배송 정보 삭제 |
+| `admin_member_overview() → table(id, display_name, status, created_at, onboarded_at, installed_at, has_push, push_tested_at)` | 1 | 관리자 | 관리 화면용 멤버 현황 (생성순). **배송 정보는 포함하지 않음.** 관리자 아님 → `error.notAdmin` |
 | `mark_sent(book_id)` | 2 | 보유자 | T11 |
 | `force_transfer(book_id, to_id)` | 2 | 관리자 | T20 |
 | `reorder_queue(book_id, member_ids uuid[])` | 2 | 관리자 | REORDER |
@@ -247,8 +283,19 @@ create table book_keywords (
 **완독일 규칙** (`finish_reading`, `mark_read_separately`, `update_finished_at`): `p_finished_on`은 Asia/Seoul 기준 날짜. 오늘(또는 null) → `now()`, 지난 날짜 → 그날 12:00 (Asia/Seoul), 미래 → `error.futureDate`. 단 `update_finished_at`은 null을 오늘로 보지 않고 `error.badState`. 읽기 시작일보다 이른 날짜는 막지 않음.
 
 **실패 키** (`raise exception ... message = '<키>'`, 키는 `apps/web/src/domain/types.ts`의 `FAIL_KEYS`와 같고 ko/en 사전에 있음):
-`error.notActiveMember`, `error.notFound`, `error.notHolder`, `error.notReceiver`, `error.notOwner`, `error.notQueued`, `error.alreadyRead`, `error.alreadyQueued`, `error.isHolder`, `error.sameIsbnBusy`, `error.archived`, `error.badState`, `error.futureDate`, `error.ownerNotActive`, `error.notReader`.
+`error.notActiveMember`, `error.notFound`, `error.notHolder`, `error.notReceiver`, `error.notOwner`, `error.notQueued`, `error.alreadyRead`, `error.alreadyQueued`, `error.isHolder`, `error.sameIsbnBusy`, `error.archived`, `error.badState`, `error.futureDate`, `error.ownerNotActive`, `error.notReader`, `error.notAdmin`, `error.badShipping`.
 검사 순서는 TS 도메인(`nextState`)과 같다: actor active → 책 존재 → 행동별 검사.
+
+**발신함 내부 함수** (클라이언트에서 호출 불가 — `public·anon·authenticated`의 execute 회수):
+| 함수 | 누가 부름 | 하는 일 |
+|---|---|---|
+| `_enqueue_push(p_recipient uuid, p_kind push_kind, p_params jsonb) → bigint` | RPC 안에서만 | `push_outbox`에 행 추가 (INSERT 트리거가 발송 시작) |
+| `_dispatch_outbox(p_id bigint)` | 트리거, `retry_outbox` | Vault의 `outbox_function_url`·`outbox_secret`·`outbox_auth`를 읽어 `net.http_post`로 send-push 호출. body는 `{"outboxId": id}`뿐. Vault 값이 하나라도 없으면 조용히 끝남 |
+| `_push_outbox_dispatch()` | `push_outbox` AFTER INSERT 트리거 | `_dispatch_outbox` 호출. 실패해도 원래 트랜잭션(승인 등)은 깨지 않고 경고만 |
+| `claim_outbox(p_id bigint) → setof push_outbox` | send-push (service_role) | 조건부 UPDATE 한 번으로 행을 잡음: `send_after <= now()`, status가 pending/failed, `attempts < 3`, 잡은 지 30초 지남. 잡으면 `attempts + 1` |
+| `finish_outbox(p_id bigint, p_status outbox_status, p_error text default null)` | send-push (service_role) | 결과 기록 (`sent`면 `sent_at`). `last_error`에는 상태 코드 등만 |
+| `retry_outbox() → int` | pg_cron `outbox-retry` (매 1분) | 잡을 수 있고 만든 지 30초 넘은 행을 다시 `_dispatch_outbox`. 보낸 건수 반환 |
+| `_trim_ws(p text) → text` | `save_shipping` | 앞뒤 공백 제거. TS `normalizeShipping`과 같은 문자 집합 |
 
 공통: `security definer`, `set search_path = ''` (이름은 전부 `public.`으로 씀), 시작에 책 행 `for update` 잠금(`_lock_book`), 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).
 
@@ -256,14 +303,17 @@ create table book_keywords (
 
 | 테이블 | SELECT | INSERT/UPDATE/DELETE (클라이언트) |
 |---|---|---|
-| members | active 멤버는 전원 / pending은 자기 행만 | 본인 `display_name`, `locale`, `installed_at`, `push_tested_at`만 UPDATE (컬럼 권한 + 정책). role/status 변경 불가 |
+| members | active 멤버는 전원 / pending은 자기 행만 (Realtime 적용) | 본인 `display_name`, `locale`, `installed_at`, `push_tested_at`만 UPDATE (컬럼 권한 + 정책). role/status/`onboarded_at` 변경 불가 |
 | books, requests, reads, events | active 멤버만 | **전부 금지** → RPC로만 |
 | book_genres, book_keywords | active 멤버만 | 금지 (enrich-book = service_role). 멤버 태그는 3단계 RPC |
 | push_subscriptions | 본인 행 | 본인 행 INSERT/DELETE |
+| member_shipping | 본인 행만 (`member_id = auth.uid()`) | **전부 금지** → `save_shipping`/`clear_shipping` RPC로만. 책 보유자가 읽는 길은 1단계-3 |
+| push_outbox | **아무도 못 봄** (anon·authenticated 권한 전부 회수) | 금지. service_role(send-push)만 select/update, 행 추가는 `_enqueue_push`로만 |
 | kdc_classes | 로그인 사용자 | 금지 |
 
 - 헬퍼: `is_active_member()`, `is_admin()` — `security definer`, `stable`.
 - 뷰는 전부 `with (security_invoker = true)`.
+- pgTAP 필수 케이스(1단계-2 추가분): 남의 `member_shipping`은 안 보임 / 클라이언트 직접 INSERT·UPDATE 거부 / `push_outbox` 직접 select 거부 / 관리자 아닌 사람의 `approve_member`·`admin_member_overview` 거부.
 - pgTAP 필수 케이스: pending은 books 0행 / 남의 push_subscriptions 안 보임 / 클라이언트 `update books` 거부 / 보유자 아닌 사람 `finish_reading` 거부 / 읽은 사람 `request_book` 거부 / 주인 아닌 사람 `reclaim_book` 거부.
 
 ## 8. 뷰
