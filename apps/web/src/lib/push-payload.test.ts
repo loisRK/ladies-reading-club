@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parsePushPayload } from './push-payload'
 
-const FALLBACK_URL = '/check?from=push'
+const FALLBACK_URL = '/'
 
 describe('parsePushPayload', () => {
   it('정상 값은 그대로 돌려준다', () => {
