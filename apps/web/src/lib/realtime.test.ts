@@ -39,6 +39,14 @@ describe('subscribeMembers', () => {
     expect(cb).toHaveBeenCalledTimes(1)
   })
 
+  it('구독마다 채널 이름이 다르다', () => {
+    subscribeMembers(() => {})
+    subscribeMembers(() => {})
+    const [a, b] = h.channel.mock.calls.map((c) => c[0] as string)
+    expect(a).toMatch(/^members-changes-/)
+    expect(a).not.toBe(b)
+  })
+
   it('해제하면 채널을 지운다', () => {
     const off = subscribeMembers(() => {})
     off()

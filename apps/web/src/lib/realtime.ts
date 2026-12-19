@@ -5,7 +5,7 @@ export function subscribeMembers(onChange: () => void): () => void {
   const client = supabase
   if (!client) return () => {}
   const channel = client
-    .channel('members-changes')
+    .channel(`members-changes-${crypto.randomUUID()}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, () => onChange())
     .subscribe()
   return () => {
