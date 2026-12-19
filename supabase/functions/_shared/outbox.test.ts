@@ -1,0 +1,22 @@
+import { assertEquals } from '@std/assert'
+import { outboxResult, outboxUrl, secretMatches } from './outbox.ts'
+
+Deno.test('secretMatches', () => {
+  assertEquals(secretMatches('abc', 'abc'), true)
+  assertEquals(secretMatches('abd', 'abc'), false)
+  assertEquals(secretMatches(null, 'abc'), false)
+  assertEquals(secretMatches('abcd', 'abc'), false)
+  assertEquals(secretMatches('', ''), false)
+})
+
+Deno.test('outboxUrl', () => {
+  assertEquals(outboxUrl('member_waiting'), '/admin')
+  assertEquals(outboxUrl('member_approved'), '/')
+})
+
+Deno.test('outboxResult', () => {
+  assertEquals(outboxResult({ ok: 0, gone: 0, failed: 0, subs: 0 }), { status: 'skipped', error: null })
+  assertEquals(outboxResult({ ok: 1, gone: 0, failed: 1, subs: 2 }), { status: 'sent', error: null })
+  assertEquals(outboxResult({ ok: 0, gone: 1, failed: 1, subs: 2 }), { status: 'failed', error: 'all_failed' })
+  assertEquals(outboxResult({ ok: 0, gone: 1, failed: 0, subs: 1 }), { status: 'failed', error: 'all_failed' })
+})
