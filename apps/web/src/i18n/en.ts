@@ -106,5 +106,6 @@ export const en: Record<MessageKey, string> = {
   'error.notAdmin': 'Only the organizer can do this',
   'error.unknown': 'Something went wrong. Please try again',
   'entry.blocked': "You can't join right now",
+  'common.retry': 'Try again',
   'entry.signOut': 'Log out',
 }

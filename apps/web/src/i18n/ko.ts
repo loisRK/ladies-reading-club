@@ -104,6 +104,7 @@ export const ko = {
   'error.notAdmin': '관리하는 사람만 할 수 있어요',
   'error.unknown': '잠깐 문제가 생겼어요. 다시 해 주세요',
   'entry.blocked': '지금은 참여할 수 없어요',
+  'common.retry': '다시 해 볼게요',
   'entry.signOut': '로그아웃',
 } as const
 

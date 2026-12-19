@@ -10,7 +10,7 @@ import type { EnvInput } from './env'
 const h = vi.hoisted(() => ({
   envInput: null as EnvInput | null,
   session: { loggedIn: false, email: null as string | null },
-  me: { data: null as Me | null | undefined, isPending: false, isError: false },
+  me: { data: null as Me | null | undefined, isPending: false, isError: false, refetch: vi.fn() },
   onChange: null as null | (() => void),
   unsubscribe: vi.fn(),
   signOut: vi.fn(),
@@ -78,7 +78,7 @@ beforeEach(() => {
   localStorage.clear()
   h.envInput = standalone(UA.iosSafari17)
   h.session = { loggedIn: false, email: null }
-  h.me = { data: null, isPending: false, isError: false }
+  h.me = { data: null, isPending: false, isError: false, refetch: vi.fn() }
   h.onChange = null
   h.unsubscribe.mockReset()
   h.signOut.mockReset().mockResolvedValue(undefined)
@@ -106,7 +106,7 @@ describe('EntryGate', () => {
 
   it('로그인했고 내 정보를 불러오는 중이면 아무 화면도 고르지 않는다', () => {
     h.session = { loggedIn: true, email: 'a@b.c' }
-    h.me = { data: undefined, isPending: true, isError: false }
+    h.me = { data: undefined, isPending: true, isError: false, refetch: vi.fn() }
     renderGate()
     expect(screen.queryByTestId('login-screen')).not.toBeInTheDocument()
     expect(screen.queryByTestId('onboarding-screen')).not.toBeInTheDocument()
@@ -121,21 +121,21 @@ describe('EntryGate', () => {
 
   it('승인 대기 중 + 온보딩 전이면 온보딩', () => {
     h.session = { loggedIn: true, email: 'a@b.c' }
-    h.me = { data: member({ status: 'pending', onboardedAt: null }), isPending: false, isError: false }
+    h.me = { data: member({ status: 'pending', onboardedAt: null }), isPending: false, isError: false, refetch: vi.fn() }
     renderGate()
     expect(screen.getByTestId('onboarding-screen')).toBeInTheDocument()
   })
 
   it('승인 대기 중 + 온보딩 끝이면 기다림 화면', () => {
     h.session = { loggedIn: true, email: 'a@b.c' }
-    h.me = { data: member({ status: 'pending' }), isPending: false, isError: false }
+    h.me = { data: member({ status: 'pending' }), isPending: false, isError: false, refetch: vi.fn() }
     renderGate()
     expect(screen.getByTestId('waiting-screen')).toBeInTheDocument()
   })
 
   it('removed 면 한 줄 안내 + 로그아웃', () => {
     h.session = { loggedIn: true, email: 'a@b.c' }
-    h.me = { data: member({ status: 'removed' }), isPending: false, isError: false }
+    h.me = { data: member({ status: 'removed' }), isPending: false, isError: false, refetch: vi.fn() }
     renderGate()
     expect(screen.getByText(t('entry.blocked'))).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: t('entry.signOut') }))
@@ -144,22 +144,33 @@ describe('EntryGate', () => {
 
   it('active 면 Outlet 을 보여 주고 진입 동기화를 한 번 한다', () => {
     h.session = { loggedIn: true, email: 'a@b.c' }
-    h.me = { data: member(), isPending: false, isError: false }
+    h.me = { data: member(), isPending: false, isError: false, refetch: vi.fn() }
     renderGate()
     expect(screen.getByTestId('app-outlet')).toBeInTheDocument()
     expect(h.sync).toHaveBeenCalledWith(true)
   })
 
-  it('내 정보를 못 불러오면 알 수 없는 오류 문구', () => {
+  it('처음부터 내 정보를 못 불러오면 오류 문구와 다시 해 보기 버튼', () => {
     h.session = { loggedIn: true, email: 'a@b.c' }
-    h.me = { data: undefined, isPending: false, isError: true }
+    const refetch = vi.fn()
+    h.me = { data: undefined, isPending: false, isError: true, refetch }
     renderGate()
     expect(screen.getByText(t('error.unknown'))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: t('common.retry') }))
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('이미 불러온 뒤 다시 가져오기가 실패해도 앱 화면을 유지한다', () => {
+    h.session = { loggedIn: true, email: 'a@b.c' }
+    h.me = { data: member(), isPending: false, isError: true, refetch: vi.fn() }
+    renderGate()
+    expect(screen.getByTestId('app-outlet')).toBeInTheDocument()
+    expect(screen.queryByText(t('error.unknown'))).not.toBeInTheDocument()
   })
 
   it('members 변경이 오면 me·overview 쿼리를 무효화하고, 떠날 때 구독을 푼다', () => {
     h.session = { loggedIn: true, email: 'a@b.c' }
-    h.me = { data: member(), isPending: false, isError: false }
+    h.me = { data: member(), isPending: false, isError: false, refetch: vi.fn() }
     const client = new QueryClient()
     const spy = vi.spyOn(client, 'invalidateQueries')
     const { unmount } = render(

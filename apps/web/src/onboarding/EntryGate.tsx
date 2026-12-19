@@ -60,10 +60,11 @@ export function EntryGate() {
 
   const meLoading = loggedIn && me.isPending && !me.isError
   if (session === null || meLoading) return null
-  if (loggedIn && me.isError) {
+  if (loggedIn && me.isError && me.data === undefined) {
     return (
-      <main className="min-h-screen p-4">
+      <main className="flex min-h-screen flex-col items-start gap-4 p-4">
         <Note>{t('error.unknown')}</Note>
+        <Button onClick={() => void me.refetch()}>{t('common.retry')}</Button>
       </main>
     )
   }
