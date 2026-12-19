@@ -13,6 +13,8 @@ type Props = {
   skipLabelKey?: MessageKey
   /** 저장 버튼 문구 (기본: 저장). */
   saveLabelKey?: MessageKey
+  /** 바깥에서 저장 이후 작업이 진행 중일 때 버튼을 잠근다. */
+  disabled?: boolean
 }
 
 const FIELDS: { field: ShippingField; label: MessageKey; required: boolean }[] = [
@@ -23,7 +25,7 @@ const FIELDS: { field: ShippingField; label: MessageKey; required: boolean }[] =
 ]
 
 /** 배송 정보 네 칸. 값은 화면 밖으로 내보내거나 기록하지 않는다. */
-export function ShippingForm({ initial, onSaved, onSkip, skipLabelKey = 'shipping.later', saveLabelKey = 'shipping.save' }: Props) {
+export function ShippingForm({ initial, onSaved, onSkip, skipLabelKey = 'shipping.later', saveLabelKey = 'shipping.save', disabled = false }: Props) {
   const qc = useQueryClient()
   const [values, setValues] = useState({
     recipientName: initial?.recipientName ?? '',
@@ -79,11 +81,11 @@ export function ShippingForm({ initial, onSaved, onSkip, skipLabelKey = 'shippin
         </div>
       ))}
       {failure && <Note>{failure}</Note>}
-      <Button onClick={() => void onSave()} disabled={busy}>
+      <Button onClick={() => void onSave()} disabled={busy || disabled}>
         {t(saveLabelKey)}
       </Button>
       {onSkip && (
-        <Button className="bg-indigo text-ink" onClick={onSkip} disabled={busy}>
+        <Button className="bg-indigo text-ink" onClick={onSkip} disabled={busy || disabled}>
           {t(skipLabelKey)}
         </Button>
       )}

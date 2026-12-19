@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NameField } from '../components/NameField'
 import { PushControls } from '../components/PushControls'
 import { ShippingForm } from '../components/ShippingForm'
@@ -19,8 +19,12 @@ export function OnboardingSteps() {
   const [step, setStep] = useState<Step>('name')
   const [finishing, setFinishing] = useState(false)
   const [failed, setFailed] = useState(false)
+  // 두 번 연속 눌러도 한 번만 부르도록 (state 는 다음 렌더 전엔 안 바뀌므로 ref 로 막는다)
+  const inFlight = useRef(false)
 
   async function finish() {
+    if (inFlight.current) return
+    inFlight.current = true
     setFinishing(true)
     setFailed(false)
     try {
@@ -29,6 +33,7 @@ export function OnboardingSteps() {
     } catch {
       setFailed(true)
     } finally {
+      inFlight.current = false
       setFinishing(false)
     }
   }
@@ -66,6 +71,7 @@ export function OnboardingSteps() {
           ) : (
             <ShippingForm
               initial={shipping.data ?? null}
+              disabled={finishing}
               saveLabelKey="shipping.saveNext"
               onSaved={() => void finish()}
               onSkip={() => void finish()}
