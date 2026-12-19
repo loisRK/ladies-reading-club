@@ -25,7 +25,12 @@ export function ScreenWaiting() {
 
       <Section title={t('shipping.title')}>
         {editShipping ? (
-          shipping.isPending ? (
+          shipping.isError ? (
+            <>
+              <Note>{t('error.unknown')}</Note>
+              <Button onClick={() => void shipping.refetch()}>{t('common.retry')}</Button>
+            </>
+          ) : shipping.isPending ? (
             <Note>{t('home.preparing')}</Note>
           ) : (
             <ShippingForm

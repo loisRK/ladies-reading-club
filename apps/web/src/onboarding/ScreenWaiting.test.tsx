@@ -38,6 +38,7 @@ function setup() {
 
 beforeEach(() => {
   vi.stubGlobal('Notification', { permission: 'granted' })
+  h.shipping = { data: null, isPending: false, isError: false, refetch: vi.fn() }
   h.signOut.mockReset().mockResolvedValue(undefined)
 })
 
@@ -59,6 +60,16 @@ describe('ScreenWaiting', () => {
     expect(screen.queryByLabelText(t('shipping.recipient'))).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: t('waiting.editShipping') }))
     expect(screen.getByLabelText(t('shipping.recipient'))).toBeInTheDocument()
+  })
+
+  it('배송 정보를 못 불러오면 빈 폼 대신 오류 문구와 [다시 해 보기]', () => {
+    h.shipping = { data: null, isPending: false, isError: true, refetch: vi.fn() }
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: t('waiting.editShipping') }))
+    expect(screen.queryByLabelText(t('shipping.recipient'))).toBeNull()
+    expect(screen.getByText(t('error.unknown'))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: t('common.retry') }))
+    expect(h.shipping.refetch).toHaveBeenCalled()
   })
 
   it('[이름 바꾸기]로 이름 칸을 펼친다', () => {
