@@ -55,12 +55,24 @@ export function PushControls() {
     }
   }
 
+  // 테스트 알림 한 번 → 0개 기기면 다시 켜 달라고, 아니면 "알림 왔나요?" 를 묻는다.
+  async function sendTestAndAsk(): Promise<MessageKey | null> {
+    const counts = await sendTestPush(0)
+    if (counts.sent === 0) {
+      setStatus('off')
+      setAsked(false)
+      return 'push.noDevice'
+    }
+    setAsked(true)
+    return null
+  }
+
   const onEnable = () =>
     run(async () => {
       const result = await enablePush()
       if (result === 'subscribed') {
         setStatus('on')
-        return null
+        return sendTestAndAsk() // 켜자마자 테스트 알림을 자동으로 한 번 보낸다
       }
       if (result === 'denied') {
         setStatus('denied')
@@ -73,17 +85,7 @@ export function PushControls() {
       return result === 'needs_login' ? 'push.needsLogin' : 'push.dismissedHelp'
     })
 
-  const onSendTest = () =>
-    run(async () => {
-      const counts = await sendTestPush(0)
-      if (counts.sent === 0) {
-        setStatus('off')
-        setAsked(false)
-        return 'push.noDevice'
-      }
-      setAsked(true)
-      return null
-    })
+  const onSendTest = () => run(sendTestAndAsk)
 
   const onReceived = () =>
     run(async () => {

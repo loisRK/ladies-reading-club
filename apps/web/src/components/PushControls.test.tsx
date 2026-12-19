@@ -29,6 +29,20 @@ describe('PushControls', () => {
     fireEvent.click(screen.getByRole('button', { name: t('push.enable') }))
     expect(await screen.findByText(t('push.status.on'))).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t('push.sendTest') })).toBeInTheDocument()
+    // 켜자마자 테스트 알림을 자동으로 한 번 보내고 "알림 왔나요?" 를 묻는다
+    expect(await screen.findByText(t('push.didItArrive'))).toBeInTheDocument()
+    expect(h.sendTestPush).toHaveBeenCalledTimes(1)
+    expect(h.sendTestPush).toHaveBeenCalledWith(0)
+  })
+
+  it('켠 직후 자동 테스트 알림이 0개 기기로 나가면 다시 켜 달라고 한다', async () => {
+    fakeNotification('default')
+    h.enablePush.mockResolvedValue('subscribed')
+    h.sendTestPush.mockResolvedValue({ sent: 0, removed: 0, failed: 0 })
+    render(<PushControls />)
+    fireEvent.click(screen.getByRole('button', { name: t('push.enable') }))
+    expect(await screen.findByText(t('push.noDevice'))).toBeInTheDocument()
+    expect(screen.queryByText(t('push.didItArrive'))).toBeNull()
   })
 
   it('거부했으면 설정 안내 그림과 문구를 보여 준다', async () => {
