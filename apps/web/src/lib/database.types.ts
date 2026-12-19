@@ -383,7 +383,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "_enqueue_push":
+            "_dispatch_outbox":
+{ Args: { "p_id": number }; Returns: undefined
+                           },
+"_enqueue_push":
 { Args: { "p_kind": Database["public"]['Enums']["push_kind"],"p_params": Json,"p_recipient": string }; Returns: number
                            },
 "_finished_at":
@@ -447,11 +450,34 @@ isOneToOne: false
 "cancel_request":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
+"claim_outbox":
+{ Args: { "p_id": number }; Returns: {
+              "attempts": number,
+"claimed_at": string | null,
+"created_at": string,
+"id": number,
+"kind": Database["public"]['Enums']["push_kind"],
+"last_error": string | null,
+"params": NonNullable<Json>,
+"recipient_id": string,
+"send_after": string,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["outbox_status"]
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "push_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "clear_shipping":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "finish_onboarding":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"finish_outbox":
+{ Args: { "p_error"?: string,"p_id": number,"p_status": Database["public"]['Enums']["outbox_status"] }; Returns: undefined
                            },
 "finish_reading":
 { Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
@@ -479,6 +505,9 @@ isOneToOne: false
                            },
 "request_book":
 { Args: { "p_book_id": number }; Returns: undefined
+                           },
+"retry_outbox":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: number
