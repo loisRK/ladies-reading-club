@@ -85,7 +85,6 @@ export function ScreenWelcomeLogin() {
                 <input
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={6}
                   className={inputClass}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}

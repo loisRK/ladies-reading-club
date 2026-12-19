@@ -42,6 +42,18 @@ describe('ScreenWelcomeLogin', () => {
     await waitFor(() => expect(h.verify).toHaveBeenCalledWith('bori@example.com', '123456'))
   })
 
+  it('붙여넣기 "123 456" 도 123456 으로 받아 [확인]이 켜진다', async () => {
+    render(<ScreenWelcomeLogin />)
+    fireEvent.click(screen.getByRole('button', { name: t('login.emailToggle') }))
+    fireEvent.change(screen.getByLabelText(t('login.emailLabel')), { target: { value: 'a@b.co' } })
+    fireEvent.click(screen.getByRole('button', { name: t('login.sendCode') }))
+    const code = await screen.findByLabelText(t('login.codeLabel'))
+    expect(code).not.toHaveAttribute('maxlength')
+    fireEvent.change(code, { target: { value: '123 456' } })
+    expect(code).toHaveValue('123456')
+    expect(screen.getByRole('button', { name: t('login.verify') })).toBeEnabled()
+  })
+
   it('6자리가 안 되면 [확인]이 꺼져 있고, 틀린 코드는 안내한다', async () => {
     h.verify.mockResolvedValue('wrong_or_expired')
     render(<ScreenWelcomeLogin />)
