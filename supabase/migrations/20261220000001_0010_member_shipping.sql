@@ -20,6 +20,15 @@ revoke all on public.member_shipping from anon, authenticated;
 grant select on public.member_shipping to authenticated;
 grant select on public.member_shipping to service_role;
 
+-- 앞뒤 공백 제거. 지우는 문자: 스페이스, \t \n \r \v \f, NBSP(U+00A0), 전각 공백(U+3000).
+-- TS normalizeShipping(apps/web/src/domain/shipping.ts)과 반드시 같은 집합이어야 한다.
+-- btrim(스페이스만)·[[:space:]](DB 로케일에 따라 다름)는 쓰지 않는다.
+create function public._trim_ws(p text) returns text
+language sql immutable set search_path = '' as $$
+  select regexp_replace(p, '^[ \t\n\r\v\f\u00a0\u3000]+|[ \t\n\r\v\f\u00a0\u3000]+$', '', 'g')
+$$;
+revoke execute on function public._trim_ws(text) from public, anon, authenticated;
+
 -- 본인 배송 정보 저장(upsert). 앞뒤 공백 제거 → 검증 → 실패 시 error.badShipping.
 create function public.save_shipping(
   p_recipient_name text, p_phone text, p_address text, p_address_detail text
@@ -27,10 +36,10 @@ create function public.save_shipping(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_uid    uuid := auth.uid();
-  v_name   text := btrim(coalesce(p_recipient_name, ''));
-  v_phone  text := btrim(coalesce(p_phone, ''));
-  v_addr   text := btrim(coalesce(p_address, ''));
-  v_detail text := nullif(btrim(coalesce(p_address_detail, '')), '');
+  v_name   text := public._trim_ws(coalesce(p_recipient_name, ''));
+  v_phone  text := public._trim_ws(coalesce(p_phone, ''));
+  v_addr   text := public._trim_ws(coalesce(p_address, ''));
+  v_detail text := nullif(public._trim_ws(coalesce(p_address_detail, '')), '');
   v_digits int;
 begin
   if v_uid is null then

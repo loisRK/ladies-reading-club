@@ -3,7 +3,7 @@
 -- 다시 만들기: npm run gen:pgtap
 begin;
 
-select plan(19);
+select plan(25);
 
 -- 가상 유저 보리 (가입 트리거가 pending 멤버를 만든다. pending도 저장할 수 있다)
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -31,6 +31,14 @@ select lives_ok($$select public.save_shipping('보리', '010-1234-5678', '서울
 select throws_ok($$select public.save_shipping('보리', '010-1234-5678', '서울 마포구 ○○로 12', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')$$, 'P0001', 'error.badShipping', 'detail-101: addressDetail 거부');
 select lives_ok($$select public.save_shipping('보리', '010-1234-5678', '서울 마포구 ○○로 12', '   ')$$, 'detail-empty: 저장됨');
 select lives_ok($$select public.save_shipping('보리', '010-1234-5678', '서울 마포구 ○○로 12', '  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  ')$$, 'detail-trimmed-100: 저장됨');
+select throws_ok($$select public.save_shipping('　', '010-1234-5678', '서울 마포구 ○○로 12', '')$$, 'P0001', 'error.badShipping', 'name-ideographic-space-only: recipientName 거부');
+select throws_ok($$select public.save_shipping('	
+', '010-1234-5678', '서울 마포구 ○○로 12', '')$$, 'P0001', 'error.badShipping', 'name-tab-newline-only: recipientName 거부');
+select lives_ok($$select public.save_shipping('보리', '010-1234-5678	', '서울 마포구 ○○로 12', '')$$, 'phone-trailing-tab: 저장됨');
+select lives_ok($$select public.save_shipping('보리', '010-1234-5678
+', '서울 마포구 ○○로 12', '')$$, 'phone-trailing-newline: 저장됨');
+select lives_ok($$select public.save_shipping(' 보리 ', '010-1234-5678', '서울 마포구 ○○로 12', '')$$, 'name-nbsp-padded: 저장됨');
+select throws_ok($$select public.save_shipping('보리', '010	1234-5678', '서울 마포구 ○○로 12', '')$$, 'P0001', 'error.badShipping', 'phone-inner-tab: phone 거부');
 
 select * from finish();
 rollback;

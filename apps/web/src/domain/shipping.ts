@@ -10,12 +10,17 @@ export type ShippingField = 'recipientName' | 'phone' | 'address' | 'addressDeta
 
 export type ShippingCheck = { ok: true } | { ok: false; field: ShippingField }
 
+// 앞뒤에서 지우는 공백: 스페이스, \t \n \r \v \f, NBSP(U+00A0), 전각 공백(U+3000).
+// DB의 public._trim_ws(0010_member_shipping.sql)와 반드시 같은 집합이어야 한다. (JS .trim()·[[:space:]]는 쓰지 않음)
+const EDGE_WS = /^[ \t\n\r\v\f\u00a0\u3000]+|[ \t\n\r\v\f\u00a0\u3000]+$/g
+const trimWs = (s: string): string => s.replace(EDGE_WS, '')
+
 export function normalizeShipping(i: ShippingInput): ShippingInput {
   return {
-    recipientName: i.recipientName.trim(),
-    phone: i.phone.trim(),
-    address: i.address.trim(),
-    addressDetail: i.addressDetail.trim(),
+    recipientName: trimWs(i.recipientName),
+    phone: trimWs(i.phone),
+    address: trimWs(i.address),
+    addressDetail: trimWs(i.addressDetail),
   }
 }
 

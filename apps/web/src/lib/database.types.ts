@@ -401,6 +401,9 @@ isOneToOne: false
 "_require_active":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"_trim_ws":
+{ Args: { "p": string }; Returns: string
+                           },
 "archive_book":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
