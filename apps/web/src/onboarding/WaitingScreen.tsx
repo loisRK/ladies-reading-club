@@ -1,14 +1,8 @@
-import { Note } from '../components/ui'
-import { t } from '../i18n'
+import type { ReactElement } from 'react'
 import type { Entry } from './entry'
+import { ScreenWaiting } from './ScreenWaiting'
 
 export type WaitingScreenProps = { entry: Extract<Entry, { kind: 'waiting' }> }
 
-/** 자리표시 — Task 8 에서 이 컴포넌트를 실제 화면으로 바꾼다. */
-export function WaitingScreen({ entry }: WaitingScreenProps) {
-  return (
-    <main data-testid="waiting-screen" data-entry={entry.kind} className="min-h-screen p-4">
-      <Note>{t('home.preparing')}</Note>
-    </main>
-  )
-}
+/** 입구가 승인 대기를 고르면 대기 화면을 보여 준다. */
+export const WaitingScreen: (props: WaitingScreenProps) => ReactElement = () => <ScreenWaiting />

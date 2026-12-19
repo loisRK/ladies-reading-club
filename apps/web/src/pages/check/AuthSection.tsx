@@ -57,7 +57,7 @@ export function AuthSection({ loggedIn, email, disabled }: Props) {
   return (
     <Section title={t('check.auth.title')}>
       <p className="text-ink-2">{t('check.auth.loggedOut')}</p>
-      <Button onClick={() => void run(signInWithGoogle, 'check.auth.googleFailed')} disabled={off}>
+      <Button onClick={() => void run(() => signInWithGoogle('/check'), 'check.auth.googleFailed')} disabled={off}>
         {t('check.auth.google')}
       </Button>
       <label className="flex flex-col gap-1 text-sm">

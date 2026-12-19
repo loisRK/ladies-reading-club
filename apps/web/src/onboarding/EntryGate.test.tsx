@@ -32,6 +32,7 @@ vi.mock('../lib/auth', () => ({
 vi.mock('../lib/queries', () => ({
   qk: { me: ['me'], shipping: ['shipping'], overview: ['overview'] },
   useMe: () => h.me,
+  useMyShipping: () => ({ data: null, isPending: false, isError: false, refetch: vi.fn() }),
 }))
 vi.mock('../lib/realtime', () => ({
   subscribeMembers: (cb: () => void) => {

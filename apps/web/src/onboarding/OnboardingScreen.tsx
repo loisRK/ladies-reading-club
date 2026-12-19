@@ -1,14 +1,8 @@
-import { Note } from '../components/ui'
-import { t } from '../i18n'
+import type { ReactElement } from 'react'
 import type { Entry } from './entry'
+import { OnboardingSteps } from './OnboardingSteps'
 
 export type OnboardingScreenProps = { entry: Extract<Entry, { kind: 'onboarding' }> }
 
-/** 자리표시 — Task 8 에서 이 컴포넌트를 실제 화면으로 바꾼다. */
-export function OnboardingScreen({ entry }: OnboardingScreenProps) {
-  return (
-    <main data-testid="onboarding-screen" data-entry={entry.kind} className="min-h-screen p-4">
-      <Note>{t('home.preparing')}</Note>
-    </main>
-  )
-}
+/** 입구가 온보딩을 고르면 이름 → 알림 → 배송 단계를 보여 준다. */
+export const OnboardingScreen: (props: OnboardingScreenProps) => ReactElement = () => <OnboardingSteps />

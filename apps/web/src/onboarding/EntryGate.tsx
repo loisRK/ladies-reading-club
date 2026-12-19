@@ -2,9 +2,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet } from 'react-router'
 import { InstallBanner } from '../components/InstallBanner'
+import { SignOutButton } from '../components/SignOutButton'
 import { Button, Note } from '../components/ui'
 import { t } from '../i18n'
-import { signOut, syncMemberOnEnter, watchSession, type SessionInfo } from '../lib/auth'
+import { syncMemberOnEnter, watchSession, type SessionInfo } from '../lib/auth'
 import { qk, useMe } from '../lib/queries'
 import { subscribeMembers } from '../lib/realtime'
 import { decideEntry, type Entry } from './entry'
@@ -103,7 +104,7 @@ function renderEntry(entry: Entry, env: Env, skipInstall: () => void) {
       return (
         <main data-testid="blocked-screen" className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
           <p>{t('entry.blocked')}</p>
-          <Button onClick={() => void signOut()}>{t('entry.signOut')}</Button>
+          <SignOutButton />
         </main>
       )
     case 'app':

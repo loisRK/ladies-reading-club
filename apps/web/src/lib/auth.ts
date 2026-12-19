@@ -4,11 +4,12 @@ import { supabase } from './supabase'
 export type SessionInfo = { loggedIn: boolean; email: string | null }
 
 /** 리다이렉트 방식(팝업 아님). C1: 홈 화면 앱으로 돌아오는지 시험한다. */
-export async function signInWithGoogle(): Promise<void> {
+/** returnPath: 로그인 뒤 돌아올 앱 안 경로. 기본은 첫 화면. */
+export async function signInWithGoogle(returnPath: string = '/'): Promise<void> {
   if (!supabase) throw new Error('config_missing')
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${window.location.origin}/check` },
+    options: { redirectTo: `${window.location.origin}${returnPath}` },
   })
   if (error) throw error
 }
