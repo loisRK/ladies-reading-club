@@ -26,7 +26,8 @@ function detectPlatform(ua: string, maxTouchPoints: number): Env['platform'] {
 }
 
 function detectIosVersion(ua: string): Env['iosVersion'] {
-  const m = /OS (\d+)_(\d+)/.exec(ua) ?? /Version\/(\d+)\.(\d+)/.exec(ua);
+  // iOS 26 Safari는 UA의 OS가 18_7로 고정되므로 Version/ 을 먼저 본다.
+  const m = /Version\/(\d+)\.(\d+)/.exec(ua) ?? /OS (\d+)_(\d+)/.exec(ua);
   if (!m) return null;
   return { major: Number(m[1]), minor: Number(m[2]) };
 }
@@ -52,6 +53,11 @@ export function isOldIos(env: Pick<Env, 'platform' | 'iosVersion'>): boolean {
   if (env.platform !== 'ios' || env.iosVersion === null) return false;
   const { major, minor } = env.iosVersion;
   return major < 16 || (major === 16 && minor < 4);
+}
+
+/** 공유 메뉴 위치: iOS 26 이상은 `···` 메뉴형, 그 외·버전 모름은 하단 툴바형. 제안(미확정) — A4 실기기 기록 후 조정. */
+export function shareMenuStyle(env: Env): 'toolbar' | 'menu' {
+  return env.iosVersion !== null && env.iosVersion.major >= 26 ? 'menu' : 'toolbar';
 }
 
 export function detectEnv(input: EnvInput): Env {
