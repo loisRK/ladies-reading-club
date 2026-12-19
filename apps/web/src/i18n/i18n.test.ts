@@ -38,6 +38,19 @@ describe('사전 일치', () => {
   })
 })
 
+describe('금지어', () => {
+  const banned = [/브라우저/, /PWA/i, /웹앱/, /캐시/, /권한/, /서버/, /에러 코드/, /browser/i, /web app/i, /cache/i, /permission/i, /server/i, /error code/i]
+  const entries = [
+    ...Object.entries(ko).map(([k, v]) => ['ko', k, v] as const),
+    ...Object.entries(en).map(([k, v]) => ['en', k, v] as const),
+  ].filter(([, k]) => !k.startsWith('check.'))
+
+  it('check. 가 아닌 문구에는 개발 용어를 쓰지 않는다', () => {
+    const hits = entries.filter(([, , v]) => banned.some((re) => re.test(v))).map(([l, k]) => `${l}:${k}`)
+    expect(hits).toEqual([])
+  })
+})
+
 describe('currentLocale', () => {
   afterEach(() => {
     vi.unstubAllGlobals()

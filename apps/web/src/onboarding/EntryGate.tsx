@@ -1,13 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Outlet } from 'react-router'
+import { InstallBanner } from '../components/InstallBanner'
 import { Button, Note } from '../components/ui'
 import { t } from '../i18n'
 import { signOut, syncMemberOnEnter, watchSession, type SessionInfo } from '../lib/auth'
 import { qk, useMe } from '../lib/queries'
 import { subscribeMembers } from '../lib/realtime'
-import { decideEntry } from './entry'
-import { detectEnv, readEnvInput } from './env'
+import { decideEntry, type Entry } from './entry'
+import { detectEnv, readEnvInput, type Env } from './env'
 import { InstallScreen } from './InstallScreen'
 import { LoginScreen } from './LoginScreen'
 import { OnboardingScreen } from './OnboardingScreen'
@@ -76,9 +77,22 @@ export function EntryGate() {
     member: me.data ? { status: me.data.status, onboardedAt: me.data.onboardedAt } : null,
   })
 
+  const screen = renderEntry(entry, env, skipInstall)
+  const showBanner = entry.kind !== 'install' && entry.kind !== 'blocked' && entry.installBanner
+  return showBanner ? (
+    <>
+      <InstallBanner />
+      {screen}
+    </>
+  ) : (
+    screen
+  )
+}
+
+function renderEntry(entry: Entry, env: Env, skipInstall: () => void) {
   switch (entry.kind) {
     case 'install':
-      return <InstallScreen entry={entry} onSkip={skipInstall} />
+      return <InstallScreen entry={entry} env={env} onSkip={skipInstall} />
     case 'login':
       return <LoginScreen entry={entry} />
     case 'onboarding':

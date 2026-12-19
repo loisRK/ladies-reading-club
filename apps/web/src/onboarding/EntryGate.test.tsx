@@ -99,6 +99,26 @@ describe('EntryGate', () => {
     expect(screen.getByTestId('login-screen')).toBeInTheDocument()
   })
 
+  it('홈 화면에 추가하지 않고 건너뛴 채 로그인 화면이면 맨 위에 안내 배너', () => {
+    h.envInput = { ...standalone(UA.iosSafari17), standalone: false }
+    localStorage.setItem('lrc.skippedInstall', '1')
+    renderGate()
+    expect(screen.getByText(t('install.banner'))).toBeInTheDocument()
+  })
+
+  it('홈 화면 앱으로 열었으면 배너가 없다', () => {
+    renderGate()
+    expect(screen.queryByText(t('install.banner'))).toBeNull()
+  })
+
+  it('설치 안내 화면에서 "그냥 볼게요" 를 누르면 저장하고 로그인 화면으로 간다', () => {
+    h.envInput = { ...standalone(UA.iosSafari17), standalone: false }
+    renderGate()
+    fireEvent.click(screen.getByRole('button', { name: t('install.b.skip') }))
+    expect(localStorage.getItem('lrc.skippedInstall')).toBe('1')
+    expect(screen.getByTestId('login-screen')).toBeInTheDocument()
+  })
+
   it('로그인 전이면 로그인 화면', () => {
     renderGate()
     expect(screen.getByTestId('login-screen')).toBeInTheDocument()
