@@ -170,7 +170,7 @@ create table public.push_outbox (
 2. `AFTER INSERT` 트리거가 `pg_net`으로 `send-push`를 비동기 호출한다 (`{"outboxId": <id>}`). pg_net 요청은 트랜잭션이 커밋된 뒤에 나가므로, 롤백되면 호출도 안 나간다.
 3. `send-push`는 새 요청 형식(발신함)을 받는다:
    - 인증: 요청 헤더의 공유 비밀 값을 Edge Function 환경변수와 비교 (`OUTBOX_SECRET` 같은 이름). DB 쪽 비밀 값은 **Supabase Vault**에 두고 트리거가 읽는다. 둘 다 저장소에 넣지 않는다.
-   - service_role로 그 행을 잡는다. 잡는 조건: `send_after <= now()`이고 (`status = 'pending'` 또는 `status = 'failed'`)이고 `attempts < 3`. 조건부 UPDATE(`attempts = attempts + 1 ... where id = $1 and <조건> returning *`) 한 번으로 잡아서, 동시에 두 번 호출돼도 한 번만 처리된다.
+   - service_role로 그 행을 잡는다. 잡는 조건: `send_after <= now()`이고 (`status = 'pending'` 또는 `status = 'failed'`)이고 `attempts < 3`. 조건부 UPDATE(`attempts = attempts + 1 ... where id = $1 and <조건> returning *`) 한 번으로 잡아서, 동시에 두 번 호출돼도 한 번만 처리된다. 이를 위해 `push_outbox`에 `claimed_at` 칸을 두고, 잡은 지 30초 안의 행은 다시 잡지 않는다 (계획 단계에서 보강).
    - 받는 사람이 구독이 없으면 `skipped`, 하나라도 성공하면 `sent`, 전부 실패하면 `failed` + `last_error`(상태 코드 등, 개인정보 없이).
    - 기존 `410/404 → 구독 삭제` 처리는 그대로.
    - 기존 테스트 알림 요청(사용자 JWT, `kind: 'test'`)은 **그대로 유지** (0단계 점검 페이지·나 화면에서 씀). 테스트 알림은 발신함을 거치지 않는다 **[내 판단]**: 본인이 눌러 본인에게 바로 가는 것이라 빠져도 본인이 바로 안다.
