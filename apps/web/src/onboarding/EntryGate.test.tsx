@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Me } from '../lib/members'
@@ -12,6 +12,7 @@ const h = vi.hoisted(() => ({
   session: { loggedIn: false, email: null as string | null },
   me: { data: null as Me | null | undefined, isPending: false, isError: false, refetch: vi.fn() },
   onChange: null as null | (() => void),
+  emit: null as null | ((s: { loggedIn: boolean; email: string | null }) => void),
   unsubscribe: vi.fn(),
   signOut: vi.fn(),
   sync: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock('./env', async (orig) => ({
 }))
 vi.mock('../lib/auth', () => ({
   watchSession: (cb: (s: typeof h.session) => void) => {
+    h.emit = cb
     cb(h.session)
     return () => {}
   },
@@ -210,5 +212,23 @@ describe('EntryGate', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ['overview'] })
     unmount()
     expect(h.unsubscribe).toHaveBeenCalled()
+  })
+
+  it('로그인 상태에서 로그아웃(만료 포함)으로 바뀌면 캐시를 모두 비운다', () => {
+    h.session = { loggedIn: true, email: 'a@b.c' }
+    h.me = { data: member(), isPending: false, isError: false, refetch: vi.fn() }
+    const client = new QueryClient()
+    const clear = vi.spyOn(client, 'clear')
+    renderGate(client)
+    expect(clear).not.toHaveBeenCalled()
+    act(() => h.emit?.({ loggedIn: false, email: null }))
+    expect(clear).toHaveBeenCalledTimes(1)
+  })
+
+  it('처음부터 로그아웃 상태면 캐시를 비우지 않는다', () => {
+    const client = new QueryClient()
+    const clear = vi.spyOn(client, 'clear')
+    renderGate(client)
+    expect(clear).not.toHaveBeenCalled()
   })
 })

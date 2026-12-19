@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Outlet } from 'react-router'
 import { InstallBanner } from '../components/InstallBanner'
 import { SignOutButton } from '../components/SignOutButton'
@@ -35,6 +35,13 @@ export function EntryGate() {
   const me = useMe(loggedIn)
 
   useEffect(() => watchSession(setSession), [])
+
+  // 로그인 → 로그아웃으로 바뀌면(직접 나가기·세션 만료 모두) 이전 사람의 캐시를 비운다.
+  const wasLoggedIn = useRef(false)
+  useEffect(() => {
+    if (wasLoggedIn.current && !loggedIn) qc.clear()
+    wasLoggedIn.current = loggedIn
+  }, [loggedIn, qc])
 
   // 친구가 멤버 상태를 바꾸면(승인 등) 내 화면도 바로 바뀐다.
   useEffect(() => {
