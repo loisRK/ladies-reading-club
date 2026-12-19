@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(29);
 
 -- 가상 유저만. 관리자(보리D) + 대기(모모D)
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -100,6 +100,18 @@ create temp table q3 as select coalesce(max(id), 0) m from net.http_request_queu
 select is(public.retry_outbox(), 2, 'retry_outbox: approve 행(pending) + o2(failed) = 2');
 select is((select count(*)::int from net.http_request_queue where id > (select m from q3)), 2,
           'retry_outbox 가 건수만큼 요청을 만듦');
+
+-- 20b. 하루 넘은 행: claim 안 됨, retry_outbox 가 skipped/expired 로 표시
+insert into public.push_outbox (recipient_id, kind, created_at)
+values ('00000000-0000-0000-0000-0000000000d2', 'member_approved', now() - interval '2 days');
+create temp table old1 as select max(id) id from public.push_outbox;
+select is((select count(*)::int from public.claim_outbox((select id from old1))), 0,
+          '하루 넘은 행은 claim 0행');
+select public.retry_outbox();
+select is((select status::text from public.push_outbox where id = (select id from old1)), 'skipped',
+          '하루 넘은 행은 retry_outbox 가 skipped 로');
+select is((select last_error from public.push_outbox where id = (select id from old1)), 'expired',
+          'last_error = expired');
 
 -- 21. service_role 은 claim/finish 가능
 set local role service_role;

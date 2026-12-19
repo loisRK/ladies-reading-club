@@ -63,6 +63,7 @@ language sql security definer set search_path = '' as $$
      and send_after <= now()
      and status in ('pending', 'failed')
      and attempts < 3
+     and created_at > now() - interval '1 day'  -- 하루 넘은 행은 잡지 않음
      and (claimed_at is null or claimed_at < now() - interval '30 seconds')
   returning *;
 $$;
@@ -90,6 +91,9 @@ declare
   v_id bigint;
   v_n  int := 0;
 begin
+  -- 하루 넘게 못 나간 행은 포기 (오래된 알림이 뒤늦게 터지지 않게)
+  update public.push_outbox set status = 'skipped', last_error = 'expired'
+   where status in ('pending', 'failed') and created_at < now() - interval '1 day';
   for v_id in
     select id from public.push_outbox
      where send_after <= now()

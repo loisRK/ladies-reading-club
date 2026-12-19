@@ -292,9 +292,9 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `_enqueue_push(p_recipient uuid, p_kind push_kind, p_params jsonb) → bigint` | RPC 안에서만 | `push_outbox`에 행 추가 (INSERT 트리거가 발송 시작) |
 | `_dispatch_outbox(p_id bigint)` | 트리거, `retry_outbox` | Vault의 `outbox_function_url`·`outbox_secret`·`outbox_auth`를 읽어 `net.http_post`로 send-push 호출. body는 `{"outboxId": id}`뿐. Vault 값이 하나라도 없으면 조용히 끝남 |
 | `_push_outbox_dispatch()` | `push_outbox` AFTER INSERT 트리거 | `_dispatch_outbox` 호출. 실패해도 원래 트랜잭션(승인 등)은 깨지 않고 경고만 |
-| `claim_outbox(p_id bigint) → setof push_outbox` | send-push (service_role) | 조건부 UPDATE 한 번으로 행을 잡음: `send_after <= now()`, status가 pending/failed, `attempts < 3`, 잡은 지 30초 지남. 잡으면 `attempts + 1` |
+| `claim_outbox(p_id bigint) → setof push_outbox` | send-push (service_role) | 조건부 UPDATE 한 번으로 행을 잡음: `send_after <= now()`, status가 pending/failed, `attempts < 3`, 만든 지 1일 안, 잡은 지 30초 지남. 잡으면 `attempts + 1` |
 | `finish_outbox(p_id bigint, p_status outbox_status, p_error text default null)` | send-push (service_role) | 결과 기록 (`sent`면 `sent_at`). `last_error`에는 상태 코드 등만 |
-| `retry_outbox() → int` | pg_cron `outbox-retry` (매 1분) | 잡을 수 있고 만든 지 30초 넘은 행을 다시 `_dispatch_outbox`. 보낸 건수 반환 |
+| `retry_outbox() → int` | pg_cron `outbox-retry` (매 1분) | 먼저 만든 지 1일 넘은 pending/failed 행을 `skipped`(`last_error='expired'`)로 표시한 뒤, 잡을 수 있고 만든 지 30초 넘은 행을 다시 `_dispatch_outbox`. 보낸 건수 반환 |
 | `_trim_ws(p text) → text` | `save_shipping` | 앞뒤 공백 제거. TS `normalizeShipping`과 같은 문자 집합 |
 
 공통: `security definer`, `set search_path = ''` (이름은 전부 `public.`으로 씀), 시작에 책 행 `for update` 잠금(`_lock_book`), 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).

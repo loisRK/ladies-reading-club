@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(24);
 
 -- 가상 유저만. 관리자 1명(보리T) + 대기 2명(모모T, 두부T) + active 1명(콩이T)
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -59,6 +59,10 @@ select throws_ok($$select public.approve_member('00000000-0000-0000-0000-0000000
 -- 8. 비관리자 overview
 select throws_ok($$select * from public.admin_member_overview()$$,
   'P0001', 'error.notAdmin', '비관리자는 overview 못 봄');
+
+-- 8b. overview 결과 열에 배송 정보 없음
+select is(pg_get_function_result('public.admin_member_overview()'::regprocedure) !~ '(recipient|phone|address)', true,
+  'overview 결과 열에 배송 열 이름(recipient/phone/address) 없음');
 
 -- 9~10. 클라이언트 직접 접근 거부
 select throws_ok($$select * from public.push_outbox$$, '42501', null, 'authenticated는 push_outbox select 불가');
