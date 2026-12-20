@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(32);
 
 -- 가상 유저만. 관리자(보리D) + 대기(모모D)
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -131,6 +131,18 @@ reset role;
 -- 26. 재시도 크론
 select is((select schedule from cron.job where jobname = 'outbox-retry'), '* * * * *',
           'cron.job 에 outbox-retry (1분마다)');
+
+-- 27. 크론 실행 기록 정리 (매일, 7일 지난 기록 삭제)
+select is((select schedule from cron.job where jobname = 'cron-history-cleanup'), '15 3 * * *',
+          'cron.job 에 cron-history-cleanup (매일 03:15 UTC)');
+insert into cron.job_run_details (jobid, runid, command, status, start_time, end_time)
+values (999001, 999001, 'old', 'succeeded', now() - interval '8 days', now() - interval '8 days'),
+       (999002, 999002, 'recent', 'succeeded', now() - interval '1 day', now() - interval '1 day');
+do $$ begin execute (select command from cron.job where jobname = 'cron-history-cleanup'); end $$;
+select is((select count(*)::int from cron.job_run_details where runid = 999001), 0,
+          '정리 크론: 7일 지난 실행 기록은 지워짐');
+select is((select count(*)::int from cron.job_run_details where runid = 999002), 1,
+          '정리 크론: 최근 실행 기록은 남음');
 
 select * from finish();
 rollback;

@@ -24,12 +24,14 @@ select id, display_name, role, status from public.members where role = 'admin';
 `supabase db push`는 **PR 브랜치(검토 끝난 커밋)에서** 실행한다. 아직 main에 합치지 않는다 (합치면 웹이 먼저 배포되기 때문).
 ```bash
 supabase link --project-ref <프로젝트 ref>   # 처음 한 번
-supabase db push                             # 0010, 0011, 0012 세 개가 올라간다고 나오는지 확인
+supabase db push                             # 0010~0013 네 개가 올라간다고 나오는지 확인
 ```
-- [ ] 목록에 `0010_member_shipping`, `0011_onboarding_outbox`, `0012_outbox_dispatch` 세 개만 보인다
+- [ ] 목록에 `0010_member_shipping`, `0011_onboarding_outbox`, `0012_outbox_dispatch`, `0013_cron_history_cleanup` 네 개만 보인다 (0010~0012가 이미 올라가 있으면 0013 하나)
 - [ ] `pg_net`·`pg_cron` 확장이 만들어지지 않는다는 오류가 나면: 대시보드 → Database → Extensions 에서 둘을 켠 뒤 다시 `db push`
 - 되돌리기: 마이그레이션에 "되돌리기 파일"은 없다. 아직 쓰는 사람이 없을 때만, SQL Editor에서 역순으로 지운다 (0012 → 0011 → 0010).
   ```sql
+  -- 0013
+  select cron.unschedule('cron-history-cleanup');
   -- 0012
   select cron.unschedule('outbox-retry');
   drop trigger push_outbox_dispatch on public.push_outbox;
@@ -48,6 +50,7 @@ supabase db push                             # 0010, 0011, 0012 세 개가 올�
   ```
   그다음 기록을 되돌려 놓는다 (다음 `db push`가 다시 올릴 수 있게). 지운 마이그레이션마다 한 번씩:
   ```bash
+  supabase migration repair --status reverted 20261220000004
   supabase migration repair --status reverted 20261220000003
   supabase migration repair --status reverted 20261220000002
   supabase migration repair --status reverted 20261220000001
