@@ -1,5 +1,7 @@
 -- 1단계-3a: update_book_info — 주인만, 값 trim, EDIT 이벤트, 멱등 (설계 5.7)
 begin;
+-- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
+truncate public.books restart identity cascade;
 select plan(17);
 
 -- 가상 유저: 보리(active 주인), 모모(active), 두부(pending)

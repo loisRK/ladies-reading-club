@@ -2,6 +2,8 @@
 -- 원본: apps/web/src/domain/scenarios/book-info-cases.json
 -- 다시 만들기: npm run gen:pgtap
 begin;
+-- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
+truncate public.books restart identity cascade;
 
 select plan(13);
 
