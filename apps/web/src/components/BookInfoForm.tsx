@@ -14,7 +14,7 @@ const FIELDS: { field: keyof BookInfoInput; label: MessageKey; error: MessageKey
 ]
 
 /** 주인이 책 제목·저자·출판사·표지 주소를 고친다. 값 규칙은 domain/bookInfo.ts (DB와 같음). */
-export function BookInfoForm({ book, onDone }: { book: LibraryBook; onDone: () => void }) {
+export function BookInfoForm({ book, onDone, onCancel }: { book: LibraryBook; onDone: () => void; onCancel: () => void }) {
   const [values, setValues] = useState({
     title: book.title,
     author: book.author ?? '',
@@ -57,7 +57,7 @@ export function BookInfoForm({ book, onDone }: { book: LibraryBook; onDone: () =
       <Button onClick={() => void onSave()} disabled={busy}>
         {t('bookInfo.save')}
       </Button>
-      <Button className="bg-indigo text-ink" onClick={onDone} disabled={busy}>
+      <Button className="bg-indigo text-ink" onClick={onCancel} disabled={busy}>
         {t('common.cancel')}
       </Button>
     </div>

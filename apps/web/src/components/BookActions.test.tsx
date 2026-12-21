@@ -101,6 +101,35 @@ describe('BookActions', () => {
     await waitFor(() => expect(h.cancelRequest).toHaveBeenCalledWith(1))
   })
 
+  it('edit-cancel: 정보 고치기를 취소하면 완료 문구가 없다', () => {
+    setup(book({ id: 1 }), 'bori')
+    click(t('book.action.more'))
+    click(t('book.action.edit'))
+    click(t('common.cancel'))
+    expect(screen.queryByText(t('book.done.edit'))).toBeNull()
+    expect(screen.queryByLabelText(t('bookInfo.title'))).toBeNull()
+  })
+
+  it('주인이 [지금 읽을래요]를 누르면 "읽기 시작했어요"', async () => {
+    setup(book({ id: 1 }), 'bori')
+    click(t('book.action.startReading'))
+    await waitFor(() => expect(h.requestBook).toHaveBeenCalledWith(1))
+    await waitFor(() => expect(screen.getByText(t('book.done.startReading'))).toBeInTheDocument())
+    expect(screen.queryByText(t('book.done.request'))).toBeNull()
+  })
+
+  it('성공 직후 새로고침이 끝나기 전에는 버튼이 잠겨 있다', async () => {
+    const { spy } = setup(book({ id: 1 }), 'momo')
+    const releases: (() => void)[] = []
+    spy.mockImplementation(() => new Promise<void>((r) => { releases.push(r) }))
+    click(t('book.action.request'))
+    await waitFor(() => expect(h.requestBook).toHaveBeenCalled())
+    await waitFor(() => expect(spy).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: t('book.action.request') })).toBeDisabled()
+    await act(async () => { releases.forEach((r) => r()) })
+    await waitFor(() => expect(screen.getByRole('button', { name: t('book.action.request') })).toBeEnabled())
+  })
+
   it('archive 는 더보기 안, 2단계 확인 뒤 성공하면 /shelf', async () => {
     setup(book({ id: 1 }), 'bori')
     expect(screen.queryByRole('button', { name: t('book.action.archive') })).toBeNull()

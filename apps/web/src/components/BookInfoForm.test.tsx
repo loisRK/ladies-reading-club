@@ -15,12 +15,13 @@ const lb = {
 
 function setup() {
   const onDone = vi.fn()
+  const onCancel = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <BookInfoForm book={lb} onDone={onDone} />
+      <BookInfoForm book={lb} onDone={onDone} onCancel={onCancel} />
     </QueryClientProvider>,
   )
-  return { onDone }
+  return { onDone, onCancel }
 }
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
@@ -42,6 +43,18 @@ describe('BookInfoForm', () => {
     expect(screen.getByText(t('bookInfo.error.coverUrl'))).toBeInTheDocument()
     expect(screen.getByLabelText(t('bookInfo.coverUrl'))).toHaveAttribute('aria-invalid', 'true')
     expect(h.updateBookInfo).not.toHaveBeenCalled()
+  })
+
+  it('취소는 onCancel 만 부르고 onDone 은 부르지 않는다', () => {
+    const { onDone, onCancel } = setup()
+    fireEvent.click(screen.getByRole('button', { name: t('common.cancel') }))
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onDone).not.toHaveBeenCalled()
+  })
+
+  it('표지 주소 오류 문구는 https 와 500자 규칙을 둘 다 말한다', () => {
+    expect(t('bookInfo.error.coverUrl', undefined, 'ko')).toContain('500')
+    expect(t('bookInfo.error.coverUrl', undefined, 'en')).toContain('500')
   })
 
   it('저장은 앞뒤 공백을 지운 값으로 부르고 onDone', async () => {

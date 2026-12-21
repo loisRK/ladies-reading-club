@@ -62,7 +62,7 @@ export function BookActions({ book, me }: { book: LibraryBook; me: MemberId }) {
       return
     }
     const id = book.id
-    if (a === 'request') void run(() => requestBook(id), DONE.request)
+    if (a === 'request') void run(() => requestBook(id), ownerReadsNow ? 'book.done.startReading' : DONE.request)
     else if (a === 'receive') void run(() => markReceived([id]), DONE.receive)
     else if (a === 'reclaim') void run(() => reclaimBook(id), DONE.reclaim)
   }
@@ -83,7 +83,11 @@ export function BookActions({ book, me }: { book: LibraryBook; me: MemberId }) {
 
   function stepPanel(s: Step) {
     if (s === 'edit') {
-      return <BookInfoForm book={book} onDone={() => { setStep(null); setMoreOpen(false); announce(DONE.edit) }} />
+      return <BookInfoForm
+          book={book}
+          onDone={() => { setStep(null); setMoreOpen(false); announce(DONE.edit) }}
+          onCancel={() => { setStep(null); setMoreOpen(false) }}
+        />
     }
     if (s === 'cancel' || s === 'archive') {
       const ask = s === 'cancel' ? 'book.action.cancelAsk' : 'book.action.archiveAsk'
