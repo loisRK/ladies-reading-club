@@ -268,6 +268,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `reclaim_book(p_book_id bigint)` | 1 | 주인 | T6 |
 | `mark_received(p_book_ids bigint[])` | 1 | pass_to 본인 | T12, T13 (여러 권, id 순 잠금, 하나라도 실패하면 전부 취소) |
 | `mark_read_separately(p_book_id bigint, p_finished_on date default null)` | 1 | 안 읽은 active (보유자 제외) | T18 |
+| `update_book_info(p_book_id bigint, p_title text, p_author text, p_publisher text, p_cover_url text)` | 1 | 주인 | 제목·저자·출판사·표지 수정 (isbn·kdc는 못 고침). 앞뒤 공백 제거 후 검증: 제목 1~200자, 저자·출판사 100자 이하, 표지는 `https://`로 시작·500자 이하 (빈칸은 null). 어긋나면 `error.badBookInfo`, ARCHIVED → `error.archived`, 주인 아님 → `error.notOwner`. 바뀐 칸이 없으면 UPDATE·이벤트 없이 끝, 있으면 이벤트 EDIT (`changes: {칸: {before, after}}`) |
 | `update_finished_at(p_book_id bigint, p_finished_on date)` | 1 | 본인 reads 행 | finished_at_edited=true, 이벤트 EDIT. 날짜 null → `error.badState` |
 | `archive_book(p_book_id bigint)` | 1 | 주인 | T19 |
 | `finish_onboarding()` | 1 | 본인 (pending·active) | `onboarded_at` 기록. 이미 했으면 그냥 끝(멱등). 본인이 pending이면 active 관리자 전원에게 `member_waiting` 알림. 그 외 status → `error.notActiveMember` |
@@ -283,7 +284,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 **완독일 규칙** (`finish_reading`, `mark_read_separately`, `update_finished_at`): `p_finished_on`은 Asia/Seoul 기준 날짜. 오늘(또는 null) → `now()`, 지난 날짜 → 그날 12:00 (Asia/Seoul), 미래 → `error.futureDate`. 단 `update_finished_at`은 null을 오늘로 보지 않고 `error.badState`. 읽기 시작일보다 이른 날짜는 막지 않음.
 
 **실패 키** (`raise exception ... message = '<키>'`, 키는 `apps/web/src/domain/types.ts`의 `FAIL_KEYS`와 같고 ko/en 사전에 있음):
-`error.notActiveMember`, `error.notFound`, `error.notHolder`, `error.notReceiver`, `error.notOwner`, `error.notQueued`, `error.alreadyRead`, `error.alreadyQueued`, `error.isHolder`, `error.sameIsbnBusy`, `error.archived`, `error.badState`, `error.futureDate`, `error.ownerNotActive`, `error.notReader`, `error.notAdmin`, `error.badShipping`.
+`error.notActiveMember`, `error.notFound`, `error.notHolder`, `error.notReceiver`, `error.notOwner`, `error.notQueued`, `error.alreadyRead`, `error.alreadyQueued`, `error.isHolder`, `error.sameIsbnBusy`, `error.archived`, `error.badState`, `error.futureDate`, `error.ownerNotActive`, `error.notReader`, `error.notAdmin`, `error.badShipping`, `error.badBookInfo`.
 검사 순서는 TS 도메인(`nextState`)과 같다: actor active → 책 존재 → 행동별 검사.
 
 **발신함 내부 함수** (클라이언트에서 호출 불가 — `public·anon·authenticated`의 execute 회수):
@@ -311,6 +312,15 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | member_shipping | 본인 행만 (`member_id = auth.uid()`) | **전부 금지** → `save_shipping`/`clear_shipping` RPC로만. 책 보유자가 읽는 길은 1단계-3 |
 | push_outbox | **아무도 못 봄** (anon·authenticated 권한 전부 회수) | 금지. service_role(send-push)만 select/update, 행 추가는 `_enqueue_push`로만 |
 | kdc_classes | 로그인 사용자 | 금지 |
+
+**Realtime 발행** (`supabase_realtime`, RLS가 그대로 적용돼 active 멤버에게만 전달):
+| 표 | 추가한 마이그레이션 | 용도 |
+|---|---|---|
+| members | 0011 | 승인 대기 화면이 바로 홈으로 |
+| books | 0015 | 책장·책 상세 상태 변경 |
+| requests | 0015 | 신청·대기열 변경 |
+| reads | 0015 | 완독자·날짜 변경 |
+| events | 0015 | 책 기록 |
 
 - 헬퍼: `is_active_member()`, `is_admin()` — `security definer`, `stable`.
 - 뷰는 전부 `with (security_invoker = true)`.
