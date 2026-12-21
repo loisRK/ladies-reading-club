@@ -1,51 +1,29 @@
 import { useState } from 'react'
-import { Button, Note, inputClass } from '../components/ui'
+import { Button, Note } from '../components/ui'
 import { t, type MessageKey } from '../i18n'
-import { sendEmailCode, signInWithGoogle, verifyEmailCode } from '../lib/auth'
+import { signInWithGoogle } from '../lib/auth'
 
-/** 화면 C ①② 환영 + 로그인. 이메일은 링크가 아니라 6자리 코드 방식(링크는 홈 화면 앱으로 돌아오지 못한다). */
+/**
+ * 화면 C ①② 환영 + 로그인. 구글 로그인만 둔다 (2026-12-21 Lois 결정).
+ * 이메일 6자리 코드는 기본 메일 템플릿에 코드가 없고(커스텀 SMTP 없이는 템플릿 편집 불가),
+ * 링크는 홈 화면 앱으로 돌아오지 못해 숨겼다. 되살릴 땐 lib/auth 의 sendEmailCode·verifyEmailCode 와
+ * i18n login.email*·login.code* 키를 그대로 쓰면 된다.
+ */
 export function ScreenWelcomeLogin() {
-  const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
-  const [showEmail, setShowEmail] = useState(false)
-  const [codeSent, setCodeSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<MessageKey | null>(null)
 
-  async function run(action: () => Promise<MessageKey | null>, failKey: MessageKey) {
+  async function onGoogle() {
     setBusy(true)
     setNote(null)
     try {
-      setNote(await action())
+      await signInWithGoogle('/')
     } catch {
-      setNote(failKey)
+      setNote('login.googleFailed')
     } finally {
       setBusy(false)
     }
   }
-
-  const onGoogle = () =>
-    run(async () => {
-      await signInWithGoogle('/')
-      return null
-    }, 'login.googleFailed')
-
-  const onSend = () =>
-    run(async () => {
-      await sendEmailCode(email.trim())
-      setCodeSent(true)
-      return 'login.codeSent'
-    }, 'login.sendFailed')
-
-  const onVerify = () =>
-    run(async () => {
-      const result = await verifyEmailCode(email.trim(), code)
-      if (result === 'wrong_or_expired') {
-        setCode('')
-        return 'login.codeWrong'
-      }
-      return null
-    }, 'login.failed')
 
   return (
     <main data-testid="login-screen" className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-4">
@@ -58,45 +36,6 @@ export function ScreenWelcomeLogin() {
       <Button onClick={() => void onGoogle()} disabled={busy}>
         {t('login.google')}
       </Button>
-
-      {!showEmail ? (
-        <button type="button" className="min-h-11 text-sm text-ink-2 underline" onClick={() => setShowEmail(true)}>
-          {t('login.emailToggle')}
-        </button>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            {t('login.emailLabel')}
-            <input
-              type="email"
-              autoComplete="email"
-              className={inputClass}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <Button onClick={() => void onSend()} disabled={busy || email.trim() === ''}>
-            {t('login.sendCode')}
-          </Button>
-          {codeSent && (
-            <>
-              <label className="flex flex-col gap-1 text-sm">
-                {t('login.codeLabel')}
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  className={inputClass}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                />
-              </label>
-              <Button onClick={() => void onVerify()} disabled={busy || code.length !== 6}>
-                {t('login.verify')}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
       {note && <Note>{t(note)}</Note>}
     </main>
   )
