@@ -7,6 +7,26 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000005', 'bamtol@example.com', '{"full_name":"밤톨"}')
 on conflict (id) do nothing;
 
+-- 로컬에서 이 계정으로 로그인(일회용 링크)할 수 있게 인증 서버가 요구하는 칸을 채운다.
+-- (aud 가 비면 이메일로 사용자를 못 찾고, 토큰 칸이 NULL 이면 읽다가 실패한다.)
+update auth.users set
+  instance_id = '00000000-0000-0000-0000-000000000000',
+  aud = 'authenticated', role = 'authenticated',
+  email_confirmed_at = coalesce(email_confirmed_at, now()),
+  created_at = coalesce(created_at, now()), updated_at = coalesce(updated_at, now()),
+  raw_app_meta_data = '{"provider":"email","providers":["email"]}',
+  confirmation_token = '', recovery_token = '', email_change = '',
+  email_change_token_new = '', email_change_token_current = '',
+  reauthentication_token = '', phone_change = '', phone_change_token = ''
+ where email like '%@example.com';
+
+insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+select u.id::text, u.id, jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+       'email', now(), now()
+  from auth.users u
+ where u.email like '%@example.com'
+on conflict do nothing;
+
 update public.members set role = 'admin', status = 'active'
  where id = '00000000-0000-0000-0000-000000000001';
 
