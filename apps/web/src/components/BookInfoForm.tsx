@@ -1,12 +1,10 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { normalizeBookInfo, validateBookInfo, type BookInfoInput } from '../domain/bookInfo'
 import type { LibraryBook } from '../domain/library'
 import { t, type MessageKey } from '../i18n'
 import { updateBookInfo } from '../lib/books'
-import { qk } from '../lib/queries'
-import { RpcError } from '../lib/rpc'
 import { Button, Note, inputClass } from './ui'
+import { useBookAction } from './useBookAction'
 
 const FIELDS: { field: keyof BookInfoInput; label: MessageKey; error: MessageKey }[] = [
   { field: 'title', label: 'bookInfo.title', error: 'bookInfo.error.title' },
@@ -17,7 +15,6 @@ const FIELDS: { field: keyof BookInfoInput; label: MessageKey; error: MessageKey
 
 /** 주인이 책 제목·저자·출판사·표지 주소를 고친다. 값 규칙은 domain/bookInfo.ts (DB와 같음). */
 export function BookInfoForm({ book, onDone }: { book: LibraryBook; onDone: () => void }) {
-  const qc = useQueryClient()
   const [values, setValues] = useState({
     title: book.title,
     author: book.author ?? '',
@@ -25,36 +22,18 @@ export function BookInfoForm({ book, onDone }: { book: LibraryBook; onDone: () =
     coverUrl: book.coverUrl ?? '',
   })
   const [bad, setBad] = useState<keyof BookInfoInput | null>(null)
-  const [failure, setFailure] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const locked = useRef(false)
+  const { busy, failure, run, reset } = useBookAction(book.id)
 
   async function onSave() {
-    if (locked.current) return
     const input = normalizeBookInfo(values)
     const check = validateBookInfo(input)
     if (!check.ok) {
       setBad(check.field)
-      setFailure(null)
+      reset()
       return
     }
-    locked.current = true
     setBad(null)
-    setBusy(true)
-    setFailure(null)
-    try {
-      await updateBookInfo(book.id, input)
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: qk.library }),
-        qc.invalidateQueries({ queryKey: qk.bookEvents(book.id) }),
-      ])
-      onDone()
-    } catch (e) {
-      setFailure(t(e instanceof RpcError ? e.key : 'error.unknown'))
-    } finally {
-      locked.current = false
-      setBusy(false)
-    }
+    if (await run(() => updateBookInfo(book.id, input))) onDone()
   }
 
   return (

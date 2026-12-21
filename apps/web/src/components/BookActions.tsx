@@ -1,5 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { availableActions, type UiAction } from '../domain/actions'
 import type { LibraryBook } from '../domain/library'
@@ -9,9 +8,8 @@ import {
   archiveBook, cancelRequest, finishReading, markReadSeparately, markReceived, reclaimBook, requestBook,
 } from '../lib/books'
 import { seoulToday } from '../lib/date'
-import { qk } from '../lib/queries'
-import { RpcError } from '../lib/rpc'
 import { BookInfoForm } from './BookInfoForm'
+import { useBookAction } from './useBookAction'
 import { Button, Note, inputClass } from './ui'
 
 /** 두 번째 단계가 필요한 버튼. 나머지는 누르면 바로 실행. */
@@ -41,16 +39,11 @@ const DONE: Record<Exclude<UiAction, 'archive'>, MessageKey> = {
 const isStep = (a: UiAction): a is Step => a === 'cancel' || a === 'archive' || a === 'finish' || a === 'separate' || a === 'edit'
 
 export function BookActions({ book, me }: { book: LibraryBook; me: MemberId }) {
-  const qc = useQueryClient()
   const navigate = useNavigate()
   const [step, setStep] = useState<Step | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [date, setDate] = useState(() => seoulToday())
-  const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<string | null>(null)
-  const [done, setDone] = useState<string | null>(null)
-  // state 만으로는 같은 틱의 두 번째 클릭을 못 막는다.
-  const locked = useRef(false)
+  const { busy, failure, done, run, reset, announce } = useBookAction(book.id)
 
   const { primary, more } = availableActions(book.state, me)
   const { status, owner } = book.state.book
@@ -61,55 +54,36 @@ export function BookActions({ book, me }: { book: LibraryBook; me: MemberId }) {
     return t(a === 'request' && ownerReadsNow ? 'book.action.startReading' : LABEL[a])
   }
 
-  async function run(a: UiAction, call: () => Promise<void>) {
-    if (locked.current) return
-    locked.current = true
-    setBusy(true)
-    setFailure(null)
-    setDone(null)
-    try {
-      await call()
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: qk.library }),
-        qc.invalidateQueries({ queryKey: qk.bookEvents(book.id) }),
-      ])
-      setStep(null)
-      setMoreOpen(false)
-      if (a === 'archive') navigate('/shelf')
-      else setDone(t(DONE[a]))
-    } catch (e) {
-      setFailure(t(e instanceof RpcError ? e.key : 'error.unknown'))
-    } finally {
-      locked.current = false
-      setBusy(false)
-    }
-  }
-
   function press(a: UiAction) {
-    setFailure(null)
-    setDone(null)
+    reset()
     if (isStep(a)) {
       if (a === 'finish' || a === 'separate') setDate(seoulToday())
       setStep(a)
       return
     }
     const id = book.id
-    if (a === 'request') void run(a, () => requestBook(id))
-    else if (a === 'receive') void run(a, () => markReceived([id]))
-    else if (a === 'reclaim') void run(a, () => reclaimBook(id))
+    if (a === 'request') void run(() => requestBook(id), DONE.request)
+    else if (a === 'receive') void run(() => markReceived([id]), DONE.receive)
+    else if (a === 'reclaim') void run(() => reclaimBook(id), DONE.reclaim)
   }
 
   function confirm(a: Step) {
     const id = book.id
-    if (a === 'cancel') void run(a, () => cancelRequest(id))
-    else if (a === 'archive') void run(a, () => archiveBook(id))
-    else if (a === 'finish') void run(a, () => finishReading(id, date))
-    else if (a === 'separate') void run(a, () => markReadSeparately(id, date))
+    const close = (ok: boolean) => {
+      if (ok) {
+        setStep(null)
+        setMoreOpen(false)
+      }
+    }
+    if (a === 'cancel') void run(() => cancelRequest(id), DONE.cancel).then(close)
+    else if (a === 'archive') void run(() => archiveBook(id)).then((ok) => ok && navigate('/shelf'))
+    else if (a === 'finish') void run(() => finishReading(id, date), DONE.finish).then(close)
+    else if (a === 'separate') void run(() => markReadSeparately(id, date), DONE.separate).then(close)
   }
 
   function stepPanel(s: Step) {
     if (s === 'edit') {
-      return <BookInfoForm book={book} onDone={() => { setStep(null); setMoreOpen(false); setDone(t('book.done.edit')) }} />
+      return <BookInfoForm book={book} onDone={() => { setStep(null); setMoreOpen(false); announce(DONE.edit) }} />
     }
     if (s === 'cancel' || s === 'archive') {
       const ask = s === 'cancel' ? 'book.action.cancelAsk' : 'book.action.archiveAsk'

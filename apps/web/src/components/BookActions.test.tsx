@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildLibrary, type LibraryRows } from '../domain/library'
@@ -130,8 +130,11 @@ describe('BookActions', () => {
     setup(book({ id: 1, status: 'READING', holder_id: 'momo' }), 'momo')
     click(t('book.action.finish'))
     const ok = screen.getByRole('button', { name: t('book.action.confirm') })
-    fireEvent.click(ok)
-    fireEvent.click(ok)
+    // 한 번의 act 안에서 두 번: React 가 다시 그리기 전이라 disabled 가 반영되기 전. 잠금 ref 만이 막는다.
+    act(() => {
+      fireEvent.click(ok)
+      fireEvent.click(ok)
+    })
     expect(h.finishReading).toHaveBeenCalledTimes(1)
     expect(h.finishReading).toHaveBeenCalledWith(1, seoulToday())
     release()
@@ -166,5 +169,13 @@ describe('BookActions', () => {
     setup(book({ id: 1, status: 'READY_TO_PASS', holder_id: 'bori', pass_to_id: 'momo' }), 'momo')
     click(t('book.action.receive'))
     await waitFor(() => expect(h.markReceived).toHaveBeenCalledWith([1]))
+  })
+
+  it('RPC 는 성공했는데 새로고침이 실패해도 완료 문구만 보인다', async () => {
+    const { spy } = setup(book({ id: 1 }), 'momo')
+    spy.mockRejectedValue(new Error('network'))
+    click(t('book.action.request'))
+    await waitFor(() => expect(screen.getByText(t('book.done.request'))).toBeInTheDocument())
+    expect(screen.queryByText(t('error.unknown'))).toBeNull()
   })
 })
