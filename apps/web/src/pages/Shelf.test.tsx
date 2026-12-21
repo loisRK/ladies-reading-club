@@ -1,0 +1,126 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildLibrary, type LibraryRows } from '../domain/library'
+import { t } from '../i18n'
+
+const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn() }))
+vi.mock('../lib/members', async (orig) => ({ ...(await orig<typeof import('../lib/members')>()), fetchMe: h.fetchMe }))
+vi.mock('../lib/library', async (orig) => ({ ...(await orig<typeof import('../lib/library')>()), fetchLibrary: h.fetchLibrary }))
+
+const { Shelf } = await import('./Shelf')
+
+type B = LibraryRows['books'][number]
+const book = (over: Partial<B> & { id: number }): B => ({
+  author: null, cover_url: null, created_at: '2026-12-01T00:00:00Z', created_by: 'bori', description: null,
+  enriched_at: null, holder_id: 'bori', isbn: null, kdc_code: null, metadata_raw: null, metadata_source: null,
+  owner_id: 'bori', page_count: null, pass_to_id: null, pub_date: null, publisher: null, status: 'AT_HOME',
+  title: `책${over.id}`, updated_at: '2026-12-01T00:00:00Z', ...over,
+})
+const members = [
+  { id: 'bori', display_name: '보리' },
+  { id: 'momo', display_name: '모모' },
+]
+const lib = (books: B[]) => buildLibrary({ books, requests: [], reads: [], members })
+const books = [
+  book({ id: 1, title: '궤도', author: '김초엽', created_at: '2026-12-01T00:00:00Z' }),
+  book({ id: 2, title: '고래', author: '천명관', owner_id: 'momo', holder_id: 'momo', status: 'READING', created_at: '2026-12-03T00:00:00Z' }),
+  book({ id: 3, title: '0 영 ZERO 零', owner_id: 'momo', holder_id: 'momo', created_at: '2026-12-02T00:00:00Z' }),
+]
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>
+}
+function setup() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter initialEntries={['/shelf']}>
+        <Routes>
+          <Route path="/shelf" element={<Shelf />} />
+          <Route path="/books/:id" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+beforeEach(() => {
+  h.fetchMe.mockReset().mockResolvedValue({ id: 'bori', displayName: '보리', role: 'member', status: 'active', onboardedAt: 'x', pushTestedAt: null })
+  h.fetchLibrary.mockReset().mockResolvedValue(lib(books))
+})
+
+describe('Shelf', () => {
+  it('칩 5개, 기본은 전체, 최근 등록순 카드', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    expect(screen.getAllByRole('radio')).toHaveLength(5)
+    expect(screen.getByRole('radio', { name: t('shelf.filter.all') })).toBeChecked()
+    const order = screen.getAllByRole('link').map((l) => l.getAttribute('href'))
+    expect(order).toEqual(['/books/2', '/books/3', '/books/1'])
+  })
+
+  it('칩을 누르면 목록이 바뀐다', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.reading') }))
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /고래/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.mine') }))
+    expect(screen.getByRole('link', { name: /궤도/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /고래/ })).not.toBeInTheDocument()
+  })
+
+  it('검색창 입력으로 거른다 (공백·대소문자 무시)', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    const box = screen.getByRole('searchbox')
+    expect(box).toHaveAttribute('type', 'search')
+    fireEvent.change(box, { target: { value: '  zero ' } })
+    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /0 영 ZERO 零/ })).toBeInTheDocument()
+  })
+
+  it('카드 안에 버튼이 없고 카드는 링크 하나', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    const cards = screen.getAllByRole('link')
+    expect(cards).toHaveLength(3)
+    for (const c of cards) expect(within(c).queryByRole('button')).toBeNull()
+  })
+
+  it('카드를 누르면 /books/<id> 로 간다', async () => {
+    setup()
+    fireEvent.click(await screen.findByRole('link', { name: /궤도/ }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/books/1')
+  })
+
+  it('카드에 상태 뱃지가 보인다', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    expect(within(screen.getByRole('link', { name: /고래/ })).getByText(t('book.status.READING.badge'))).toBeInTheDocument()
+  })
+
+  it('필터 결과가 없으면 안내 문구', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '없는책' } })
+    expect(screen.getByText(t('shelf.emptyFiltered'))).toBeInTheDocument()
+  })
+
+  it('책이 0권이면 shelf.empty', async () => {
+    h.fetchLibrary.mockResolvedValue(lib([]))
+    setup()
+    expect(await screen.findByText(t('shelf.empty'))).toBeInTheDocument()
+    expect(screen.queryByText(t('shelf.emptyFiltered'))).not.toBeInTheDocument()
+  })
+
+  it('불러오기 실패하면 [다시 해 보기]', async () => {
+    h.fetchLibrary.mockRejectedValueOnce(new Error('x'))
+    setup()
+    const retry = await screen.findByRole('button', { name: t('common.retry') })
+    fireEvent.click(retry)
+    await waitFor(() => expect(screen.getByRole('link', { name: /궤도/ })).toBeInTheDocument())
+  })
+})
