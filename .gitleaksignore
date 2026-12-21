@@ -1,0 +1,2 @@
+# Supabase CLI 로컬 고정 anon 키(공개 데모 키, iss=supabase-demo) — supabase/seed.sql의 로컬 전용 Vault 더미. 운영 키 아님.
+58985b149bad27b69e948281313d8921fdb15f31:supabase/seed.sql:jwt:29

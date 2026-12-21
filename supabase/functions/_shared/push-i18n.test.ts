@@ -10,3 +10,12 @@ Deno.test('pushText ko', () => {
 Deno.test('ko/en have same keys', () => {
   assertEquals(Object.keys(pushText('test', 'ko')).sort(), Object.keys(pushText('test', 'en')).sort())
 })
+
+Deno.test('pushText outbox kinds', () => {
+  assertEquals(pushText('member_waiting', 'ko', { name: '모모' }).body, '🙋 모모님이 승인을 기다려요')
+  assertEquals(pushText('member_waiting', 'en', { name: 'Momo' }).body, '🙋 Momo is waiting to join')
+  assertEquals(pushText('member_approved', 'ko').body, '승인됐어요! 지금 바로 둘러보세요 📚')
+  assertEquals(pushText('member_approved', 'en').body, "You're in! Take a look around 📚")
+  assertEquals(pushText('member_approved', 'ko').title, '교환독서')
+  assertEquals(pushText('member_approved', 'en').title, 'Book Relay')
+})

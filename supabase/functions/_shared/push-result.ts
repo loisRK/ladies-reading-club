@@ -4,11 +4,14 @@ export function classifyPushResponse(status: number): 'ok' | 'gone' | 'failed' {
   return 'failed'
 }
 
-export type SendPushRequest = { kind: 'test'; delaySeconds: 0 | 10 }
+export type SendPushRequest = { kind: 'test'; delaySeconds: 0 | 10 } | { outboxId: number }
 
 export function parseSendPushRequest(body: unknown): SendPushRequest | null {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) return null
-  const { kind, delaySeconds } = body as Record<string, unknown>
+  const { kind, delaySeconds, outboxId } = body as Record<string, unknown>
+  if (kind === undefined && typeof outboxId === 'number') {
+    return Number.isInteger(outboxId) && outboxId > 0 ? { outboxId } : null
+  }
   if (kind !== 'test') return null
   if (delaySeconds === undefined || delaySeconds === 0) return { kind, delaySeconds: 0 }
   if (delaySeconds === 10) return { kind, delaySeconds: 10 }

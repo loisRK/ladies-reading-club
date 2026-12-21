@@ -2,7 +2,7 @@ import { currentLocale, t, type Locale } from '../i18n'
 
 export type PushPayload = { title: string; body: string; url: string; badge?: number }
 
-export const FALLBACK_URL = '/check?from=push'
+export const FALLBACK_URL = '/'
 
 /** 같은 사이트 안의 경로만 허용: 한 개의 `/`로 시작, `//`·`/\` 불가 */
 function safeUrl(value: unknown): string {

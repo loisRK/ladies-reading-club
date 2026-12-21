@@ -201,19 +201,71 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"members": {
+                },"member_shipping": {
                   Row: {
-                    "created_at": string,"display_name": string,"id": string,"installed_at": string | null,"locale": string,"push_tested_at": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"]
+                    "address": string,"address_detail": string | null,"member_id": string,"phone": string,"recipient_name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"display_name": string,"id": string,"installed_at"?: string | null,"locale"?: string,"push_tested_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"]
+                    "address": string,"address_detail"?: string | null,"member_id": string,"phone": string,"recipient_name": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"display_name"?: string,"id"?: string,"installed_at"?: string | null,"locale"?: string,"push_tested_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"]
+                    "address"?: string,"address_detail"?: string | null,"member_id"?: string,"phone"?: string,"recipient_name"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "member_shipping_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "member_shipping_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: true
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"members": {
+                  Row: {
+                    "created_at": string,"display_name": string,"id": string,"installed_at": string | null,"locale": string,"onboarded_at": string | null,"push_tested_at": string | null,"role": Database["public"]['Enums']["member_role"],"status": Database["public"]['Enums']["member_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_name": string,"id": string,"installed_at"?: string | null,"locale"?: string,"onboarded_at"?: string | null,"push_tested_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"]
+                  }
+                  Update: {
+                    "created_at"?: string,"display_name"?: string,"id"?: string,"installed_at"?: string | null,"locale"?: string,"onboarded_at"?: string | null,"push_tested_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"status"?: Database["public"]['Enums']["member_status"]
                   }
                   Relationships: [
                     
+                  ]
+                },"push_outbox": {
+                  Row: {
+                    "attempts": number,"claimed_at": string | null,"created_at": string,"id": number,"kind": Database["public"]['Enums']["push_kind"],"last_error": string | null,"params": NonNullable<Json>,"recipient_id": string,"send_after": string,"sent_at": string | null,"status": Database["public"]['Enums']["outbox_status"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"id"?: never,"kind": Database["public"]['Enums']["push_kind"],"last_error"?: string | null,"params"?: NonNullable<Json>,"recipient_id": string,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outbox_status"]
+                  }
+                  Update: {
+                    "attempts"?: number,"claimed_at"?: string | null,"created_at"?: string,"id"?: never,"kind"?: Database["public"]['Enums']["push_kind"],"last_error"?: string | null,"params"?: NonNullable<Json>,"recipient_id"?: string,"send_after"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["outbox_status"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_outbox_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "push_outbox_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"push_subscriptions": {
                   Row: {
@@ -331,7 +383,13 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "_finished_at":
+            "_dispatch_outbox":
+{ Args: { "p_id": number }; Returns: undefined
+                           },
+"_enqueue_push":
+{ Args: { "p_kind": Database["public"]['Enums']["push_kind"],"p_params": Json,"p_recipient": string }; Returns: number
+                           },
+"_finished_at":
 { Args: { "p_on": string }; Returns: string
                            },
 "_lock_book":
@@ -375,11 +433,51 @@ isOneToOne: false
 "_require_active":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"_trim_ws":
+{ Args: { "p": string }; Returns: string
+                           },
+"admin_member_overview":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"display_name": string,"has_push": boolean,"id": string,"installed_at": string,"onboarded_at": string,"push_tested_at": string,"status": Database["public"]['Enums']["member_status"]
+            }[]
+                           },
+"approve_member":
+{ Args: { "p_member_id": string }; Returns: undefined
+                           },
 "archive_book":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
 "cancel_request":
 { Args: { "p_book_id": number }; Returns: undefined
+                           },
+"claim_outbox":
+{ Args: { "p_id": number }; Returns: {
+              "attempts": number,
+"claimed_at": string | null,
+"created_at": string,
+"id": number,
+"kind": Database["public"]['Enums']["push_kind"],
+"last_error": string | null,
+"params": NonNullable<Json>,
+"recipient_id": string,
+"send_after": string,
+"sent_at": string | null,
+"status": Database["public"]['Enums']["outbox_status"]
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "push_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"clear_shipping":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"finish_onboarding":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"finish_outbox":
+{ Args: { "p_error"?: string,"p_id": number,"p_status": Database["public"]['Enums']["outbox_status"] }; Returns: undefined
                            },
 "finish_reading":
 { Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
@@ -408,15 +506,21 @@ isOneToOne: false
 "request_book":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
+"retry_outbox":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: number
+                           },
+"save_shipping":
+{ Args: { "p_address": string,"p_address_detail": string,"p_phone": string,"p_recipient_name": string }; Returns: undefined
                            },
 "update_finished_at":
 { Args: { "p_book_id": number,"p_finished_on": string }; Returns: undefined
                            }
           }
           Enums: {
-            "book_status": "READING"|"READY_TO_PASS"|"IN_TRANSIT"|"HOLDING"|"RETURNING"|"AT_HOME"|"ARCHIVED","member_role": "member"|"admin","member_status": "pending"|"active"|"removed","read_via": "CIRCULATION"|"SEPARATE","register_mode": "READ_NOW"|"ALREADY_READ"|"LEND_FIRST"
+            "book_status": "READING"|"READY_TO_PASS"|"IN_TRANSIT"|"HOLDING"|"RETURNING"|"AT_HOME"|"ARCHIVED","member_role": "member"|"admin","member_status": "pending"|"active"|"removed","outbox_status": "pending"|"sent"|"failed"|"skipped","push_kind": "member_waiting"|"member_approved","read_via": "CIRCULATION"|"SEPARATE","register_mode": "READ_NOW"|"ALREADY_READ"|"LEND_FIRST"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -536,7 +640,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "book_status": ["READING", "READY_TO_PASS", "IN_TRANSIT", "HOLDING", "RETURNING", "AT_HOME", "ARCHIVED"],"member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"],"read_via": ["CIRCULATION", "SEPARATE"],"register_mode": ["READ_NOW", "ALREADY_READ", "LEND_FIRST"]
+            "book_status": ["READING", "READY_TO_PASS", "IN_TRANSIT", "HOLDING", "RETURNING", "AT_HOME", "ARCHIVED"],"member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"],"outbox_status": ["pending", "sent", "failed", "skipped"],"push_kind": ["member_waiting", "member_approved"],"read_via": ["CIRCULATION", "SEPARATE"],"register_mode": ["READ_NOW", "ALREADY_READ", "LEND_FIRST"]
           }
         }
 } as const

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectEnv, onboardingScreen, type EnvInput } from './env';
+import { detectEnv, onboardingScreen, shareMenuStyle, type EnvInput } from './env';
 import { UA } from './ua-fixtures';
 
 const input = (userAgent: string, o: Partial<EnvInput> = {}): EnvInput => ({
@@ -50,5 +50,24 @@ describe('pushCapable', () => {
     ['iOS 홈 화면 앱인데 PushManager 없음', UA.iosSafari17, { standalone: true, hasPushManager: false }, false],
   ] as const)('%s', (_name, ua, overrides, expected) => {
     expect(detectEnv(input(ua, overrides)).pushCapable).toBe(expected);
+  });
+});
+
+describe('iosVersion은 Version/ 을 먼저 본다', () => {
+  it('OS 18_7 + Version/26.1 → 26.1', () => {
+    expect(detectEnv(input(UA.iosSafari26)).iosVersion).toEqual({ major: 26, minor: 1 });
+  });
+  it('Version/ 이 없으면 OS 값 (크롬 iOS)', () => {
+    expect(detectEnv(input(UA.iosChrome)).iosVersion).toEqual({ major: 17, minor: 2 });
+  });
+});
+
+describe('shareMenuStyle', () => {
+  it.each([
+    ['iOS 26 Safari', UA.iosSafari26, 'menu'],
+    ['iOS 17 Safari', UA.iosSafari17, 'toolbar'],
+    ['안드로이드(버전 모름)', UA.androidChrome, 'toolbar'],
+  ] as const)('%s', (_name, ua, expected) => {
+    expect(shareMenuStyle(detectEnv(input(ua)))).toBe(expected);
   });
 });

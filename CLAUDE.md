@@ -30,11 +30,15 @@
 - (2026-12-18) 같은 ISBN 책이 여러 권이면 한 사람이 둘 다 신청하지 못하게 차단 (신청에서만 검사, 등록은 허용).
 - (2026-12-18) 책 등록 선택지는 3가지: 지금 읽을래요(READ_NOW) / 이미 읽었어요(ALREADY_READ) / 안 읽었지만 먼저 빌려줄래요(LEND_FIRST).
 - 배송 주소: 멤버가 앱에서 직접 입력 (선택). 보내는 사람만 봄 → 보안·개인정보 절. 입력은 1단계-2(온보딩·나), 표시는 1단계-3(홈의 보낼 책 카드 + [주소 복사]). (2026-12-18)
+- (2026-12-20) 배송 정보 = 받는 사람 이름(표시 이름과 별도) + 전화번호(해외 번호 허용) + 주소(본가 주소 안내만, 서울 여부 검사 안 함) + 상세 주소(선택).
+- (2026-12-20) 알림은 발신함(`push_outbox`) → pg_net → `send-push`, pg_cron 1분 재시도 최대 3회.
+- (2026-12-20) 가입 [거절] 기능 없음.
+- (2026-12-21) 로그인은 **구글만**. 이메일 코드 로그인은 화면에서 숨김 — 커스텀 SMTP 없이는 메일 템플릿에 코드(`{{ .Token }}`)를 넣을 수 없음. `lib/auth`의 이메일 함수와 i18n 키는 되살릴 때를 위해 남김.
 
 ## 미확정 (제안 상태 — 구현 전 Lois 확인 필요)
 문서·코드에 넣을 땐 `// 제안(미확정)` 주석이나 문서의 **[제안]** 표시를 붙인다.
 - 되돌리기(5초)와 푸시: 푸시를 5초 늦게 보내서 되돌리면 안 나가게
-- 이메일 코드 로그인용 Supabase 메일 SMTP 별도 설정 (기본 메일은 발송 한도 낮음)
+- 이메일 코드 로그인을 되살릴지 + 그때 쓸 커스텀 SMTP (2026-12-21 구글만으로 결정, 구글 계정 없는 친구가 생기면 재검토)
 - Supabase 일시정지 방지 핑을 GitHub Actions 대신 **Cloudflare 크론**으로
 - 분실·탈퇴 규칙 (2단계로 미룸)
 - iOS 홈 화면 추가 안내 그림 세트
@@ -45,7 +49,7 @@
 | 프론트 | React + Vite + TypeScript(strict) + Tailwind, `vite-plugin-pwa`(injectManifest) |
 | 데이터 패칭 | TanStack Query + Supabase Realtime으로 캐시 무효화 |
 | 다국어 | 문구 사전 `src/i18n/{ko,en}.ts` (라이브러리는 계획 단계에서 결정, 가벼운 것) |
-| 백엔드 | Supabase: Auth(Google + 이메일 6자리 코드), Postgres(RLS + RPC), Realtime, Edge Functions(Deno) |
+| 백엔드 | Supabase: Auth(Google만, 이메일 코드는 숨김), Postgres(RLS + RPC), Realtime, Edge Functions(Deno) |
 | 호스팅 | Cloudflare Pages |
 | 푸시 | Web Push(VAPID), Edge Function `send-push` |
 | IaC | Terraform (Cloudflare, Supabase provider) — 2단계 |

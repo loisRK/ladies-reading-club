@@ -23,3 +23,10 @@ Deno.test('parseSendPushRequest rejects invalid', () => {
     assertEquals(parseSendPushRequest(bad), null, JSON.stringify(bad))
   }
 })
+
+Deno.test('parseSendPushRequest outboxId', () => {
+  assertEquals(parseSendPushRequest({ outboxId: 5 }), { outboxId: 5 })
+  for (const bad of [{ outboxId: 0 }, { outboxId: '5' }, { outboxId: 1.5 }, { outboxId: -1 }, { outboxId: null }]) {
+    assertEquals(parseSendPushRequest(bad), null, JSON.stringify(bad))
+  }
+})
