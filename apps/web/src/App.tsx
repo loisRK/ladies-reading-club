@@ -5,11 +5,11 @@ import { EntryGate } from './onboarding/EntryGate'
 import { AppShell } from './components/AppShell'
 import { Admin } from './pages/Admin'
 import { AdminOnly } from './pages/AdminOnly'
+import { BookDetail } from './pages/BookDetail'
 import { Check } from './pages/Check'
 import { Home } from './pages/Home'
 import { Me } from './pages/Me'
 import { Shelf } from './pages/Shelf'
-import { t } from './i18n'
 
 export function App() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }))
@@ -22,8 +22,7 @@ export function App() {
             <Route element={<AppShell />}>
               <Route path="/" element={<Home />} />
               <Route path="/shelf" element={<Shelf />} />
-              {/* 상세 화면은 다음 작업에서 */}
-              <Route path="/books/:id" element={<main className="p-4">{t('book.placeholder')}</main>} />
+              <Route path="/books/:id" element={<BookDetail />} />
               <Route path="/me" element={<Me />} />
             </Route>
             <Route element={<AdminOnly />}>
