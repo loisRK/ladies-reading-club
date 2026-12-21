@@ -294,6 +294,7 @@ export const en: Record<MessageKey, string> = {
   'book.log.hide': 'Hide history',
   'book.log.empty': 'No history yet',
   'book.log.loadFailed': "Couldn't load history",
+  'event.REGISTER.self': '{actor} added it',
   'event.REGISTER': '{actor} added it as {to}\'s book',
   'event.REQUEST': '{actor} asked to read it',
   'event.RECEIVE': '{from} → {to} received',
@@ -329,6 +330,7 @@ export const en: Record<MessageKey, string> = {
   'book.done.reclaim': 'You have it back',
   'book.done.separate': 'Marked as read elsewhere',
   'book.done.edit': 'Book details updated',
+  'book.done.startReading': 'Started reading',
   'bookInfo.title': 'Title',
   'bookInfo.author': 'Author',
   'bookInfo.publisher': 'Publisher',
@@ -337,5 +339,5 @@ export const en: Record<MessageKey, string> = {
   'bookInfo.error.title': 'Enter a title of 1 to 200 characters',
   'bookInfo.error.author': 'Author can be up to 100 characters',
   'bookInfo.error.publisher': 'Publisher can be up to 100 characters',
-  'bookInfo.error.coverUrl': 'The cover address must start with https://',
+  'bookInfo.error.coverUrl': 'Only addresses starting with https:// and up to 500 characters are allowed',
 }

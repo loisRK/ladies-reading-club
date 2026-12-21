@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildLibrary, type LibraryRows } from '../domain/library'
 import { t } from '../i18n'
+import { qk } from '../lib/queries'
 
 const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn() }))
 vi.mock('../lib/members', async (orig) => ({ ...(await orig<typeof import('../lib/members')>()), fetchMe: h.fetchMe }))
@@ -114,6 +115,27 @@ describe('Shelf', () => {
     setup()
     expect(await screen.findByText(t('shelf.empty'))).toBeInTheDocument()
     expect(screen.queryByText(t('shelf.emptyFiltered'))).not.toBeInTheDocument()
+  })
+
+  it('이미 보이던 목록은 백그라운드 새로고침이 실패해도 유지', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/shelf']}>
+          <Routes><Route path="/shelf" element={<Shelf />} /></Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    await screen.findByRole('link', { name: /궤도/ })
+    h.fetchLibrary.mockRejectedValue(new Error('x'))
+    await act(async () => {
+      await qc.refetchQueries({ queryKey: qk.library })
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(qc.getQueryState(qk.library)?.fetchStatus).toBe('idle')
+    expect(qc.getQueryState(qk.library)?.status).toBe('error')
+    expect(screen.getByRole('link', { name: /궤도/ })).toBeInTheDocument()
+    expect(screen.queryByText(t('shelf.loadFailed'))).toBeNull()
   })
 
   it('불러오기 실패하면 [다시 해 보기]', async () => {

@@ -13,7 +13,7 @@ export function Shelf() {
   const [filter, setFilter] = useState<ShelfFilter>('all')
   const [query, setQuery] = useState('')
 
-  const failed = lib.isError || me.isError
+  const failed = (lib.isError && !lib.data) || (me.isError && !me.data)
   const books = lib.data?.books
   const meId = me.data?.id
   const ready = books !== undefined && meId !== undefined

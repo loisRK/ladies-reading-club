@@ -11,6 +11,7 @@ import type { LibraryBook } from '../domain/library'
 import { statusLineKey } from '../domain/shelf'
 import type { MemberId } from '../domain/types'
 import { t } from '../i18n'
+import { withSubject } from '../i18n/particle'
 import { formatSeoulMonthDay } from '../lib/date'
 import { useBookEvents, useLibrary, useMe } from '../lib/queries'
 
@@ -79,7 +80,7 @@ function Detail({ book, me, name }: { book: LibraryBook; me: MemberId; name: (m:
 
       <div className="flex flex-col gap-1">
         <p className="font-bold">
-          {t(statusLineKey(status), { holder: name(holder), to: passTo ? name(passTo) : '', owner: name(owner) })}
+          {t(statusLineKey(status), { holder: name(holder), holderSubj: withSubject(name(holder)), to: passTo ? name(passTo) : '', owner: name(owner) })}
         </p>
         {note && <p className="text-sm text-ink-2">{t(`book.note.${note}`)}</p>}
       </div>
@@ -136,7 +137,8 @@ export function BookDetail() {
   const lib = useLibrary()
   const me = useMe()
 
-  if (lib.isError || me.isError) {
+  // 이미 보이던 화면은 새로고침이 실패해도 그대로 둔다.
+  if ((lib.isError && !lib.data) || (me.isError && !me.data)) {
     return (
       <main className="flex flex-col items-start gap-3 p-4">
         <Note>{t('book.loadFailed')}</Note>

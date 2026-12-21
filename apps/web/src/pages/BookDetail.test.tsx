@@ -97,7 +97,7 @@ describe('BookDetail', () => {
 
   it('HOLDING 상태 줄과 보관 안내', async () => {
     setup('/books/3')
-    expect(await screen.findByText(t('book.status.HOLDING.line', { holder: '보리' }))).toBeInTheDocument()
+    expect(await screen.findByText(t('book.status.HOLDING.line', { holder: '보리', holderSubj: '보리가' }))).toBeInTheDocument()
     expect(screen.getByText(t('book.note.holding'))).toBeInTheDocument()
   })
 
@@ -140,6 +140,34 @@ describe('BookDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: t('book.log.show') }))
     expect(await screen.findByText(t('event.FINISH', { actor: '모모' }))).toBeInTheDocument()
     expect(screen.getByText(/12\/3/)).toBeInTheDocument()
+  })
+
+  it('이미 보이던 상세는 백그라운드 새로고침이 실패해도 유지', async () => {
+    setup()
+    await screen.findByText(t('book.readers'))
+    h.fetchLibrary.mockRejectedValue(new Error('x'))
+    await act(async () => {
+      await qc.refetchQueries({ queryKey: qk.library })
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(qc.getQueryState(qk.library)?.status).toBe('error')
+    expect(screen.getByText(t('book.readers'))).toBeInTheDocument()
+    expect(screen.queryByText(t('book.loadFailed'))).toBeNull()
+  })
+
+  it('HOLDING 줄은 받침에 맞는 조사 (밤톨이)', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rows({
+      books: [book({ id: 3, owner_id: 'momo', holder_id: 'chest', status: 'HOLDING' })],
+      members: [...members, { id: 'chest', display_name: '밤톨' }],
+    })))
+    const lang = vi.spyOn(navigator, 'language', 'get').mockReturnValue('ko-KR')
+    setup('/books/3')
+    try {
+      expect(await screen.findByText('📚 밤톨이 보관 중')).toBeInTheDocument()
+    } finally {
+      lang.mockRestore()
+    }
+    expect(screen.queryByText(/밤톨가/)).toBeNull()
   })
 
   it('없는 id와 숫자 아닌 id는 못 찾음 + [책장으로]', async () => {

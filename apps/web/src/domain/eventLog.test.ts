@@ -27,15 +27,28 @@ describe('eventSentence', () => {
 
   it('RECEIVE: {from} → {to}, actor 는 받은 사람', () => {
     const s = eventSentence(ev('RECEIVE', { actor_id: 'c', from_id: 'b', to_id: 'c' }), name)
-    expect(s.vars).toEqual({ actor: '두부', from: '모모', to: '두부' })
+    expect(s.vars).toEqual({ actor: '두부', from: '모모', to: '두부', actorSubj: '두부가', toSubj: '두부가' })
   })
 
   it('REGISTER: to 가 주인', () => {
     expect(eventSentence(ev('REGISTER', { to_id: 'b' }), name).vars.to).toBe('모모')
   })
 
+  it('주격 조사는 받침에 따라 (밤톨이)', () => {
+    const n = (m: string) => (m === 'a' ? '밤톨' : '보리')
+    expect(eventSentence(ev('FINISH'), n).vars.actorSubj).toBe('밤톨이')
+  })
+
+  it('REGISTER: 주인 본인이 등록하면 event.REGISTER.self', () => {
+    const s = eventSentence(ev('REGISTER', { actor_id: 'a', to_id: 'a' }), name)
+    expect(s.key).toBe('event.REGISTER.self')
+    expect(ko[s.key]).toBeTruthy()
+    expect(en[s.key]).toBeTruthy()
+    expect(eventSentence(ev('REGISTER', { actor_id: 'a', to_id: 'b' }), name).key).toBe('event.REGISTER')
+  })
+
   it('from/to 가 없으면 빈 문자열', () => {
-    expect(eventSentence(ev('FINISH'), name).vars).toEqual({ actor: '보리', from: '', to: '' })
+    expect(eventSentence(ev('FINISH'), name).vars).toEqual({ actor: '보리', from: '', to: '', actorSubj: '보리가', toSubj: '' })
   })
 
   it('EDIT: changes → info, read → finished', () => {
