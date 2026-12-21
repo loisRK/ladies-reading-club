@@ -101,6 +101,7 @@ export const ko = {
   'error.ownerNotActive': '모임에 함께하는 사람만 책 주인이 될 수 있어요',
   'error.notReader': '내가 읽은 책만 날짜를 고칠 수 있어요',
   'error.badShipping': '배송 정보를 다시 확인해 주세요',
+  'error.badBookInfo': '책 정보를 다시 확인해 주세요',
   'error.notAdmin': '관리하는 사람만 할 수 있어요',
   'error.unknown': '잠깐 문제가 생겼어요. 다시 해 주세요',
   'entry.blocked': '지금은 참여할 수 없어요',

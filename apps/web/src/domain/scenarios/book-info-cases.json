@@ -1,0 +1,140 @@
+{
+  "cases": [
+    {
+      "id": "title-ok",
+      "input": {
+        "title": "고래",
+        "author": "천명관",
+        "publisher": "문학동네",
+        "coverUrl": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "title-empty-after-trim",
+      "input": {
+        "title": "  ",
+        "author": "",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": false,
+      "field": "title"
+    },
+    {
+      "id": "title-200",
+      "input": {
+        "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author": "",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "title-201",
+      "input": {
+        "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "author": "",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": false,
+      "field": "title"
+    },
+    {
+      "id": "author-100",
+      "input": {
+        "title": "고래",
+        "author": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "author-101",
+      "input": {
+        "title": "고래",
+        "author": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": false,
+      "field": "author"
+    },
+    {
+      "id": "publisher-101",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "coverUrl": ""
+      },
+      "ok": false,
+      "field": "publisher"
+    },
+    {
+      "id": "cover-https",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "https://example.com/cover.jpg"
+      },
+      "ok": true
+    },
+    {
+      "id": "cover-http",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "http://example.com/cover.jpg"
+      },
+      "ok": false,
+      "field": "coverUrl"
+    },
+    {
+      "id": "cover-501",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "ok": false,
+      "field": "coverUrl"
+    },
+    {
+      "id": "cover-empty",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "korean-title-200",
+      "input": {
+        "title": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+        "author": "",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "zero-title",
+      "input": {
+        "title": "0 영 ZERO 零",
+        "author": "",
+        "publisher": "",
+        "coverUrl": ""
+      },
+      "ok": true
+    }
+  ]
+}
