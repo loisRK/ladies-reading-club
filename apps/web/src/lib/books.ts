@@ -1,14 +1,7 @@
 import { normalizeBookInfo, type BookInfoInput } from '../domain/bookInfo'
-import { RpcError, callRpc } from './rpc'
+import { callRpc, guard } from './rpc'
 
-/** 어떤 예외가 나도 RpcError 로 바꿔 던진다. */
-async function run(f: () => Promise<unknown>): Promise<void> {
-  try {
-    await f()
-  } catch (e) {
-    throw e instanceof RpcError ? e : new RpcError('error.unknown')
-  }
-}
+const run = (f: () => Promise<unknown>): Promise<void> => guard(f).then(() => undefined)
 
 export const requestBook = (id: number): Promise<void> => run(() => callRpc('request_book', { p_book_id: id }))
 

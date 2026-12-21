@@ -1,7 +1,7 @@
 import type { ShippingInput } from '../domain/shipping'
 import { currentUserId } from './auth'
 import type { Database } from './database.types'
-import { RpcError, callRpc, client, toRpcError } from './rpc'
+import { RpcError, callRpc, client, guard, toRpcError } from './rpc'
 
 export { RpcError, type RpcErrorKey } from './rpc'
 
@@ -33,15 +33,6 @@ export type MemberOverview = {
   installedAt: string | null
   hasPush: boolean
   pushTestedAt: string | null
-}
-
-/** 어떤 예외가 나도 RpcError 로 바꿔 던진다. */
-async function guard<T>(run: () => Promise<T>): Promise<T> {
-  try {
-    return await run()
-  } catch (e) {
-    throw e instanceof RpcError ? e : new RpcError('error.unknown')
-  }
 }
 
 export function fetchMe(): Promise<Me | null> {

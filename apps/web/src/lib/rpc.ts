@@ -39,3 +39,12 @@ export async function callRpc<N extends keyof Functions>(name: N, args?: Functio
   if (error) throw toRpcError(error)
   return data as Functions[N]['Returns']
 }
+
+/** 어떤 예외가 나도 RpcError 로 바꿔 던진다. */
+export async function guard<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (e) {
+    throw e instanceof RpcError ? e : new RpcError('error.unknown')
+  }
+}

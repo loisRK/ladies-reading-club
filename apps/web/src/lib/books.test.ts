@@ -68,6 +68,12 @@ describe('책 RPC 래퍼', () => {
     expect(e).toBeInstanceOf(RpcError)
     expect((e as InstanceType<typeof RpcError>).key).toBe('error.unknown')
   })
+  it('rpc 호출이 던져도(네트워크 오류) error.unknown', async () => {
+    h.rpc.mockRejectedValue(new TypeError('Failed to fetch'))
+    const e = await b.requestBook(1).catch((x: unknown) => x)
+    expect(e).toBeInstanceOf(RpcError)
+    expect((e as InstanceType<typeof RpcError>).key).toBe('error.unknown')
+  })
   it('클라이언트가 없으면 error.unknown', async () => {
     h.client = null
     await expect(b.requestBook(1)).rejects.toMatchObject({ key: 'error.unknown' })
