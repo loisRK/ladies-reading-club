@@ -28,18 +28,21 @@ export function useBookAction(bookId: number) {
     setBusy(true)
     reset()
     try {
-      await call()
-    } catch (e) {
-      setFailure(t(e instanceof RpcError ? e.key : 'error.unknown'))
-      return false
+      try {
+        await call()
+      } catch (e) {
+        setFailure(t(e instanceof RpcError ? e.key : 'error.unknown'))
+        return false
+      }
+      if (doneKey) setDone(t(doneKey))
+      // 이미 성공한 일이라, 새로고침 실패는 보여 주지 않는다 (다시 누르면 중복 실행될 수 있음).
+      // 화면이 새 상태로 바뀔 때까지 잠금을 유지한다.
+      await Promise.all([qk.library, qk.bookEvents(bookId)].map((queryKey) => qc.invalidateQueries({ queryKey }))).catch(
+        () => undefined,
+      )
     } finally {
       locked.current = false
       setBusy(false)
-    }
-    if (doneKey) setDone(t(doneKey))
-    // 이미 성공한 일이라, 새로고침 실패는 보여 주지 않는다 (다시 누르면 중복 실행될 수 있음).
-    for (const queryKey of [qk.library, qk.bookEvents(bookId)]) {
-      void qc.invalidateQueries({ queryKey }).catch(() => undefined)
     }
     return true
   }
