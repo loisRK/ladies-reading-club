@@ -113,7 +113,7 @@ function Confirm({ info, coverUrl, onBack }: { info: RegisterInfoInput; coverUrl
         {MODES.map((m) => {
           const label = isMe
             ? t(`register.mode.${m}.self`)
-            : t(`register.mode.${m}.other`, { nameSubj: withSubject(ownerName) })
+            : t(`register.mode.${m}.other`, { name: ownerName, nameSubj: withSubject(ownerName) })
           return (
             <label key={m} className={radioClass(mode === m)}>
               <input type="radio" name="mode" checked={mode === m} onChange={() => setMode(m)} aria-label={label} />
@@ -181,7 +181,7 @@ export function Register() {
   const books = lib.data?.books ?? []
   const pick = (f: FoundBook) => setStep({ kind: 'confirm', info: fromFound(f), coverUrl: f.coverUrl })
   const goManual = () => {
-    setManual((m) => ({ ...m, title: query.trim() }))
+    setManual((m) => ({ ...m, title: m.title === '' ? query.trim() : m.title }))
     setBad(null)
     setStep({ kind: 'manual' })
   }

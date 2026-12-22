@@ -172,6 +172,16 @@ describe('Register', () => {
     expect(screen.queryByLabelText(t('bookInfo.title'))).toBeNull()
   })
 
+  it('manual-keeps-edited-title: 되돌아갔다 다시 들어와도 고친 제목이 남는다', async () => {
+    setup()
+    type('모르는책')
+    fireEvent.click(screen.getByRole('button', { name: t('register.manualLink') }))
+    fireEvent.change(screen.getByLabelText(t('bookInfo.title')), { target: { value: '고친 제목' } })
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(t('book.back')) }))
+    fireEvent.click(screen.getByRole('button', { name: t('register.manualLink') }))
+    expect(screen.getByLabelText(t('bookInfo.title'))).toHaveValue('고친 제목')
+  })
+
   it('shelf-entry: 책장의 제목 줄 링크와 빈 상태 버튼이 /register로', async () => {
     h.fetchLibrary.mockResolvedValue(lib([book({ id: 1 })]))
     setup('/shelf')
@@ -218,6 +228,30 @@ describe('Register', () => {
       screen.getByRole('radio', { name: t('register.mode.ALREADY_READ.other', { nameSubj: withSubject('모모') }) }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: t('register.mode.ALREADY_READ.self') })).toBeNull()
+  })
+
+  it('owner-other-literal-ko: 한국어 3인칭 문구 글자 그대로', async () => {
+    const lang = vi.spyOn(navigator, 'language', 'get').mockReturnValue('ko-KR')
+    try {
+      await toConfirm()
+      fireEvent.click(screen.getByRole('radio', { name: '모모' }))
+      expect(screen.getByRole('radio', { name: '모모가 이미 읽었어요' })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: '모모가 지금 읽어요' })).toBeInTheDocument()
+    } finally {
+      lang.mockRestore()
+    }
+  })
+
+  it('owner-other-literal-en: 영어 3인칭 문구에 한국어 조사가 붙지 않는다', async () => {
+    const lang = vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
+    try {
+      await toConfirm()
+      fireEvent.click(screen.getByRole('radio', { name: '모모' }))
+      expect(screen.getByRole('radio', { name: '모모 has already read it' })).toBeInTheDocument()
+      expect(screen.getByRole('radio', { name: '모모 is reading it now' })).toBeInTheDocument()
+    } finally {
+      lang.mockRestore()
+    }
   })
 
   it('submit-calls-rpc: 고른 주인·방식으로 한 번 등록하고 상세로 이동', async () => {

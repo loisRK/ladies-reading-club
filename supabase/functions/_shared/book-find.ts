@@ -28,10 +28,11 @@ function cut(s: string, max: number): string {
   return cps.length <= max ? s : cps.slice(0, max).join('')
 }
 
-/** "주와 연 :청예 장편소설" → "주와 연" (부제 ' :' 이하 제거), 200자 */
+/** "주와 연 :청예 장편소설"·"고래:천명관 장편소설" → 첫 ':' 앞까지 (앞이 비면 전체 유지), 200자 */
 export function cleanTitle(s: string): string {
-  const i = s.indexOf(' :')
-  return cut((i >= 0 ? s.slice(0, i) : s).trim(), 200)
+  const i = s.indexOf(':')
+  const head = i >= 0 ? s.slice(0, i).trim() : ''
+  return cut(head !== '' ? head : s.trim(), 200)
 }
 
 const ROLE_SUFFIX = /\s+(지음|옮김|글|그림)$/
@@ -139,7 +140,7 @@ export function mergeFound(lists: FoundBook[][], limit = 30): FoundBook[] {
 export type FindFetch = (source: 'd4l' | 'nl', by: 'title' | 'author') => Promise<unknown | null>
 
 /** 네 곳(정보나루·국중도 × 제목·저자)을 함께 검색해 합친다. 네 곳 다 실패하면 null. */
-export async function findBooks(_query: string, fetchJson: FindFetch): Promise<FoundBook[] | null> {
+export async function findBooks(fetchJson: FindFetch): Promise<FoundBook[] | null> {
   const plan = [['d4l', 'title'], ['nl', 'title'], ['d4l', 'author'], ['nl', 'author']] as const
   const raws = await Promise.all(plan.map(([s, by]) => fetchJson(s, by)))
   if (raws.every((r) => r === null)) return null

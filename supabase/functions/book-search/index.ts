@@ -63,7 +63,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const nlKey = Deno.env.get('NL_KEY')
     if (!d4lKey || !nlKey) return json(500, { error: 'server_misconfigured' })
     const q = parsed.query
-    const results = await findBooks(q, async (source, by) => {
+    const results = await findBooks(async (source, by) => {
       const u = source === 'd4l' ? new URL(`${D4L}/srchBooks`) : new URL(NL)
       u.search = (source === 'd4l'
         ? new URLSearchParams({
