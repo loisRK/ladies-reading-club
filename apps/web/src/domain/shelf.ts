@@ -1,8 +1,8 @@
 // 책장 필터·검색과 상태 문구 키. 순수 함수.
 import type { MessageKey } from '../i18n'
-import { availableActions } from './actions'
+import { availableActions, type UiAction } from './actions'
 import type { LibraryBook } from './library'
-import type { BookStatus, MemberId } from './types'
+import type { BookState, BookStatus, MemberId } from './types'
 
 export type ShelfFilter = 'all' | 'requestable' | 'reading' | 'readByMe' | 'mine'
 
@@ -35,4 +35,29 @@ export function statusLineKey(s: BookStatus): MessageKey {
 /** 카드 뱃지 */
 export function statusBadgeKey(s: BookStatus): MessageKey {
   return `book.status.${s as ShownStatus}.badge`
+}
+
+/** 책장 카드에 바로 보이는 버튼 (시안 v1.1 카드: 하나만, 취소·더보기는 상세에서) */
+export const CARD_ACTIONS: UiAction[] = ['receive', 'finish', 'send', 'reclaim', 'request']
+
+export type CardNote =
+  | { key: 'shelf.note.sent'; to: MemberId }
+  | { key: 'shelf.note.queue'; n: number }
+  | { key: 'shelf.note.holding' | 'shelf.note.home' | 'shelf.note.read' | 'shelf.note.mine' }
+
+/** 카드에 버튼이 없을 때 보이는 한 줄 (시안 actionFor 순서). 아무것도 없으면 null */
+export function cardNote(state: BookState, me: MemberId): CardNote | null {
+  if (availableActions(state, me).primary.some((a) => CARD_ACTIONS.includes(a))) return null
+  const { status, holder, passTo, owner } = state.book
+  if (holder === me) {
+    if (status === 'IN_TRANSIT' && passTo) return { key: 'shelf.note.sent', to: passTo }
+    if (status === 'HOLDING') return { key: 'shelf.note.holding' }
+    if (status === 'AT_HOME') return { key: 'shelf.note.home' }
+  }
+  const rest = state.queue.filter((m) => m !== holder && m !== passTo)
+  const i = rest.indexOf(me)
+  if (i >= 0) return { key: 'shelf.note.queue', n: i + 1 + (passTo ? 1 : 0) }
+  if (Object.hasOwn(state.readers, me)) return { key: 'shelf.note.read' }
+  if (owner === me) return { key: 'shelf.note.mine' }
+  return null
 }

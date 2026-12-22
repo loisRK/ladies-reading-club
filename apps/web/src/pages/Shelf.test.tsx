@@ -65,6 +65,25 @@ describe('Shelf', () => {
     expect(order).toEqual(['/books/2', '/books/3', '/books/1'])
   })
 
+  it('v11-card: 주인 줄·상태 배지, 카드마다 버튼 하나 또는 안내 한 줄', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary({
+        books,
+        requests: [],
+        reads: [{ book_id: 3, member_id: 'bori', via: 'SEPARATE', finished_at: '2026-12-05T00:00:00Z', finished_at_edited: false }],
+        members,
+      }),
+    )
+    setup()
+    const whale = await screen.findByRole('link', { name: /고래/ })
+    expect(within(whale).getByText(t('book.owner', { name: '모모' }))).toBeInTheDocument()
+    expect(within(screen.getByRole('link', { name: /궤도/ })).getByText(t('book.ownerMine'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('book.action.request') })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('book.action.startReading') })).toBeInTheDocument()
+    expect(screen.getByText(t('shelf.note.read'))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('book.action.more') })).toBeNull()
+  })
+
   it('칩을 누르면 목록이 바뀐다', async () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
@@ -147,30 +166,28 @@ describe('Shelf', () => {
     const header = document.querySelector('[data-page-title]') as HTMLElement
     expect(within(header).getByRole('radiogroup', { name: t('shelf.view.label') })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: t('shelf.view.cover') })).toBeChecked()
-    expect(screen.queryByText(t('shelf.count', { n: 3 }))).toBeNull()
+    expect(screen.getByText(t('shelf.total', { n: 3 }))).toBeInTheDocument()
     expect(within(screen.getByRole('link', { name: /고래/ })).getByText(t('book.status.READING.badge'))).toBeInTheDocument()
   })
 
-  it('책등 보기: 오래된 책부터, 권수 줄, 배지 없음', async () => {
+  it('책등 보기: 오래된 책부터, 모임 책 권수, 배지 없음', async () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
     fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.spine') }))
     expect(cardLinks().map((l) => l.getAttribute('href'))).toEqual(['/books/1', '/books/3', '/books/2'])
-    expect(screen.getByText(t('shelf.count', { n: 3 }))).toBeInTheDocument()
+    expect(screen.getByText(t('shelf.total', { n: 3 }))).toBeInTheDocument()
     for (const l of cardLinks()) expect(within(l).queryByText(t('book.status.READING.badge'))).toBeNull()
   })
 
-  it('책등 보기에서 필터·검색하면 책등과 권수가 줄어든다', async () => {
+  it('책등 보기에서 필터·검색하면 책등이 줄어든다', async () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
     fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.spine') }))
     fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.mine') }))
     expect(cardLinks()).toHaveLength(1)
-    expect(screen.getByText(t('shelf.count', { n: 1 }))).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.all') }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '고래' } })
     expect(cardLinks()).toHaveLength(1)
-    expect(screen.getByText(t('shelf.count', { n: 1 }))).toBeInTheDocument()
   })
 
   it('책등 보기를 고르면 다시 열어도 책등 보기', async () => {
@@ -181,7 +198,7 @@ describe('Shelf', () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
     expect(screen.getByRole('radio', { name: t('shelf.view.spine') })).toBeChecked()
-    expect(screen.getByText(t('shelf.count', { n: 3 }))).toBeInTheDocument()
+    expect(screen.getByText(t('shelf.total', { n: 3 }))).toBeInTheDocument()
   })
 
   it('필터 결과가 0권이면 두 보기 모두 안내 문구', async () => {
@@ -191,7 +208,6 @@ describe('Shelf', () => {
     expect(screen.getByText(t('shelf.emptyFiltered'))).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.spine') }))
     expect(screen.getByText(t('shelf.emptyFiltered'))).toBeInTheDocument()
-    expect(screen.queryByText(t('shelf.count', { n: 0 }))).toBeNull()
   })
 
   it('불러오기 실패하면 [다시 해 보기]', async () => {
