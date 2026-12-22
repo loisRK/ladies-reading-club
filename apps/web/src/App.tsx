@@ -9,6 +9,7 @@ import { BookDetail } from './pages/BookDetail'
 import { Check } from './pages/Check'
 import { Home } from './pages/Home'
 import { Me } from './pages/Me'
+import { Register } from './pages/Register'
 import { Shelf } from './pages/Shelf'
 
 export function App() {
@@ -22,6 +23,7 @@ export function App() {
             <Route element={<AppShell />}>
               <Route path="/" element={<Home />} />
               <Route path="/shelf" element={<Shelf />} />
+              <Route path="/register" element={<Register />} />
               <Route path="/books/:id" element={<BookDetail />} />
               <Route path="/me" element={<Me />} />
             </Route>
