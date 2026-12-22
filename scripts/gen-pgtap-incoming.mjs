@@ -60,9 +60,6 @@ ${members};
 update public.members set status = 'active'
   where id in (${Object.values(MEMBERS).map(([id]) => lit(id)).join(', ')});
 
--- 읽는 중인데 받을 사람이 있는 책(표의 오탐 사례)은 평소엔 막혀 있으므로 이 시험 안에서만 검사를 푼다 (rollback으로 되돌아감)
-alter table public.books drop constraint pass_to_matches_status;
-
 ${blocks.join('\n\n')}
 
 select * from finish();

@@ -15,9 +15,6 @@ insert into auth.users (id, email, raw_user_meta_data) values
 update public.members set status = 'active'
   where id in ('00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000c003', '00000000-0000-0000-0000-00000000c004', '00000000-0000-0000-0000-00000000c005');
 
--- 읽는 중인데 받을 사람이 있는 책(표의 오탐 사례)은 평소엔 막혀 있으므로 이 시험 안에서만 검사를 푼다 (rollback으로 되돌아감)
-alter table public.books drop constraint pass_to_matches_status;
-
 -- ready-to-pass-mine
 insert into public.books (title, owner_id, holder_id, status, pass_to_id, created_by) values
   ('가상책1', '00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000c002', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c002');
@@ -36,10 +33,10 @@ insert into public.books (title, owner_id, holder_id, status, pass_to_id, create
 select is(public.incoming_count('00000000-0000-0000-0000-00000000c001'), 1, 'returning-mine');
 delete from public.books;
 
--- reading-with-passto-mine
+-- reading-mine
 insert into public.books (title, owner_id, holder_id, status, pass_to_id, created_by) values
-  ('가상책1', '00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000c002', 'READING', '00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c002');
-select is(public.incoming_count('00000000-0000-0000-0000-00000000c001'), 0, 'reading-with-passto-mine');
+  ('가상책1', '00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c001', 'READING', null, '00000000-0000-0000-0000-00000000c001');
+select is(public.incoming_count('00000000-0000-0000-0000-00000000c001'), 0, 'reading-mine');
 delete from public.books;
 
 -- holding
@@ -60,7 +57,7 @@ insert into public.books (title, owner_id, holder_id, status, pass_to_id, create
 insert into public.books (title, owner_id, holder_id, status, pass_to_id, created_by) values
   ('가상책2', '00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c002', 'RETURNING', '00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c001');
 insert into public.books (title, owner_id, holder_id, status, pass_to_id, created_by) values
-  ('가상책3', '00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000c002', 'READING', '00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c002');
+  ('가상책3', '00000000-0000-0000-0000-00000000c001', '00000000-0000-0000-0000-00000000c001', 'READING', null, '00000000-0000-0000-0000-00000000c001');
 insert into public.books (title, owner_id, holder_id, status, pass_to_id, created_by) values
   ('가상책4', '00000000-0000-0000-0000-00000000c002', '00000000-0000-0000-0000-00000000c002', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000c003', '00000000-0000-0000-0000-00000000c002');
 select is(public.incoming_count('00000000-0000-0000-0000-00000000c001'), 2, 'mixed');
