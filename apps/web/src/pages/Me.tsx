@@ -9,6 +9,7 @@ import { Button, Note, Section } from '../components/ui'
 import { t } from '../i18n'
 import { RpcError, clearShipping, type Shipping } from '../lib/members'
 import { qk, useMe, useMyShipping } from '../lib/queries'
+import { PageTitle } from '../components/PageTitle'
 
 type Mode = 'view' | 'edit' | 'confirmClear'
 
@@ -113,8 +114,8 @@ function ShippingSummary({ value }: { value: Shipping }) {
 export function Me() {
   const me = useMe()
   return (
-    <main data-testid="me-page" className="flex min-h-screen flex-col gap-4 p-4">
-      <h1 className="text-2xl font-bold">{t('me.title')}</h1>
+    <main data-testid="me-page" className="flex flex-col gap-4 p-4">
+      <PageTitle title={t('me.title')} />
       {me.data && (
         <Section title={t('name.title')}>
           <NameField initial={me.data.displayName} onSaved={() => undefined} />

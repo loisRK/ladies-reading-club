@@ -38,3 +38,35 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
+
+html {
+  background: var(--canvas);
+}
+
+/* 상태바 자리를 덮는 단색 띠 (index.html의 .top-edge). 브라우저 탭에선 높이 0. */
+.top-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 0;
+  background: var(--canvas);
+  pointer-events: none;
+}
+
+/*
+ * 홈 화면 앱(iOS 26) 보정
+ * 1) 앱이 상태바 높이만큼 짧게 시작해서, 내용이 짧은 화면에선 하단 고정 탭 바가 떠 보인다(WebKit 301108).
+ *    문서를 최소 화면 높이로 잡아 iOS가 전체 높이를 쓰게 한다. min()은 불투명 상태바일 때 생기는 여분 스크롤 방지.
+ * 2) iOS 26은 화면 맨 위 가장자리를 흐리게 덮는다. 맨 위에 불투명 고정 띠가 있으면 흐림 대신 그 색으로 칠한다.
+ *    상태바 높이 + 12px (1px로는 안 되고 12px에선 됨, 실기기 보고 기준).
+ */
+@media (display-mode: standalone) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+  .top-edge {
+    height: calc(env(safe-area-inset-top) + 12px);
+  }
+}

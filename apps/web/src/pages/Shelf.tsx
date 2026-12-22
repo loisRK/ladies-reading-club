@@ -6,6 +6,7 @@ import { Button, inputClass, Note } from '../components/ui'
 import { filterShelf, SHELF_FILTERS, statusBadgeKey, type ShelfFilter } from '../domain/shelf'
 import { t } from '../i18n'
 import { useLibrary, useMe } from '../lib/queries'
+import { PageTitle } from '../components/PageTitle'
 
 export function Shelf() {
   const lib = useLibrary()
@@ -23,12 +24,14 @@ export function Shelf() {
     <>
       <OfflineBanner />
       <main className="flex flex-col gap-4 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">{t('shelf.title')}</h1>
-          <Link to="/register" className="flex min-h-11 items-center rounded-pill bg-primary px-4 text-sm font-bold text-on-primary">
-            {t('shelf.add')}
-          </Link>
-        </div>
+        <PageTitle
+          title={t('shelf.title')}
+          action={
+            <Link to="/register" className="flex min-h-11 items-center rounded-pill bg-primary px-4 text-sm font-bold text-on-primary">
+              {t('shelf.add')}
+            </Link>
+          }
+        />
         <input
           type="search"
           value={query}
