@@ -12,6 +12,11 @@ Deno.test('secretMatches', () => {
 Deno.test('outboxUrl', () => {
   assertEquals(outboxUrl('member_waiting'), '/admin')
   assertEquals(outboxUrl('member_approved'), '/')
+  assertEquals(outboxUrl('book_received', { book_id: '42' }), '/books/42')
+  assertEquals(outboxUrl('book_registered', { book_id: '7' }), '/books/7')
+  assertEquals(outboxUrl('book_coming', { book_id: '42' }), '/')
+  assertEquals(outboxUrl('book_received', { book_id: '../x' }), '/')
+  assertEquals(outboxUrl('book_received'), '/')
 })
 
 Deno.test('outboxResult', () => {

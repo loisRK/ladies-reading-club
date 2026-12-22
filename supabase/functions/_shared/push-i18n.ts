@@ -1,5 +1,8 @@
+import type { BookPushKind } from './outbox.ts'
+import { particle, type ParticleKind } from './particle.ts'
+
 export type PushLocale = 'ko' | 'en'
-export type PushKind = 'test' | 'member_waiting' | 'member_approved'
+export type PushKind = 'test' | 'member_waiting' | 'member_approved' | BookPushKind
 
 type Text = { title: string; body: string }
 
@@ -16,10 +19,43 @@ const TEXTS: Record<PushKind, Record<PushLocale, Text>> = {
     ko: { title: '교환독서', body: '승인됐어요! 지금 바로 둘러보세요 📚' },
     en: { title: 'Book Relay', body: "You're in! Take a look around 📚" },
   },
+  book_coming: {
+    ko: { title: '교환독서', body: '📥 {from}{from:이} 『{title}』{title:을} 보내 줄 거예요' },
+    en: { title: 'Book Relay', body: '📥 {from} will send you "{title}"' },
+  },
+  book_requested: {
+    ko: { title: '교환독서', body: '📦 {to}{to:이} 『{title}』{title:을} 읽고 싶대요. 보내 주세요' },
+    en: { title: 'Book Relay', body: '📦 {to} wants to read "{title}". Please send it' },
+  },
+  book_received: {
+    ko: { title: '교환독서', body: '✅ {to}{to:이} 『{title}』{title:을} 받았어요' },
+    en: { title: 'Book Relay', body: '✅ {to} received "{title}"' },
+  },
+  book_receiver_changed: {
+    ko: { title: '교환독서', body: '📦 『{title}』 받는 사람이 {to}{to:로} 바뀌었어요' },
+    en: { title: 'Book Relay', body: '📦 "{title}" now goes to {to}' },
+  },
+  book_request_canceled: {
+    ko: { title: '교환독서', body: '📦 {actor}{actor:이} 『{title}』 신청을 취소했어요. 보내지 않아도 돼요' },
+    en: { title: 'Book Relay', body: '📦 {actor} canceled their request for "{title}". No need to send it' },
+  },
+  book_reclaim: {
+    ko: { title: '교환독서', body: '🏠 {owner}{owner:이} 『{title}』{title:을} 돌려받고 싶대요. 돌려주세요' },
+    en: { title: 'Book Relay', body: '🏠 {owner} would like "{title}" back. Please return it' },
+  },
+  book_registered: {
+    ko: { title: '교환독서', body: '📚 새 책 『{title}』{title:이} 등록됐어요' },
+    en: { title: 'Book Relay', body: '📚 New book "{title}" was added' },
+  },
 }
 
 export function pushText(kind: PushKind, locale: PushLocale, params: Record<string, string> = {}): Text {
   const t = TEXTS[kind][locale]
-  const fill = (s: string) => s.replace(/\{(\w+)\}/g, (m, k: string) => params[k] ?? m)
+  const fill = (s: string) =>
+    s.replace(/\{(\w+)(?::([이을로]))?\}/g, (m, k: string, p: string | undefined) => {
+      const v = params[k]
+      if (v === undefined) return m
+      return p === undefined ? v : particle(v, p as ParticleKind)
+    })
   return { title: fill(t.title), body: fill(t.body) }
 }
