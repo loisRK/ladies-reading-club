@@ -34,21 +34,22 @@ export function queuePosition(b: LibraryBook, me: MemberId): number | null {
   return i + 1 + (passTo ? 1 : 0)
 }
 
-function groupBy<T>(books: LibraryBook[], key: (b: LibraryBook) => string, make: (k: string, b: LibraryBook) => T, add: (g: T, b: LibraryBook) => void): T[] {
-  const m = new Map<string, T>()
+/** 키별로 묶는다. 그룹 순서는 처음 나온 책 순서 */
+function groupBy(books: LibraryBook[], key: (b: LibraryBook) => string): Map<string, LibraryBook[]> {
+  const m = new Map<string, LibraryBook[]>()
   for (const b of books) {
     const k = key(b)
-    const g = m.get(k)
-    if (g) add(g, b)
-    else m.set(k, make(k, b))
+    const list = m.get(k)
+    if (list) list.push(b)
+    else m.set(k, [b])
   }
-  return [...m.values()]
+  return m
 }
 
 export function homeSections(lib: Pick<Library, 'books'>, me: MemberId): HomeSections {
   const mineHeld = lib.books.filter((b) => b.state.book.holder === me)
   const incomingBooks = lib.books.filter((b) => isIncoming(b, me))
-  const outgoingBooks = mineHeld.filter((b) => b.state.book.passTo !== null && b.state.book.passTo !== me && PASSING.includes(b.state.book.status))
+  const outgoingBooks = mineHeld.filter((b) => b.state.book.passTo !== null && b.state.book.passTo !== me && (b.state.book.status === 'READY_TO_PASS' || b.state.book.status === 'RETURNING'))
 
   const waiting: WaitingItem[] = []
   for (const book of lib.books) {
@@ -58,13 +59,12 @@ export function homeSections(lib: Pick<Library, 'books'>, me: MemberId): HomeSec
   }
 
   return {
-    incoming: groupBy<IncomingGroup>(incomingBooks, (b) => b.state.book.holder, (from, b) => ({ from, books: [b] }), (g, b) => g.books.push(b)),
-    outgoing: groupBy<OutgoingGroup>(
-      outgoingBooks,
-      (b) => b.state.book.passTo ?? '',
-      (to, b) => ({ to, toOwner: b.state.book.status === 'RETURNING', books: [b] }),
-      (g, b) => g.books.push(b),
-    ),
+    incoming: [...groupBy(incomingBooks, (b) => b.state.book.holder)].map(([from, books]) => ({ from, books })),
+    outgoing: [...groupBy(outgoingBooks, (b) => `${b.state.book.passTo}|${b.state.book.status === 'RETURNING'}`)].map(([, books]) => ({
+      to: books[0]?.state.book.passTo ?? '',
+      toOwner: books[0]?.state.book.status === 'RETURNING',
+      books,
+    })),
     reading: mineHeld.filter((b) => b.state.book.status === 'READING' && !Object.hasOwn(b.state.readers, me)),
     holding: mineHeld.filter((b) => b.state.book.status === 'HOLDING'),
     waiting,

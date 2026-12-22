@@ -75,6 +75,23 @@ describe('home', () => {
     expect(kong?.toOwner).toBe(true)
   })
 
+  it('outgoing-split-owner-and-reader: 같은 사람이 주인이자 다음 독자면 두 그룹', () => {
+    const books = [
+      mk({ id: 1, status: 'RETURNING', owner: 'kong', holder: 'bori', passTo: 'kong' }),
+      mk({ id: 2, status: 'READY_TO_PASS', owner: 'tofu', holder: 'bori', passTo: 'kong' }),
+    ]
+    const { outgoing } = homeSections(lib(books), 'bori')
+    expect(outgoing).toHaveLength(2)
+    expect(outgoing.every((g) => g.to === 'kong')).toBe(true)
+    expect(outgoing.filter((g) => g.toOwner)).toHaveLength(1)
+    expect(outgoing.filter((g) => !g.toOwner)).toHaveLength(1)
+  })
+
+  it('outgoing-excludes-in-transit: 이미 보낸 책은 보낼 책 칸에 없음', () => {
+    const b = mk({ id: 1, status: 'IN_TRANSIT', owner: 'tofu', holder: 'bori', passTo: 'momo' })
+    expect(homeSections(lib([b]), 'bori').outgoing).toEqual([])
+  })
+
   it('reading-unread-only: 이미 읽은 책은 제외', () => {
     const unread = mk({ id: 1, status: 'READING', owner: 'momo', holder: 'bori' })
     const read = mk({ id: 2, status: 'READING', owner: 'momo', holder: 'bori', readers: { bori: 'CIRCULATION' } })
