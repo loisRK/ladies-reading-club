@@ -11,6 +11,11 @@ const svg = (children: ReactNode) => (
 const TABS: { to: string; label: MessageKey; icon: ReactNode }[] = [
   { to: '/', label: 'nav.home', icon: svg(<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />) },
   { to: '/shelf', label: 'nav.shelf', icon: svg(<path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5 1-3.5 14-3.5-1z" />) },
+  {
+    to: '/status',
+    label: 'nav.status',
+    icon: svg(<><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>),
+  },
   { to: '/me', label: 'nav.me', icon: svg(<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></>) },
 ]
 

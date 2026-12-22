@@ -12,11 +12,11 @@ const at = (path: string) =>
   )
 
 describe('TabBar', () => {
-  it('홈·책장·나 세 탭', () => {
+  it('홈·책장·현황·나 네 탭 (시안 순서)', () => {
     at('/')
     const links = screen.getAllByRole('link')
-    expect(links.map((l) => l.textContent)).toEqual([t('nav.home'), t('nav.shelf'), t('nav.me')])
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/shelf', '/me'])
+    expect(links.map((l) => l.textContent)).toEqual([t('nav.home'), t('nav.shelf'), t('nav.status'), t('nav.me')])
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/shelf', '/status', '/me'])
   })
 
   it('현재 경로 탭만 aria-current=page', () => {
