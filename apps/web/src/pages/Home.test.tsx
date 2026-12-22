@@ -8,14 +8,18 @@ import { formatSeoulFullDate } from '../lib/date'
 import { withSubject } from '../i18n/particle'
 import { qk } from '../lib/queries'
 
-const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchShippingOf: vi.fn(), markSent: vi.fn(), markReceived: vi.fn() }))
+const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchShippingOf: vi.fn(), markSent: vi.fn(), markReceived: vi.fn(), fetchReceiveCount: vi.fn() }))
 vi.mock('../lib/books', async (orig) => ({ ...(await orig<typeof import('../lib/books')>()), markSent: h.markSent, markReceived: h.markReceived }))
 vi.mock('../lib/members', async (orig) => ({
   ...(await orig<typeof import('../lib/members')>()),
   fetchMe: h.fetchMe,
   fetchShippingOf: h.fetchShippingOf,
 }))
-vi.mock('../lib/library', async (orig) => ({ ...(await orig<typeof import('../lib/library')>()), fetchLibrary: h.fetchLibrary }))
+vi.mock('../lib/library', async (orig) => ({
+  ...(await orig<typeof import('../lib/library')>()),
+  fetchLibrary: h.fetchLibrary,
+  fetchReceiveCount: h.fetchReceiveCount,
+}))
 
 const { Home } = await import('./Home')
 
@@ -317,6 +321,39 @@ describe('Home', () => {
     expect(screen.queryByRole('button', { name: t('book.action.receive') })).toBeNull()
     act(() => btn.click())
     await waitFor(() => expect(h.markReceived).toHaveBeenCalledWith([1, 9]))
+  })
+
+  it('recap-card: 12월이고 올해 읽은 책이 있으면 결산 카드 → 누르면 스토리', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-16T03:00:00Z'))
+    try {
+      h.fetchReceiveCount.mockReset().mockResolvedValue(4)
+      const rows = rowsOf([all.books[2] as B])
+      rows.reads = [{ book_id: 3, member_id: 'bori', via: 'CIRCULATION', finished_at: '2026-06-01T00:00:00Z', finished_at_edited: false }]
+      h.fetchLibrary.mockResolvedValue(buildLibrary(rows))
+      setup()
+      const card = await screen.findByRole('button', { name: new RegExp(t('home.recap.only')) })
+      act(() => card.click())
+      expect(await screen.findByRole('dialog', { name: t('recap.label', { year: '2026' }) })).toBeInTheDocument()
+      await waitFor(() => expect(h.fetchReceiveCount).toHaveBeenCalledWith('2026'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('recap-card-hidden: 12월이 아니면 카드 없음', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-16T03:00:00Z'))
+    try {
+      const rows = rowsOf([all.books[2] as B])
+      rows.reads = [{ book_id: 3, member_id: 'momo', via: 'CIRCULATION', finished_at: '2026-06-01T00:00:00Z', finished_at_edited: false }]
+      h.fetchLibrary.mockResolvedValue(buildLibrary(rows))
+      setup()
+      await screen.findByRole('link', { name: '읽는책' })
+      expect(screen.queryByRole('button', { name: new RegExp(t('home.recap.only')) })).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('load-failed: 불러오기 실패 → 문구와 다시 시도', async () => {

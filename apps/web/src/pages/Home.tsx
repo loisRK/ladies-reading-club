@@ -1,21 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { BookActions } from '../components/BookActions'
 import { BookCover } from '../components/BookCover'
+import { RecapStory } from '../components/RecapStory'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { ShippingBlock } from '../components/ShippingBlock'
 import { Button, Note } from '../components/ui'
 import { homeSections, isHomeEmpty, isSent, nextReader, todoCount } from '../domain/home'
 import type { LibraryBook } from '../domain/library'
+import { showRecapCard, yearRecap } from '../domain/recap'
 import { statusBadgeKey, statusLineKey } from '../domain/shelf'
 import type { MemberId } from '../domain/types'
 import { currentLocale, t, type MessageKey } from '../i18n'
 import { withSubject } from '../i18n/particle'
 import { formatSeoulFullDate } from '../lib/date'
 import { markReceived, markSent } from '../lib/books'
-import { qk, useLibrary, useMe, useShippingOf } from '../lib/queries'
+import { qk, useLibrary, useMe, useReceiveCount, useShippingOf } from '../lib/queries'
 import { useBookAction } from '../components/useBookAction'
 
 /** 칸 제목 (시안 .sec-h) + 개수 동그라미 */
@@ -100,6 +102,10 @@ export function Home() {
   const sections = lib.data && meId ? homeSections(lib.data, meId) : null
   const toIds = [...new Set((sections?.outgoing ?? []).map((g) => g.to))]
   const shipping = useShippingOf(toIds)
+  const recap = lib.data && meId ? yearRecap(lib.data, meId) : null
+  const recapShown = recap !== null && showRecapCard(recap)
+  const [storyOpen, setStoryOpen] = useState(false)
+  const handoffs = useReceiveCount(recap?.year ?? '', recapShown)
 
   const failed = (lib.isError && !lib.data) || (me.isError && !me.data)
   const nameOf = (id: MemberId) => lib.data?.name(id) ?? t('member.unknown')
@@ -131,6 +137,28 @@ export function Home() {
           <p className="text-xs font-bold tracking-wider text-ink-2 uppercase">{formatSeoulFullDate(new Date(), currentLocale())}</p>
           {sections && meId ? greeting(todoCount(sections)) : <h1 className="text-[38px] leading-[1.1] font-black tracking-tight">{t('home.title')}</h1>}
         </header>
+
+        {recap && recapShown && (
+          <button
+            type="button"
+            onClick={() => setStoryOpen(true)}
+            className="relative flex flex-col items-start overflow-hidden rounded-[28px] bg-magenta p-6 text-left text-ink"
+          >
+            <span className="text-[13px] font-extrabold opacity-85">{t('home.recap.only')}</span>
+            <span className="mt-1 text-2xl leading-tight font-extrabold whitespace-pre-line">{t('home.recap.title', { year: recap.year })}</span>
+            <span className="mt-2.5 text-[15px] font-bold">{t('home.recap.go')}</span>
+            <span aria-hidden="true" className="absolute -right-1.5 -bottom-6 flex -rotate-12 gap-1.5">
+              {recap.books.slice(0, 2).map((b) => (
+                <span key={b.id} className="w-14">
+                  <BookCover title={b.title} coverUrl={b.coverUrl} size="card" />
+                </span>
+              ))}
+            </span>
+          </button>
+        )}
+        {recap && storyOpen && (
+          <RecapStory recap={recap} myName={me.data?.displayName ?? ''} handoffs={handoffs.data ?? null} onClose={() => setStoryOpen(false)} />
+        )}
 
         {failed ? (
           <div className="flex flex-col items-start gap-3">

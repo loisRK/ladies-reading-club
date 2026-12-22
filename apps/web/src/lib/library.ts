@@ -33,3 +33,16 @@ export async function fetchBookEvents(bookId: number): Promise<EventRow[]> {
   if (error) throw new Error(error.message)
   return data ?? []
 }
+
+/** 그해(서울 기준) 책을 주고받은 횟수 = [받았어요] 기록 수. 결산용 */
+export async function fetchReceiveCount(year: string): Promise<number> {
+  const next = String(Number(year) + 1)
+  const { count, error } = await client()
+    .from('events')
+    .select('id', { count: 'exact', head: true })
+    .eq('type', 'RECEIVE')
+    .gte('created_at', `${year}-01-01T00:00:00+09:00`)
+    .lt('created_at', `${next}-01-01T00:00:00+09:00`)
+  if (error) throw new Error(error.message)
+  return count ?? 0
+}
