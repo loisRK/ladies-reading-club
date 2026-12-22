@@ -245,6 +245,7 @@ export const en: Record<MessageKey, string> = {
   'home.send.count': 'Books: {n}',
   'home.receive.sent': 'On its way! Tap when it arrives',
   'home.receive.notSent': 'Not sent yet',
+  'home.receive.all': 'Got them all',
   'home.greetingOne': 'Hi {name},\n{n} thing to do',
   'home.greeting': 'Hi {name},\n{n} things to do',
   'home.empty': 'Nothing to do right now',

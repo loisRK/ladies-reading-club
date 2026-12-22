@@ -243,6 +243,7 @@ export const ko = {
   'home.send.count': '{n}권',
   'home.receive.sent': '보냈대요! 받으면 눌러 주세요',
   'home.receive.notSent': '아직 출발 전이에요',
+  'home.receive.all': '모두 받았어요',
   'home.greetingOne': '{name}, 오늘\n할 일 {n}개',
   'home.greeting': '{name}, 오늘\n할 일 {n}개',
   'home.empty': '지금은 할 일이 없어요',

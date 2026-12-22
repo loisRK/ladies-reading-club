@@ -11,10 +11,10 @@ import { homeSections, isHomeEmpty, isSent, nextReader, todoCount } from '../dom
 import type { LibraryBook } from '../domain/library'
 import { statusBadgeKey, statusLineKey } from '../domain/shelf'
 import type { MemberId } from '../domain/types'
-import { currentLocale, t } from '../i18n'
+import { currentLocale, t, type MessageKey } from '../i18n'
 import { withSubject } from '../i18n/particle'
 import { formatSeoulFullDate } from '../lib/date'
-import { markSent } from '../lib/books'
+import { markReceived, markSent } from '../lib/books'
 import { qk, useLibrary, useMe, useShippingOf } from '../lib/queries'
 import { useBookAction } from '../components/useBookAction'
 
@@ -72,22 +72,23 @@ function Mini({ book, sub, cover = 'w-10', right }: { book: LibraryBook; sub: st
   )
 }
 
-/** 받는 사람별 묶음의 [보냈어요]: 아직 안 보낸 책을 한 번에 */
-function SendButton({ ids, to }: { ids: number[]; to: MemberId }) {
+/** 묶음 버튼: 여러 권을 한 번에 ([보냈어요] / [모두 받았어요]) */
+function GroupButton({ ids, label, call, doneKey }: { ids: number[]; label: MessageKey; call: () => Promise<void>; doneKey?: MessageKey }) {
   const qc = useQueryClient()
-  const { busy, failure, run } = useBookAction(ids[0] ?? 0)
-  async function send() {
+  const { busy, failure, done, run } = useBookAction(ids[0] ?? 0)
+  async function press() {
     // 여러 권이라 첫 책 말고 나머지 책의 기록도 새로 읽는다
-    if (await run(() => markSent(ids, to))) {
+    if (await run(call, doneKey)) {
       await Promise.all(ids.map((id) => qc.invalidateQueries({ queryKey: qk.bookEvents(id) }))).catch(() => undefined)
     }
   }
   return (
     <div className="flex flex-col gap-2">
-      <Button className="w-full text-lg" disabled={busy} onClick={() => void send()}>
-        {t('book.action.send')}
+      <Button className="w-full text-lg" disabled={busy} onClick={() => void press()}>
+        {t(label)}
       </Button>
       {failure && <Note>{failure}</Note>}
+      {done && <Note>{done}</Note>}
     </div>
   )
 }
@@ -159,12 +160,26 @@ export function Home() {
                         title={t('home.receive.from', { from: name, fromSubj: withSubject(name) })}
                         line={t(sent ? 'home.receive.sent' : 'home.receive.notSent')}
                       />
-                      {g.books.map((b) => (
-                        <div key={b.id} className="flex flex-col gap-2">
-                          <Mini book={b} sub={`${ownerLine(b)} · ${t(statusBadgeKey(b.state.book.status))}`} />
-                          <BookActions book={b} me={meId} only={['receive']} />
-                        </div>
-                      ))}
+                      {g.books.length === 1 ? (
+                        g.books.map((b) => (
+                          <div key={b.id} className="flex flex-col gap-2">
+                            <Mini book={b} sub={`${ownerLine(b)} · ${t(statusBadgeKey(b.state.book.status))}`} />
+                            <BookActions book={b} me={meId} only={['receive']} />
+                          </div>
+                        ))
+                      ) : (
+                        <>
+                          {g.books.map((b) => (
+                            <Mini key={b.id} book={b} sub={`${ownerLine(b)} · ${t(statusBadgeKey(b.state.book.status))}`} />
+                          ))}
+                          <GroupButton
+                            ids={g.books.map((b) => b.id)}
+                            label="home.receive.all"
+                            doneKey="book.done.receive"
+                            call={() => markReceived(g.books.map((b) => b.id))}
+                          />
+                        </>
+                      )}
                     </Task>
                   )
                 })}
@@ -201,7 +216,9 @@ export function Home() {
                       ) : (
                         <ShippingBlock name={name} shipping={shipping.data.get(g.to) ?? null} />
                       )}
-                      {pending.length > 0 && <SendButton ids={pending.map((b) => b.id)} to={g.to} />}
+                      {pending.length > 0 && (
+                        <GroupButton ids={pending.map((b) => b.id)} label="book.action.send" call={() => markSent(pending.map((b) => b.id), g.to)} />
+                      )}
                     </Task>
                   )
                 })}
