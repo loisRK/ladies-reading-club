@@ -87,6 +87,20 @@ describe('BookSpine', () => {
     expect(screen.getByRole('link').className).toContain(`bg-spine-${spineColorIndex(7)}`)
   })
 
+  it('위쪽 모서리는 2px 토큰(rounded-t-spine), 12px 짜리 rounded-t-sm 아님', () => {
+    renderSpine(makeBook())
+    const cls = screen.getByRole('link').className
+    expect(cls).toContain('rounded-t-spine')
+    expect(cls).not.toContain('rounded-t-sm')
+  })
+
+  it('표지 주소의 큰따옴표는 %22 로 바꿔 url() 이 깨지지 않는다', () => {
+    renderSpine(makeBook({ coverUrl: 'https://x/a"b.jpg' }))
+    const bg = screen.getByTestId('spine-cover').style.backgroundImage
+    expect(bg).toContain('%22')
+    expect(bg).not.toContain('a"b')
+  })
+
   it('제목에 그림자와 토큰 글자색', () => {
     renderSpine(makeBook())
     const cls = screen.getByTestId('spine-title').className

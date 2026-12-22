@@ -3,7 +3,7 @@
   --canvas:#0a0d3a; --indigo:#1e2353; --indigo-2:#283070; --onyx:#23272a; --black:#000;
   --ink:#fff; --ink-2:rgba(255,255,255,.7); --ink-3:rgba(255,255,255,.45); --ink-dark:#000;
   --line:rgba(255,255,255,.08);
-  --r-xs:6px; --r-sm:12px; --r-md:14px; --r-lg:16px; --r-xl:40px; --r-pill:50px; --r-full:9999px;
+  --r-xs:6px; --r-spine:2px; --r-sm:12px; --r-md:14px; --r-lg:16px; --r-xl:40px; --r-pill:50px; --r-full:9999px;
   --font:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo',system-ui,sans-serif;
   --num:'Space Grotesk',var(--font);
   --glow:0 3px 68px rgba(69,42,124,.1);

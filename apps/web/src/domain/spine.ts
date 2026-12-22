@@ -27,7 +27,7 @@ export function spineColorIndex(id: number): number {
   return hashString(String(id)) % SPINE_COLORS
 }
 
-/** 글자 폭 근사 (측정 없음): 한글·한자·가나 1, 공백 0.35, 그 외 0.6 */
+/** 글자 폭 근사 (측정 없음): 한글·한자·가나 1, CJK 부호·전각 1, 공백 0.35, 그 외 0.65 */
 function charUnits(ch: string): number {
   if (ch === ' ') return 0.35
   const c = ch.codePointAt(0) ?? 0
@@ -36,8 +36,10 @@ function charUnits(ch: string): number {
     (c >= 0x1100 && c <= 0x11ff) || // 한글 자모
     (c >= 0x3130 && c <= 0x318f) || // 호환 자모
     (c >= 0x3040 && c <= 0x30ff) || // 가나
-    (c >= 0x4e00 && c <= 0x9fff) // 한자
-  return wide ? 1 : 0.6
+    (c >= 0x4e00 && c <= 0x9fff) || // 한자
+    (c >= 0x3000 && c <= 0x303f) || // CJK 부호 「」《》 등
+    (c >= 0xff00 && c <= 0xff60) // 전각 문자
+  return wide ? 1 : 0.65
 }
 
 const unitsOf = (s: string) => Array.from(s).reduce((sum, ch) => sum + charUnits(ch), 0)

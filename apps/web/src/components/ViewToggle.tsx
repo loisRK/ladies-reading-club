@@ -1,8 +1,9 @@
+import type { JSX } from 'react'
 import { t } from '../i18n'
 import type { ShelfView } from '../lib/shelfView'
 import { CoverViewIcon, SpineViewIcon } from './icons'
 
-const OPTIONS: { value: ShelfView; label: 'shelf.view.cover' | 'shelf.view.spine'; Icon: () => React.JSX.Element }[] = [
+const OPTIONS: { value: ShelfView; label: 'shelf.view.cover' | 'shelf.view.spine'; Icon: () => JSX.Element }[] = [
   { value: 'cover', label: 'shelf.view.cover', Icon: CoverViewIcon },
   { value: 'spine', label: 'shelf.view.spine', Icon: SpineViewIcon },
 ]

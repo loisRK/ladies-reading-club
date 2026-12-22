@@ -23,7 +23,7 @@ export function BookSpine({ book, scale = 1 }: { book: LibraryBook; scale?: numb
         to={`/books/${book.id}`}
         aria-label={book.title}
         style={{ width: w, height: h }}
-        className={`relative block overflow-hidden rounded-t-sm shadow-md ${colorClass}`}
+        className={`relative block overflow-hidden rounded-t-spine shadow-md ${colorClass}`}
       >
         {showCover && book.coverUrl && (
           <>
@@ -32,7 +32,7 @@ export function BookSpine({ book, scale = 1 }: { book: LibraryBook; scale?: numb
               data-testid="spine-cover"
               className="absolute inset-0"
               style={{
-                backgroundImage: `url("${book.coverUrl}")`,
+                backgroundImage: `url("${book.coverUrl.replace(/"/g, '%22')}")`,
                 backgroundSize: 'auto 100%',
                 backgroundPosition: 'left center',
                 backgroundRepeat: 'no-repeat',

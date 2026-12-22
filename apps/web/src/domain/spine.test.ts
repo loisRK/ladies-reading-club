@@ -73,6 +73,16 @@ describe('spineTitle', () => {
     expect(r.fontPx).toBe(9)
     expect(r.text.endsWith('…')).toBe(true)
     expect(r.text.length).toBeLessThan(30)
+    // 잘린 글자 + … 이 실제로 길이 안에 들어간다 (… 은 1단위)
+    const units = Array.from(r.text.slice(0, -1)).reduce((s, ch) => s + (ch === ' ' ? 0.35 : 1), 0) + 1
+    expect(units * 9).toBeLessThanOrEqual(180)
+  })
+  it('「」 같은 CJK 부호·전각 문자는 1단위로 센다', () => {
+    // 4글자(한글 2 + 「」) = 4단위 → 길이 36px 에 9px 로 딱 들어가 자르지 않음
+    expect(spineTitle('「가나」', 36, 30)).toEqual({ text: '「가나」', fontPx: 9 })
+    // 0.6 이면 들어갔겠지만 1단위면 길이 35px 에서는 잘린다
+    expect(spineTitle('「가나」', 35, 30).text.endsWith('…')).toBe(true)
+    expect(spineTitle('Ａ', 8, 30).text).toBe('…')
   })
   it('영어는 한글보다 좁게 친다', () => {
     const en = spineTitle('The Remains of the Day', 200, 30).fontPx
