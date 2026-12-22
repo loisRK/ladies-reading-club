@@ -42,4 +42,16 @@ describe('SpineShelf', () => {
     rerender(wrap(<SpineShelf books={[makeBook(1, '하나'), makeBook(2, '둘')]} />))
     expect(scroll.scrollLeft).toBe(500)
   })
+
+  it('처음 그릴 때도 오른쪽 끝으로 간다', () => {
+    const orig = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth')
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { value: 400, configurable: true })
+    try {
+      render(wrap(<SpineShelf books={[makeBook(1, '하나')]} />))
+      expect(screen.getByTestId('spine-scroll').scrollLeft).toBe(400)
+    } finally {
+      if (orig) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', orig)
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth
+    }
+  })
 })

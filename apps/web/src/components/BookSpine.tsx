@@ -8,12 +8,14 @@ const SPINE_BG = ['bg-spine-0', 'bg-spine-1', 'bg-spine-2', 'bg-spine-3', 'bg-sp
 
 /** 책등 한 권. `scale` 은 두께·높이 배율 (내 책장 0.75). */
 export function BookSpine({ book, scale = 1 }: { book: LibraryBook; scale?: number }) {
-  const [failed, setFailed] = useState(false)
+  // 실패 표시는 어느 주소가 실패했는지로 기억 → 주소가 바뀌면 자동으로 다시 시도
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const failed = failedUrl === book.coverUrl
   const w = Math.round(spineThickness(book.pageCount) * scale)
   const h = Math.round(spineHeight({ id: book.id, isbn: book.state.book.isbn }) * scale)
   const title = spineTitle(book.title, h - 16, w)
   const showCover = book.coverUrl !== null && !failed
-  const colorClass = showCover ? '' : SPINE_BG[spineColorIndex(book.id)]
+  const colorClass = SPINE_BG[spineColorIndex(book.id)]
 
   return (
     <li className="shrink-0">
@@ -25,7 +27,7 @@ export function BookSpine({ book, scale = 1 }: { book: LibraryBook; scale?: numb
       >
         {showCover && book.coverUrl && (
           <>
-            <img src={book.coverUrl} alt="" hidden onError={() => setFailed(true)} />
+            <img src={book.coverUrl} alt="" hidden onError={() => setFailedUrl(book.coverUrl)} />
             <span
               data-testid="spine-cover"
               className="absolute inset-0"
@@ -43,7 +45,7 @@ export function BookSpine({ book, scale = 1 }: { book: LibraryBook; scale?: numb
         <span
           aria-hidden="true"
           data-testid="spine-title"
-          className="absolute inset-0 flex items-center justify-center font-bold text-white"
+          className="absolute inset-0 flex items-center justify-center font-bold text-ink [text-shadow:0_1px_3px_var(--black)]"
           style={{
             writingMode: 'vertical-rl',
             whiteSpace: 'nowrap',

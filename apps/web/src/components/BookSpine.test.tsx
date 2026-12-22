@@ -81,4 +81,28 @@ describe('BookSpine', () => {
     expect(screen.queryByTestId('spine-cover')).toBeNull()
     expect(screen.getByRole('link').className).toContain(`bg-spine-${spineColorIndex(7)}`)
   })
+
+  it('단색 바탕이 늘 깔려 있다 (그림이 있어도)', () => {
+    renderSpine(makeBook())
+    expect(screen.getByRole('link').className).toContain(`bg-spine-${spineColorIndex(7)}`)
+  })
+
+  it('제목에 그림자와 토큰 글자색', () => {
+    renderSpine(makeBook())
+    const cls = screen.getByTestId('spine-title').className
+    expect(cls).toContain('text-ink')
+    expect(cls).toContain('text-shadow')
+  })
+
+  it('실패 뒤 표지 주소가 바뀌면 그림이 다시 나온다', () => {
+    const { container, rerender } = renderSpine(makeBook())
+    fireEvent.error(container.querySelector('img') as HTMLImageElement)
+    expect(screen.queryByTestId('spine-cover')).toBeNull()
+    rerender(
+      <MemoryRouter>
+        <BookSpine book={makeBook({ coverUrl: 'https://x/new.jpg' })} />
+      </MemoryRouter>,
+    )
+    expect(screen.getByTestId('spine-cover').style.backgroundImage).toContain('https://x/new.jpg')
+  })
 })
