@@ -4,7 +4,7 @@
 -- params: 문구에 넣을 이름·제목과 book_id(문자열)만. 배송 정보 등 개인정보 금지.
 -- 알림 넣기가 실패해도 원래 트랜잭션(책 버튼)은 성공해야 한다 → 예외를 잡아 경고만 (0012와 같은 방식).
 
-create function public._events_push() returns trigger
+create or replace function public._events_push() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_title   text;
@@ -113,6 +113,7 @@ begin
 end $$;
 revoke execute on function public._events_push() from public, anon, authenticated;
 
+drop trigger if exists events_push on public.events;
 create trigger events_push
   after insert on public.events
   for each row execute function public._events_push();

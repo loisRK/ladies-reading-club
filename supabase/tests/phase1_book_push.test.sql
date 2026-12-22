@@ -2,7 +2,7 @@
 -- 각 RPC 전에 발신함을 비우고, 뒤에 (받는 사람:종류) 목록을 비교한다.
 -- postgres로 실행하고 request.jwt.claims로 로그인한 멤버를 바꾼다 (발신함을 읽기 위해).
 begin;
-select plan(45);
+select plan(47);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000f1', 'bori.p@example.com',   '{"full_name":"보리P"}'),
@@ -235,7 +235,7 @@ select is((select status::text from public.books where id = current_setting('t.g
 select is((select count(*)::int from public.push_outbox), 0, 'push-error-keeps-rpc: 발신함 0건');
 alter table public.push_outbox drop constraint t_block;
 
--- ===== 같은 사람에게는 한 번만, 본인 제외 =====
+-- ===== 본인 제외 =====
 select is((select count(*)::int from self_push), 0, 'actor-never-notified: 모든 사례에서 본인에게 간 알림 없음');
 
 -- 트리거 함수는 클라이언트가 직접 못 부름
@@ -243,6 +243,12 @@ select is(has_function_privilege('authenticated', 'public._events_push()', 'exec
   'authenticated는 _events_push 실행 불가');
 select is(has_function_privilege('anon', 'public._events_push()', 'execute'), false,
   'anon은 _events_push 실행 불가');
+
+-- 배지 수 함수도 클라이언트가 직접 못 부름
+select ok(not has_function_privilege('authenticated', 'public.incoming_count(uuid)', 'execute'),
+  'authenticated는 incoming_count 실행 불가');
+select ok(not has_function_privilege('anon', 'public.incoming_count(uuid)', 'execute'),
+  'anon은 incoming_count 실행 불가');
 
 select * from finish();
 rollback;

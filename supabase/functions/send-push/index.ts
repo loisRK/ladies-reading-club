@@ -65,12 +65,17 @@ function stringParams(v: unknown): Record<string, string> {
 
 // 받을 책 수(앱 아이콘 배지). 실패하면 null — 배지는 건드리지 않고 알림은 보낸다.
 async function countIncoming(admin: Admin, memberId: string): Promise<number | null> {
-  const { data, error } = await admin.rpc('incoming_count', { p_member: memberId })
-  if (error) {
-    console.warn('badge count failed', error.code)
+  try {
+    const { data, error } = await admin.rpc('incoming_count', { p_member: memberId })
+    if (error) {
+      console.warn('badge count failed', error.code)
+      return null
+    }
+    return typeof data === 'number' ? data : null
+  } catch {
+    console.warn('badge count failed')
     return null
   }
-  return typeof data === 'number' ? data : null
 }
 
 async function handleOutbox(outboxId: number, req: Request): Promise<Response> {
@@ -111,7 +116,10 @@ async function handleOutbox(outboxId: number, req: Request): Promise<Response> {
     if (rows.length > 0) {
       webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate)
       const { title, body } = pushText(kind, locale, stringParams(row.params))
-      const payload = JSON.stringify({ title, body, url: outboxUrl(kind, stringParams(row.params)),
+      const payload = JSON.stringify({
+        title,
+        body,
+        url: outboxUrl(kind, stringParams(row.params)),
         ...badgeField(await countIncoming(admin, row.recipient_id)),
       })
       counts = await deliver(admin, rows, payload)
