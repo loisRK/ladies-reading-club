@@ -227,7 +227,7 @@ export const en: Record<MessageKey, string> = {
   'home.send.title': '📦 To send',
   'home.send.to': 'To {to}',
   'home.send.toOwner': 'To {to} (back to the owner)',
-  'home.send.wait': 'This goes away once {to} gets it',
+  'home.send.wait': 'These go away once {to} receives them',
   'home.reading.title': '📖 Reading now',
   'home.holding.title': '🏠 Keeping',
   'home.holding.line': "You're keeping this one",

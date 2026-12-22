@@ -42,7 +42,9 @@ export function ShippingBlock({ name, shipping }: { name: string; shipping: Ship
         {shipping.addressDetail && <Row label="shipping.addressDetail" value={shipping.addressDetail} />}
       </dl>
       <Button className="w-full" onClick={() => void copy(shipping)}>{t('home.copyAddress')}</Button>
-      {result && <Note>{t(result === 'copied' ? 'home.copied' : 'home.copyFailed')}</Note>}
+      <div role="status">
+        {result && <p className="text-sm text-ink-2">{t(result === 'copied' ? 'home.copied' : 'home.copyFailed')}</p>}
+      </div>
     </div>
   )
 }

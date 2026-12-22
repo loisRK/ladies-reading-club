@@ -14,7 +14,7 @@ create function pg_temp.uid(p_nick text) returns uuid language sql as $$
   select (case p_nick
     when '보리' then '00000000-0000-0000-0000-0000000000e1' when '모모' then '00000000-0000-0000-0000-0000000000e2'
     when '두부' then '00000000-0000-0000-0000-0000000000e3' when '콩이' then '00000000-0000-0000-0000-0000000000e4'
-    else '00000000-0000-0000-0000-0000000000e4' end)::uuid $$;
+    else null end)::uuid $$;
 create function pg_temp.act(p_nick text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(p_nick), 'role', 'authenticated')::text, true) $$;
 create function pg_temp.seen(p_nick text) returns bigint language sql as $$

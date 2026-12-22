@@ -35,6 +35,7 @@ describe('ShippingBlock', () => {
     render(<ShippingBlock name="모모" shipping={ship} />)
     fireEvent.click(screen.getByRole('button', { name: t('home.copyAddress') }))
     await waitFor(() => expect(screen.getByText(t('home.copied'))).toBeInTheDocument())
+    expect(screen.getByRole('status')).toHaveTextContent(t('home.copied'))
     expect(writeText).toHaveBeenCalledTimes(1)
     expect(writeText).toHaveBeenCalledWith(shippingCopyText(ship))
   })
@@ -44,6 +45,7 @@ describe('ShippingBlock', () => {
     render(<ShippingBlock name="모모" shipping={ship} />)
     fireEvent.click(screen.getByRole('button', { name: t('home.copyAddress') }))
     await waitFor(() => expect(screen.getByText(t('home.copyFailed'))).toBeInTheDocument())
+    expect(screen.getByRole('status')).toHaveTextContent(t('home.copyFailed'))
   })
 
   it('copy-fails: writeText 가 reject 되어도 실패 문구', async () => {
