@@ -159,6 +159,9 @@ create table member_shipping (
 
 -- 0011: 알림 발신함. 문구는 저장하지 않고 보낼 때 받는 사람 locale로 만든다.
 create type push_kind     as enum ('member_waiting','member_approved');
+-- 0018: 책 알림 7종 추가 (별도 마이그레이션 — add value는 같은 트랜잭션에서 못 씀)
+--   alter type push_kind add value 'book_coming' | 'book_requested' | 'book_received' | 'book_receiver_changed'
+--                                | 'book_request_canceled' | 'book_reclaim' | 'book_registered';
 create type outbox_status as enum ('pending','sent','failed','skipped');
 
 create table push_outbox (
@@ -297,6 +300,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `finish_outbox(p_id bigint, p_status outbox_status, p_error text default null)` | send-push (service_role) | 결과 기록 (`sent`면 `sent_at`). `last_error`에는 상태 코드 등만 |
 | `retry_outbox() → int` | pg_cron `outbox-retry` (매 1분) | 먼저 만든 지 1일 넘은 pending/failed 행을 `skipped`(`last_error='expired'`)로 표시한 뒤, 잡을 수 있고 만든 지 30초 넘은 행을 다시 `_dispatch_outbox`. 보낸 건수 반환 |
 | (크론) `cron-history-cleanup` | pg_cron 매일 03:15 UTC | `cron.job_run_details`에서 7일 지난 실행 기록 삭제 (1분 크론 기록이 무료 DB 용량을 채우지 않게) |
+| `incoming_count(p_member uuid) → int` | send-push (service_role만) | 그 사람이 받을 책 수 = `pass_to_id`가 그 사람이고 상태가 `READY_TO_PASS`·`IN_TRANSIT`·`RETURNING`인 책 수. 알림 아이콘 숫자로 쓰임. 웹 `incomingCount`와 같은 사례 표로 테스트 |
 | `_trim_ws(p text) → text` | `save_shipping` | 앞뒤 공백 제거. TS `normalizeShipping`과 같은 문자 집합 |
 | `_events_push()` | `events` AFTER INSERT 트리거 `events_push` (0019) | 아래 "책 알림" 표대로 받는 사람을 골라 `_enqueue_push`. 실패해도 경고만 |
 
