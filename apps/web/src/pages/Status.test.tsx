@@ -54,12 +54,23 @@ describe('Status', () => {
     setup()
     const row = (await screen.findByRole('link', { name: /궤도/ })).closest('tr') as HTMLElement
     expect(screen.getByText(t('status.stat.circulating'))).toBeInTheDocument()
+    // 숫자는 이름 위에 고정 (뒤집힌 배치로 숫자가 밀려 올라가지 않음)
+    for (const k of ['circulating', 'toHandOver', 'month']) {
+      const box = screen.getByTestId(`stat-${k}`)
+      expect(box.className).not.toContain('flex-col-reverse')
+      expect(box.className).toContain('justify-start')
+      expect(box.querySelector('dd')?.className).toContain('order-1')
+    }
     expect(screen.getByRole('radio', { name: t('status.view.grid') })).toBeChecked()
     expect(within(row).getByText(t('status.cell.home'))).toBeInTheDocument()
     expect(within(row).getByText(t('status.cell.separate'))).toBeInTheDocument()
     expect(within(row).getByText('1/2')).toBeInTheDocument()
     const whale = screen.getByRole('link', { name: /고래/ }).closest('tr') as HTMLElement
     expect(within(whale).getByText(`${t('status.cell.queue')} 1`)).toBeInTheDocument()
+    // 순번 숫자는 표시와 한 줄로 붙어 있다 (위첨자·줄바꿈 없음)
+    const mark = within(whale).getByText('⏳', { exact: false })
+    expect(mark.className).toContain('whitespace-nowrap')
+    expect(mark.querySelector('sup')).toBeNull()
   })
 
   it('pagination: 10권씩, 이전·다음', async () => {

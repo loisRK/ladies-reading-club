@@ -135,7 +135,17 @@ export function Home() {
       <main className="flex flex-col gap-6 p-4">
         <header className="flex flex-col gap-1.5">
           <p className="text-xs font-bold tracking-wider text-ink-2 uppercase">{formatSeoulFullDate(new Date(), currentLocale())}</p>
-          {sections && meId ? greeting(todoCount(sections)) : <h1 className="text-[38px] leading-[1.1] font-black tracking-tight">{t('home.title')}</h1>}
+          {sections && meId ? (
+            greeting(todoCount(sections))
+          ) : failed ? (
+            <h1 className="text-[38px] leading-[1.1] font-black tracking-tight">{t('home.title')}</h1>
+          ) : (
+            // 불러오는 동안: '할 일' 글자를 잠깐 보였다 바꾸지 않고, 인사말 두 줄 자리만 잡아 둔다
+            <h1 data-testid="greeting-placeholder" className="text-[38px] leading-[1.1] font-black tracking-tight">
+              <span className="sr-only">{t('home.title')}</span>
+              <span aria-hidden="true" className="block h-[2lh] w-2/3 animate-pulse rounded-lg bg-indigo" />
+            </h1>
+          )}
         </header>
 
         {recap && recapShown && (

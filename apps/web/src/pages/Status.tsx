@@ -28,9 +28,9 @@ function CellMark({ cell }: { cell: Cell }) {
   const label = t(`status.cell.${cell.kind}` as MessageKey)
   return (
     <>
-      <span aria-hidden="true" className={cell.kind === 'none' ? 'text-ink-3' : ''}>
+      <span aria-hidden="true" className={`inline-flex items-baseline whitespace-nowrap ${cell.kind === 'none' ? 'text-ink-3' : ''}`}>
         {EMOJI[cell.kind]}
-        {cell.kind === 'queue' && <sup className="text-[10px] font-bold">{cell.n}</sup>}
+        {cell.kind === 'queue' && <span className="ml-0.5 text-xs font-bold">{cell.n}</span>}
       </span>
       <span className="sr-only">{cell.kind === 'queue' ? `${label} ${cell.n}` : label}</span>
     </>
@@ -49,7 +49,7 @@ function Grid({ books, members, me }: { books: LibraryBook[]; members: Member[];
             <tr>
               <th scope="col" className="sticky left-0 z-10 bg-canvas px-2 py-2 text-left text-xs text-ink-2">{t('status.col.book')}</th>
               {members.map((m) => (
-                <th key={m.id} scope="col" className={`min-w-11 px-1 py-2 text-xs font-bold ${col(m.id)}`}>{m.name}</th>
+                <th key={m.id} scope="col" className={`min-w-11 px-1 py-2 text-xs font-bold whitespace-nowrap ${col(m.id)}`}>{m.name}</th>
               ))}
               <th scope="col" className="px-2 py-2 text-xs text-ink-2">{t('status.col.read')}</th>
             </tr>
@@ -64,11 +64,11 @@ function Grid({ books, members, me }: { books: LibraryBook[]; members: Member[];
                   </Link>
                 </th>
                 {members.map((m) => (
-                  <td key={m.id} className={`border-t border-line px-1 py-2 text-base ${col(m.id)}`}>
+                  <td key={m.id} className={`min-w-11 border-t border-line px-1 py-2 text-base whitespace-nowrap ${col(m.id)}`}>
                     <CellMark cell={cellOf(b.state, m.id)} />
                   </td>
                 ))}
-                <td className="border-t border-line px-2 py-2 text-xs text-ink-2">
+                <td className="border-t border-line px-2 py-2 text-xs whitespace-nowrap text-ink-2">
                   {members.filter((m) => Object.hasOwn(b.state.readers, m.id)).length}/{members.length}
                 </td>
               </tr>
@@ -229,9 +229,10 @@ export function Status() {
           <>
             <dl className="grid grid-cols-3 gap-2 rounded-lg bg-indigo p-4 text-center">
               {([['circulating', stats.circulating], ['toHandOver', stats.toHandOver], ['month', stats.finishedThisMonth]] as const).map(([k, n]) => (
-                <div key={k} className="flex flex-col-reverse gap-1">
-                  <dt className="text-xs text-ink-2">{t(`status.stat.${k}`)}</dt>
-                  <dd className="text-3xl font-black">{n}</dd>
+                // 숫자를 위에 고정: 이름이 두 줄로 꺾여도 숫자 높이는 셋이 같다
+                <div key={k} data-testid={`stat-${k}`} className="flex flex-col justify-start gap-1">
+                  <dt className="order-2 text-xs leading-tight text-balance text-ink-2">{t(`status.stat.${k}`)}</dt>
+                  <dd className="order-1 text-3xl leading-none font-black">{n}</dd>
                 </div>
               ))}
             </dl>
