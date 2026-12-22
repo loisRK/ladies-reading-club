@@ -31,7 +31,7 @@ set local role authenticated;
 
 -- ===== 책 A: 보리가 읽는 중으로 등록 =====
 select pg_temp.act('보리');
-select set_config('t.a', public.register_book('979-A', '가상책A', null, null, null,
+select set_config('t.a', public.register_book('9790000000065', '가상책A', null, null, null,
   '00000000-0000-0000-0000-0000000000f1', 'READ_NOW')::text, true);
 select is(pg_temp.rel('t.a', '보리'), 'READING', 'A: 보리 READING');
 select is(pg_temp.rel('t.a', '모모'), 'NONE', 'A: 모모 NONE');
@@ -80,7 +80,7 @@ select is(pg_temp.rel('t.a', '보리'), 'SHELVED/read', 'A: 돌아온 책 보리
 
 -- ===== 책 B: 콩이가 안 읽은 채 등록(첫 대출) =====
 select pg_temp.act('콩이');
-select set_config('t.b', public.register_book('979-B', '가상책B', null, null, null,
+select set_config('t.b', public.register_book('9790000000066', '가상책B', null, null, null,
   '00000000-0000-0000-0000-0000000000f4', 'LEND_FIRST')::text, true);
 select is(pg_temp.rel('t.b', '콩이'), 'SHELVED', 'B: 콩이 SHELVED (안 읽음)');
 select is(public.read_started_at(pg_temp.bid('t.b'), '00000000-0000-0000-0000-0000000000f4'), null,
@@ -96,7 +96,7 @@ select is(public.read_started_at(pg_temp.bid('t.b'), '00000000-0000-0000-0000-00
 
 -- ===== 책 C: 보리 책(이미 읽음), 두부가 따로 읽음 =====
 select pg_temp.act('보리');
-select set_config('t.c', public.register_book('979-C', '가상책C', null, null, null,
+select set_config('t.c', public.register_book('9790000000067', '가상책C', null, null, null,
   '00000000-0000-0000-0000-0000000000f1', 'ALREADY_READ')::text, true);
 select is(pg_temp.rel('t.c', '보리'), 'SHELVED/read', 'C: 보리 SHELVED, 읽음');
 select pg_temp.act('두부'); select public.mark_read_separately(pg_temp.bid('t.c'));
@@ -109,7 +109,7 @@ select isnt((select finished_at from public.member_book_status
 
 -- ===== 책 D: 신청 후 전달 중(READY_TO_PASS)에 신청한 대기자 =====
 select pg_temp.act('보리');
-select set_config('t.d', public.register_book('979-D', '가상책D', null, null, null,
+select set_config('t.d', public.register_book('9790000000068', '가상책D', null, null, null,
   '00000000-0000-0000-0000-0000000000f1', 'ALREADY_READ')::text, true);
 select pg_temp.act('모모'); select public.request_book(pg_temp.bid('t.d'));
 select is(pg_temp.rel('t.d', '모모'), 'TO_RECEIVE', 'D: 집에 있는 책을 신청하면 바로 TO_RECEIVE');
@@ -124,7 +124,7 @@ select is(public.read_started_at(pg_temp.bid('t.d'), '00000000-0000-0000-0000-00
 
 -- ===== 책 F: 보리가 모모를 주인으로 대신 등록 (READ_NOW) =====
 select pg_temp.act('보리');
-select set_config('t.f', public.register_book('979-F', '가상책F', null, null, null,
+select set_config('t.f', public.register_book('9790000000070', '가상책F', null, null, null,
   '00000000-0000-0000-0000-0000000000f2', 'READ_NOW')::text, true);
 select is((select e.created_at from public.events e where e.book_id = pg_temp.bid('t.f') and e.type = 'REGISTER'),
   public.read_started_at(pg_temp.bid('t.f'), '00000000-0000-0000-0000-0000000000f2'),
@@ -132,7 +132,7 @@ select is((select e.created_at from public.events e where e.book_id = pg_temp.bi
 
 -- ===== 모임에서 뺀 책, pending, 권한 =====
 select pg_temp.act('보리');
-select set_config('t.e', public.register_book('979-E', '가상책E', null, null, null,
+select set_config('t.e', public.register_book('9790000000069', '가상책E', null, null, null,
   '00000000-0000-0000-0000-0000000000f1', 'ALREADY_READ')::text, true);
 select public.archive_book(pg_temp.bid('t.e'));
 select is((select count(*)::int from public.member_book_status where book_id = pg_temp.bid('t.e')), 0,

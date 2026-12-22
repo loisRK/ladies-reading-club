@@ -41,7 +41,7 @@ update public.members set status = 'active' where id in ('00000000-0000-0000-000
 
 -- T6
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100010, 'T6:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
+  (100010, '9784207833611', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100010, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
   (100010, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
@@ -58,7 +58,7 @@ select is(pg_temp.events(100010), array['RECLAIM']::text[], 'T6: events');
 
 -- T6-owner-unread
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100020, 'T6-owner-unread:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
+  (100020, '9781756458903', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100020, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
@@ -74,7 +74,7 @@ select is(pg_temp.events(100020), array['RECLAIM']::text[], 'T6-owner-unread: ev
 
 -- deny-reclaim-notOwner
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100030, 'deny-reclaim-notOwner:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
+  (100030, '9786006830374', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100030, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
   (100030, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
@@ -91,7 +91,7 @@ select is(pg_temp.events(100030), '{}'::text[], 'deny-reclaim-notOwner 그대로
 
 -- deny-reclaim-notHolding
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100040, 'deny-reclaim-notHolding:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+  (100040, '9784358205615', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100040, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
@@ -107,7 +107,7 @@ select is(pg_temp.events(100040), '{}'::text[], 'deny-reclaim-notHolding 그대�
 
 -- deny-pending-reclaim
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100050, 'deny-pending-reclaim:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
+  (100050, '9784404643493', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100050, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
   (100050, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');

@@ -37,3 +37,19 @@ export function validateBookInfo(i: BookInfoInput): BookInfoCheck {
   }
   return { ok: true }
 }
+
+export type RegisterInfoInput = BookInfoInput & { isbn: string | null }
+
+export type RegisterInfoCheck = { ok: true } | { ok: false; field: keyof RegisterInfoInput }
+
+export function normalizeRegisterInfo(i: RegisterInfoInput): RegisterInfoInput {
+  return { ...normalizeBookInfo(i), isbn: trimOrNull(i.isbn) }
+}
+
+/** 이미 normalizeRegisterInfo를 거친 값을 검사한다. DB register_book(0016)과 같은 규칙. */
+export function validateRegisterInfo(i: RegisterInfoInput): RegisterInfoCheck {
+  const base = validateBookInfo(i)
+  if (!base.ok) return base
+  if (i.isbn !== null && !/^\d{13}$/.test(i.isbn)) return { ok: false, field: 'isbn' }
+  return { ok: true }
+}
