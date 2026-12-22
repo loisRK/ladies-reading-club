@@ -6,6 +6,7 @@
 // 사용법:
 //   node scripts/gen-pgtap-scenarios.mjs [--actions register,request,…] [--input <json>] [--out <dir>]
 // --actions를 주면 그 행동의 파일만 다시 쓴다. 출력은 결정적(같은 입력 → 같은 바이트).
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,8 +37,11 @@ function memberId(name) {
   return id
 }
 
-/** 시나리오 안의 ISBN 기호("A")를 시나리오끼리 겹치지 않는 실제 문자열로. */
-const isbnOf = (scenarioId, symbol) => (symbol === null ? null : `${scenarioId}:${symbol}`)
+/** 시나리오 안의 ISBN 기호("A")를 시나리오끼리 겹치지 않는 13자리 숫자로 (register_book이 ISBN 형식을 검사함). 같은 입력 → 같은 값. */
+const isbnOf = (scenarioId, symbol) =>
+  symbol === null
+    ? null
+    : `978${(BigInt(`0x${createHash('sha1').update(`${scenarioId}:${symbol}`).digest('hex').slice(0, 12)}`) % 10_000_000_000n).toString().padStart(10, '0')}`
 
 /** 완독자 기대값: 멤버 순서(uuid 순)로 정렬한 "이름:방식". */
 const readersArray = (readers) =>

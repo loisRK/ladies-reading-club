@@ -42,13 +42,13 @@ update public.members set status = 'active' where id in ('00000000-0000-0000-000
 -- T1
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
-select lives_ok($$select set_config('scn.book', public.register_book('T1:A', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'READ_NOW')::text, true)$$, 'T1: 성공');
+select lives_ok($$select set_config('scn.book', public.register_book('9789384466825', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'READ_NOW')::text, true)$$, 'T1: 성공');
 reset role;
 select is(pg_temp.status(nullif(current_setting('scn.book', true), '')::bigint), 'READING', 'T1: status');
 select is(pg_temp.owner(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'T1: owner');
 select is(pg_temp.holder(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'T1: holder');
 select is(pg_temp.pass_to(nullif(current_setting('scn.book', true), '')::bigint), null, 'T1: passTo');
-select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), 'T1:A', 'T1: isbn');
+select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), '9789384466825', 'T1: isbn');
 select is(pg_temp.queue(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'T1: queue');
 select is(pg_temp.readers(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'T1: readers');
 select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint), array['REGISTER']::text[], 'T1: events');
@@ -56,13 +56,13 @@ select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint),
 -- T1-other-owner
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}';
-select lives_ok($$select set_config('scn.book', public.register_book('T1-other-owner:A', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'READ_NOW')::text, true)$$, 'T1-other-owner: 성공');
+select lives_ok($$select set_config('scn.book', public.register_book('9786076921924', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'READ_NOW')::text, true)$$, 'T1-other-owner: 성공');
 reset role;
 select is(pg_temp.status(nullif(current_setting('scn.book', true), '')::bigint), 'READING', 'T1-other-owner: status');
 select is(pg_temp.owner(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'T1-other-owner: owner');
 select is(pg_temp.holder(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'T1-other-owner: holder');
 select is(pg_temp.pass_to(nullif(current_setting('scn.book', true), '')::bigint), null, 'T1-other-owner: passTo');
-select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), 'T1-other-owner:A', 'T1-other-owner: isbn');
+select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), '9786076921924', 'T1-other-owner: isbn');
 select is(pg_temp.queue(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'T1-other-owner: queue');
 select is(pg_temp.readers(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'T1-other-owner: readers');
 select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint), array['REGISTER']::text[], 'T1-other-owner: events');
@@ -70,13 +70,13 @@ select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint),
 -- T2
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
-select lives_ok($$select set_config('scn.book', public.register_book('T2:A', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'ALREADY_READ')::text, true)$$, 'T2: 성공');
+select lives_ok($$select set_config('scn.book', public.register_book('9787149800522', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'ALREADY_READ')::text, true)$$, 'T2: 성공');
 reset role;
 select is(pg_temp.status(nullif(current_setting('scn.book', true), '')::bigint), 'AT_HOME', 'T2: status');
 select is(pg_temp.owner(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'T2: owner');
 select is(pg_temp.holder(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'T2: holder');
 select is(pg_temp.pass_to(nullif(current_setting('scn.book', true), '')::bigint), null, 'T2: passTo');
-select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), 'T2:A', 'T2: isbn');
+select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), '9787149800522', 'T2: isbn');
 select is(pg_temp.queue(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'T2: queue');
 select is(pg_temp.readers(nullif(current_setting('scn.book', true), '')::bigint), array['보리:CIRCULATION']::text[], 'T2: readers');
 select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint), array['REGISTER']::text[], 'T2: events');
@@ -98,14 +98,14 @@ select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint),
 -- deny-register-ownerNotActive
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
-select throws_ok($$select set_config('scn.book', public.register_book('deny-register-ownerNotActive:A', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b005', 'READ_NOW')::text, true)$$, 'P0001', 'error.ownerNotActive', 'deny-register-ownerNotActive: error.ownerNotActive');
+select throws_ok($$select set_config('scn.book', public.register_book('9782523616324', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b005', 'READ_NOW')::text, true)$$, 'P0001', 'error.ownerNotActive', 'deny-register-ownerNotActive: error.ownerNotActive');
 reset role;
 select is((select count(*) from public.books where id < 100000), 4::bigint, 'deny-register-ownerNotActive: 책이 생기지 않음');
 
 -- deny-pending-register
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b005","role":"authenticated"}';
-select throws_ok($$select set_config('scn.book', public.register_book('deny-pending-register:A', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b005', 'READ_NOW')::text, true)$$, 'P0001', 'error.notActiveMember', 'deny-pending-register: error.notActiveMember');
+select throws_ok($$select set_config('scn.book', public.register_book('9780907522367', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b005', 'READ_NOW')::text, true)$$, 'P0001', 'error.notActiveMember', 'deny-pending-register: error.notActiveMember');
 reset role;
 select is((select count(*) from public.books where id < 100000), 4::bigint, 'deny-pending-register: 책이 생기지 않음');
 

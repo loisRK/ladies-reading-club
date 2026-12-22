@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
+import { searchBooks } from './bookSearch'
 import { fetchBookEvents, fetchLibrary } from './library'
 import { fetchMe, fetchMemberOverview, fetchMyShipping } from './members'
 
 export const qk = { me: ['me'], shipping: ['shipping'], overview: ['overview'],
   library: ['library'],
   bookEvents: (id: number) => ['bookEvents', id],
+  bookSearch: (q: string) => ['bookSearch', q],
 } as const
 
 export function useMe(enabled = true) {
@@ -25,4 +27,14 @@ export function useLibrary() {
 
 export function useBookEvents(id: number) {
   return useQuery({ queryKey: qk.bookEvents(id), queryFn: () => fetchBookEvents(id) })
+}
+
+export function useBookSearch(q: string) {
+  return useQuery({
+    queryKey: qk.bookSearch(q),
+    queryFn: () => searchBooks(q),
+    enabled: q.trim() !== '',
+    staleTime: 5 * 60 * 1000,
+    retry: 0,
+  })
 }

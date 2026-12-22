@@ -135,6 +135,75 @@
         "coverUrl": ""
       },
       "ok": true
+    },
+    {
+      "id": "isbn-ok",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "",
+        "isbn": "9788982819278"
+      },
+      "ok": true
+    },
+    {
+      "id": "isbn-trim",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "",
+        "isbn": " 9788982819278 "
+      },
+      "ok": true
+    },
+    {
+      "id": "isbn-empty",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "",
+        "isbn": ""
+      },
+      "ok": true
+    },
+    {
+      "id": "isbn-12",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "",
+        "isbn": "978898281927"
+      },
+      "ok": false,
+      "field": "isbn"
+    },
+    {
+      "id": "isbn-dash",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "",
+        "isbn": "978-89-8281-927-8"
+      },
+      "ok": false,
+      "field": "isbn"
+    },
+    {
+      "id": "isbn-x",
+      "input": {
+        "title": "고래",
+        "author": "",
+        "publisher": "",
+        "coverUrl": "",
+        "isbn": "978898281927X"
+      },
+      "ok": false,
+      "field": "isbn"
     }
   ]
 }

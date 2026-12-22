@@ -20,8 +20,8 @@ const book = (over: Partial<B> & { id: number }): B => ({
   title: `책${over.id}`, updated_at: '2026-12-01T00:00:00Z', ...over,
 })
 const members = [
-  { id: 'bori', display_name: '보리' },
-  { id: 'momo', display_name: '모모' },
+  { id: 'bori', display_name: '보리', status: 'active' as const },
+  { id: 'momo', display_name: '모모', status: 'active' as const },
 ]
 const lib = (books: B[]) => buildLibrary({ books, requests: [], reads: [], members })
 const books = [
@@ -29,6 +29,8 @@ const books = [
   book({ id: 2, title: '고래', author: '천명관', owner_id: 'momo', holder_id: 'momo', status: 'READING', created_at: '2026-12-03T00:00:00Z' }),
   book({ id: 3, title: '0 영 ZERO 零', owner_id: 'momo', holder_id: 'momo', created_at: '2026-12-02T00:00:00Z' }),
 ]
+
+const cardLinks = () => screen.getAllByRole('link').filter((l) => l.getAttribute('href')?.startsWith('/books/'))
 
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>
@@ -58,7 +60,7 @@ describe('Shelf', () => {
     await screen.findByRole('link', { name: /궤도/ })
     expect(screen.getAllByRole('radio')).toHaveLength(5)
     expect(screen.getByRole('radio', { name: t('shelf.filter.all') })).toBeChecked()
-    const order = screen.getAllByRole('link').map((l) => l.getAttribute('href'))
+    const order = cardLinks().map((l) => l.getAttribute('href'))
     expect(order).toEqual(['/books/2', '/books/3', '/books/1'])
   })
 
@@ -66,7 +68,7 @@ describe('Shelf', () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
     fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.reading') }))
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(cardLinks()).toHaveLength(1)
     expect(screen.getByRole('link', { name: /고래/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.mine') }))
     expect(screen.getByRole('link', { name: /궤도/ })).toBeInTheDocument()
@@ -79,14 +81,14 @@ describe('Shelf', () => {
     const box = screen.getByRole('searchbox')
     expect(box).toHaveAttribute('type', 'search')
     fireEvent.change(box, { target: { value: '  zero ' } })
-    expect(screen.getAllByRole('link')).toHaveLength(1)
+    expect(cardLinks()).toHaveLength(1)
     expect(screen.getByRole('link', { name: /0 영 ZERO 零/ })).toBeInTheDocument()
   })
 
   it('카드 안에 버튼이 없고 카드는 링크 하나', async () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
-    const cards = screen.getAllByRole('link')
+    const cards = cardLinks()
     expect(cards).toHaveLength(3)
     for (const c of cards) expect(within(c).queryByRole('button')).toBeNull()
   })

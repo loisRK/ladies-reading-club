@@ -24,10 +24,10 @@ const book = (over: Partial<B> & { id: number }): B => ({
   title: `책${over.id}`, updated_at: '2026-12-01T00:00:00Z', ...over,
 })
 const members = [
-  { id: 'bori', display_name: '보리' },
-  { id: 'momo', display_name: '모모' },
-  { id: 'tofu', display_name: '두부' },
-  { id: 'kong', display_name: '콩이' },
+  { id: 'bori', display_name: '보리', status: 'active' as const },
+  { id: 'momo', display_name: '모모', status: 'active' as const },
+  { id: 'tofu', display_name: '두부', status: 'active' as const },
+  { id: 'kong', display_name: '콩이', status: 'active' as const },
 ]
 const read = (id: number, member: string, via: 'CIRCULATION' | 'SEPARATE', day: string) =>
   ({ book_id: id, member_id: member, via, finished_at: `2026-12-${day}T03:00:00Z`, finished_at_edited: false }) as LibraryRows['reads'][number]
@@ -158,7 +158,7 @@ describe('BookDetail', () => {
   it('HOLDING 줄은 받침에 맞는 조사 (밤톨이)', async () => {
     h.fetchLibrary.mockResolvedValue(buildLibrary(rows({
       books: [book({ id: 3, owner_id: 'momo', holder_id: 'chest', status: 'HOLDING' })],
-      members: [...members, { id: 'chest', display_name: '밤톨' }],
+      members: [...members, { id: 'chest', display_name: '밤톨', status: 'active' as const }],
     })))
     const lang = vi.spyOn(navigator, 'language', 'get').mockReturnValue('ko-KR')
     setup('/books/3')
@@ -204,5 +204,16 @@ describe('BookDetail', () => {
     await screen.findByText(t('book.ownerMine'))
     fireEvent.click(screen.getByRole('button', { name: t('book.back') }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/shelf'))
+  })
+
+  it('detail-shows-notice: 등록 직후 안내를 한 번 보여 준다', async () => {
+    setup('/books/1', { notice: 'register.done' })
+    expect(await screen.findByText(t('register.done'))).toBeInTheDocument()
+  })
+
+  it('notice 없으면 안내도 없다', async () => {
+    setup('/books/1')
+    await screen.findByText(t('book.ownerMine'))
+    expect(screen.queryByText(t('register.done'))).toBeNull()
   })
 })

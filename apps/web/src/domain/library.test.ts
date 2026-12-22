@@ -25,8 +25,8 @@ const book = (over: Partial<B> & { id: number }): B => ({
   ...over,
 })
 const members = [
-  { id: 'bori', display_name: '보리' },
-  { id: 'momo', display_name: '모모' },
+  { id: 'bori', display_name: '보리', status: 'active' as const },
+  { id: 'momo', display_name: '모모', status: 'active' as const },
 ]
 const rows = (over: Partial<LibraryRows>): LibraryRows => ({ books: [], requests: [], reads: [], members, ...over })
 
@@ -100,5 +100,22 @@ describe('buildLibrary', () => {
     )
     expect(lib.byId.get(1)).toMatchObject({ title: 'T', author: 'A', publisher: 'P', coverUrl: 'u' })
     expect(lib.byId.get(1)?.state.book).toEqual({ status: 'READING', owner: 'bori', holder: 'momo', passTo: 'bori', isbn: '9' })
+  })
+
+  it('activeMembers: active 만, 이름순', () => {
+    const lib = buildLibrary(
+      rows({
+        members: [
+          { id: 'tofu', display_name: '두부', status: 'active' },
+          { id: 'kong', display_name: '콩이', status: 'pending' },
+          { id: 'bori', display_name: '보리', status: 'active' },
+          { id: 'bam', display_name: '밤톨', status: 'removed' },
+        ],
+      }),
+    )
+    expect(lib.activeMembers).toEqual([
+      { id: 'tofu', name: '두부' },
+      { id: 'bori', name: '보리' },
+    ])
   })
 })

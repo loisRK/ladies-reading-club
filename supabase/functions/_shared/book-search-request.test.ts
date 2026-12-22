@@ -35,3 +35,12 @@ Deno.test('ISBN-10 → ISBN-13 변환 (0-306-40615-2 ↔ 978-0-306-40615-7)', ()
   assertEquals(parseBookSearchRequest({ mode: 'detail', isbn: '080442957X' }), { mode: 'detail', isbn: '9780804429573' })
   assertEquals(parseBookSearchRequest({ mode: 'detail', isbn: '97803064061X7' }), null)
 })
+
+Deno.test('find-mode: query 트림, 빈 값/101자 거부', () => {
+  assertEquals(parseBookSearchRequest({ mode: 'find', query: '  고래 ' }), { mode: 'find', query: '고래' })
+  assertEquals(parseBookSearchRequest({ mode: 'find', query: '' }), null)
+  assertEquals(parseBookSearchRequest({ mode: 'find', query: '  ' }), null)
+  assertEquals(parseBookSearchRequest({ mode: 'find', query: 'a'.repeat(101) }), null)
+  assertEquals(parseBookSearchRequest({ mode: 'find', query: 'a'.repeat(100) })?.mode, 'find')
+  assertEquals(parseBookSearchRequest({ mode: 'find' }), null)
+})

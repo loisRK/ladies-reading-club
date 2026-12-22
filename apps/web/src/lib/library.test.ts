@@ -53,7 +53,7 @@ beforeEach(() => {
   ])
   h.results.requests = ok([])
   h.results.reads = ok([])
-  h.results.members = ok([{ id: 'a', display_name: '보리' }])
+  h.results.members = ok([{ id: 'a', display_name: '보리', status: 'active' }])
   h.results.events = ok([])
 })
 

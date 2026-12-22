@@ -1,0 +1,48 @@
+{
+  "response": {
+    "request": {
+      "title": "기울어진 저택의 범죄",
+      "sort": "loan_count",
+      "direction": "desc",
+      "exactMatch": false,
+      "pageNo": 1,
+      "pageSize": 10,
+      "format": "json"
+    },
+    "numFound": 2,
+    "docs": [
+      {
+        "doc": {
+          "bookname": "기울어진 저택의 범죄 ",
+          "authors": "시마다 소지 지음 ;한희선 옮김",
+          "publisher": "시공사",
+          "publication_year": "2009",
+          "isbn13": "9788952754608",
+          "addition_symbol": "03830",
+          "vol": "",
+          "class_no": "833.6",
+          "class_nm": "문학 > 일본문학 > 소설",
+          "bookImageURL": "http://image.aladin.co.kr/product/343/73/cover/8952754603_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=2286244",
+          "loan_count": "1929"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "기울어진 저택의 범죄",
+          "authors": "시마다 소지 지음",
+          "publisher": "시공사",
+          "publication_year": "2009",
+          "isbn13": "9788952754708",
+          "addition_symbol": "03830",
+          "vol": "",
+          "class_no": "833.6",
+          "class_nm": "문학 > 일본문학 > 소설",
+          "bookImageURL": "",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=2444419",
+          "loan_count": "931"
+        }
+      }
+    ]
+  }
+}

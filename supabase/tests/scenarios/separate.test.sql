@@ -41,7 +41,7 @@ update public.members set status = 'active' where id in ('00000000-0000-0000-000
 
 -- T18
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100010, 'T18:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+  (100010, '9787733472758', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100010, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
@@ -57,7 +57,7 @@ select is(pg_temp.events(100010), array['SEPARATE_READ']::text[], 'T18: events')
 
 -- T18-queued
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100020, 'T18-queued:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+  (100020, '9784568650457', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.requests (book_id, member_id, requested_at) values
   (100020, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds'),
   (100020, '00000000-0000-0000-0000-00000000b004', timestamptz '2026-11-01 09:00:00+09' + interval '2 seconds');
@@ -76,7 +76,7 @@ select is(pg_temp.events(100020), array['SEPARATE_READ']::text[], 'T18-queued: e
 
 -- T18-as-passTo
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100030, 'T18-as-passTo:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
+  (100030, '9781177027238', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
 insert into public.requests (book_id, member_id, requested_at) values
   (100030, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds'),
   (100030, '00000000-0000-0000-0000-00000000b004', timestamptz '2026-11-01 09:00:00+09' + interval '2 seconds');
@@ -96,7 +96,7 @@ select is(pg_temp.events(100030), array['CANCEL', 'SEPARATE_READ']::text[], 'T18
 
 -- T18-as-passTo-holding
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100040, 'T18-as-passTo-holding:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
+  (100040, '9787522027174', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
 insert into public.requests (book_id, member_id, requested_at) values
   (100040, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds');
 insert into public.reads (book_id, member_id, via) values
@@ -115,7 +115,7 @@ select is(pg_temp.events(100040), array['CANCEL', 'SEPARATE_READ']::text[], 'T18
 
 -- T18-as-passTo-home
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100050, 'T18-as-passTo-home:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
+  (100050, '9787281935576', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
 insert into public.requests (book_id, member_id, requested_at) values
   (100050, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds');
 insert into public.reads (book_id, member_id, via) values
@@ -133,7 +133,7 @@ select is(pg_temp.events(100050), array['CANCEL', 'SEPARATE_READ']::text[], 'T18
 
 -- T18-owner-returning
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100060, 'T18-owner-returning:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'RETURNING', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001');
+  (100060, '9783243535058', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'RETURNING', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100060, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
@@ -149,7 +149,7 @@ select is(pg_temp.events(100060), array['SEPARATE_READ']::text[], 'T18-owner-ret
 
 -- deny-separate-isHolder
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100070, 'deny-separate-isHolder:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+  (100070, '9784735671719', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100070, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
@@ -165,7 +165,7 @@ select is(pg_temp.events(100070), '{}'::text[], 'deny-separate-isHolder 그대�
 
 -- deny-separate-alreadyRead
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100080, 'deny-separate-alreadyRead:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
+  (100080, '9781181114214', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'HOLDING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100080, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
   (100080, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
@@ -182,7 +182,7 @@ select is(pg_temp.events(100080), '{}'::text[], 'deny-separate-alreadyRead 그�
 
 -- deny-separate-archived
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100090, 'deny-separate-archived:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001', 'ARCHIVED', null, '00000000-0000-0000-0000-00000000b001');
+  (100090, '9781885377839', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001', 'ARCHIVED', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100090, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
@@ -198,7 +198,7 @@ select is(pg_temp.events(100090), '{}'::text[], 'deny-separate-archived 그대�
 
 -- deny-separate-futureDate
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100100, 'deny-separate-futureDate:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+  (100100, '9787013472847', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100100, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
@@ -214,7 +214,7 @@ select is(pg_temp.events(100100), '{}'::text[], 'deny-separate-futureDate 그대
 
 -- deny-pending-separate
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100110, 'deny-pending-separate:A', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+  (100110, '9787730146975', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
 insert into public.reads (book_id, member_id, via) values
   (100110, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;

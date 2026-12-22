@@ -23,7 +23,12 @@ export function Shelf() {
     <>
       <OfflineBanner />
       <main className="flex flex-col gap-4 p-4">
-        <h1 className="text-2xl font-bold">{t('shelf.title')}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">{t('shelf.title')}</h1>
+          <Link to="/register" className="flex min-h-11 items-center rounded-pill bg-primary px-4 text-sm font-bold text-on-primary">
+            {t('shelf.add')}
+          </Link>
+        </div>
         <input
           type="search"
           value={query}
@@ -64,7 +69,12 @@ export function Shelf() {
         ) : !ready ? (
           <Note>{t('common.loading')}</Note>
         ) : books.length === 0 ? (
-          <Note>{t('shelf.empty')}</Note>
+          <div className="flex flex-col items-start gap-3">
+            <Note>{t('shelf.empty')}</Note>
+            <Link to="/register" className="flex min-h-11 items-center rounded-pill bg-primary px-4 text-on-primary">
+              {t('shelf.addFirst')}
+            </Link>
+          </div>
         ) : shown.length === 0 ? (
           <Note>{t('shelf.emptyFiltered')}</Note>
         ) : (

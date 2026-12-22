@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { BookActions } from '../components/BookActions'
 import { BookCover } from '../components/BookCover'
@@ -58,6 +58,15 @@ function EventLog({ id, name }: { id: number; name: (m: MemberId) => string }) {
 
 function Detail({ book, me, name }: { book: LibraryBook; me: MemberId; name: (m: MemberId) => string }) {
   const [logOpen, setLogOpen] = useState(false)
+  const navigate = useNavigate()
+  const location = useLocation()
+  // 등록 직후 안내는 한 번만. 화면에 담아 두고 state 는 비운다.
+  const [notice] = useState(() =>
+    (location.state as { notice?: string } | null)?.notice === 'register.done' ? t('register.done') : null,
+  )
+  useEffect(() => {
+    if (notice) navigate(location.pathname, { replace: true, state: null })
+  }, [notice, navigate, location.pathname])
   const { status, owner, holder, passTo } = book.state.book
   const j = journey(book)
   const note = availableActions(book.state, me).note
@@ -66,6 +75,7 @@ function Detail({ book, me, name }: { book: LibraryBook; me: MemberId; name: (m:
   return (
     <main className="flex flex-col gap-4 p-4">
       <BackBar />
+      {notice && <Note>{notice}</Note>}
       <div className="flex flex-col items-center gap-3">
         <BookCover title={book.title} coverUrl={book.coverUrl} size="large" />
         <h1 className="text-center text-2xl font-bold">{book.title}</h1>

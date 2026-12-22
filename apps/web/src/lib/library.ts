@@ -16,7 +16,7 @@ export async function fetchLibrary(): Promise<Library> {
     c.from('books').select('*').neq('status', 'ARCHIVED'),
     c.from('requests').select('*'),
     c.from('reads').select('*'),
-    c.from('members').select('id, display_name'),
+    c.from('members').select('id, display_name, status'),
   ])
   for (const r of [books, requests, reads, members]) if (r.error) throw new Error(r.error.message)
   return buildLibrary({

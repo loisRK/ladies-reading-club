@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // 책 정보 경계값 표(apps/web/src/domain/scenarios/book-info-cases.json) → pgTAP 파일 생성기.
 // TS validateBookInfo와 DB update_book_info를 같은 표로 검사한다. 출력은 결정적(같은 입력 → 같은 바이트).
-//   supabase/tests/scenarios/bookInfo.test.sql
+//   supabase/tests/scenarios/bookInfo.test.sql      (update_book_info, isbn 키 없는 케이스만)
+//   supabase/tests/scenarios/registerInfo.test.sql  (register_book, 전체 케이스)
 //
 // 사용법: node scripts/gen-pgtap-book-info.mjs [--input <json>] [--out <dir>]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -18,7 +19,7 @@ const BORI = '00000000-0000-0000-0000-00000000b002'
 const lit = (v) => (v === null || v === undefined ? 'null' : `'${String(v).replaceAll("'", "''")}'`)
 
 function generate(file) {
-  const cases = file.cases
+  const cases = file.cases.filter((c) => !('isbn' in c.input))
   const lines = cases.map((c) => {
     const { title: t, author: a, publisher: p, coverUrl: u } = c.input
     const call = `select public.update_book_info((select id from public.books limit 1), ${lit(t)}, ${lit(a)}, ${lit(p)}, ${lit(u)})`
@@ -54,6 +55,44 @@ rollback;
 `
 }
 
+const EDGE_WS = /^[ \t\n\r\v\f\u00a0\u3000]+|[ \t\n\r\v\f\u00a0\u3000]+$/g
+
+/** register_book 검증: 같은 표 전체. 제목이 공백 제거 후 비면 badState, 나머지는 badBookInfo. */
+function generateRegister(file) {
+  const cases = file.cases
+  const lines = cases.map((c) => {
+    const { title: t, author: a, publisher: p, coverUrl: u, isbn } = c.input
+    const call = `select public.register_book(${lit(isbn ?? null)}, ${lit(t)}, ${lit(a)}, ${lit(p)}, ${lit(u)}, ${lit(BORI)}, 'READ_NOW')`
+    if (call.includes('$$')) throw new Error(`$$ 포함 케이스: ${c.id}`)
+    const emptyTitle = c.field === 'title' && t.replace(EDGE_WS, '') === ''
+    const code = emptyTitle ? 'error.badState' : 'error.badBookInfo'
+    return c.ok
+      ? `select lives_ok($$${call}$$, ${lit(`${c.id}: 저장됨`)});`
+      : `select throws_ok($$${call}$$, 'P0001', '${code}', ${lit(`${c.id}: ${c.field} 거부`)});`
+  })
+  return `-- 생성 파일: 직접 고치지 마세요.
+-- 원본: apps/web/src/domain/scenarios/book-info-cases.json
+-- 다시 만들기: npm run gen:pgtap
+begin;
+truncate public.books restart identity cascade;
+
+select plan(${cases.length});
+
+-- 가상 유저 보리 (가입 트리거가 pending 멤버를 만들므로 active로 올린다)
+insert into auth.users (id, email, raw_user_meta_data) values
+  (${lit(BORI)}, 'register-info-b002@example.com', '{"full_name":"보리"}');
+update public.members set status = 'active' where id = ${lit(BORI)};
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"${BORI}","role":"authenticated"}';
+
+${lines.join('\n')}
+
+select * from finish();
+rollback;
+`
+}
+
 function main() {
   const args = process.argv.slice(2)
   let input = DEFAULT_INPUT
@@ -68,6 +107,9 @@ function main() {
   const target = join(out, 'bookInfo.test.sql')
   writeFileSync(target, generate(file))
   console.log(`썼어요: ${target}`)
+  const regTarget = join(out, 'registerInfo.test.sql')
+  writeFileSync(regTarget, generateRegister(file))
+  console.log(`썼어요: ${regTarget}`)
 }
 
 try {
