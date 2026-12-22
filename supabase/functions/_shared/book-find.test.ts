@@ -111,3 +111,16 @@ Deno.test('merge-null-isbn-kept', () => {
   const out = mergeFound([[book({ title: 'x' }), book({ title: 'x' })]])
   assertEquals(out.length, 2)
 })
+
+Deno.test('nl-fixture-cover', async () => {
+  const raw = (await fx('real-nl-title-juwayeon.json')) as { docs: Record<string, string>[] }
+  // 표지가 있는 항목은 전자책이라 걸러지므로, 종이책으로 바꿔서 확인한다
+  const docs: Record<string, string>[] = raw.docs.map((d) => ({ ...d, EBOOK_YN: 'N' }))
+  const list = foundFromNl({ docs })
+  const withUrl = docs.find((d) => d.TITLE_URL !== '')!
+  const hit = list.find((b) => b.isbn13 === withUrl.EA_ISBN)!
+  assertEquals(hit.coverUrl, withUrl.TITLE_URL.replace('http://', 'https://'))
+  for (const d of docs.filter((d) => d.TITLE_URL === '')) {
+    assertEquals(list.find((b) => b.isbn13 === d.EA_ISBN)!.coverUrl, null)
+  }
+})

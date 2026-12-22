@@ -98,7 +98,7 @@ function nlBook(d: Rec): FoundBook | null {
     title,
     author: cleanAuthor(str(d.AUTHOR)),
     publisher: publisherOf(d.PUBLISHER),
-    coverUrl: null,
+    coverUrl: httpsCover(str(d.TITLE_URL)),
     pubYear: year && /^\d{4}$/.test(year) ? year : null,
   }
 }
