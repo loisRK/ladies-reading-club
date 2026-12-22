@@ -3,7 +3,8 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildLibrary, type LibraryRows } from '../domain/library'
-import { t } from '../i18n'
+import { currentLocale, t } from '../i18n'
+import { formatSeoulFullDate } from '../lib/date'
 import { withSubject } from '../i18n/particle'
 import { qk } from '../lib/queries'
 
@@ -58,7 +59,7 @@ function setup() {
     </QueryClientProvider>,
   )
 }
-const headings = () => screen.getAllByRole('heading', { level: 2 }).map((e) => e.textContent)
+const headings = () => screen.getAllByRole('heading', { level: 2 }).map((e) => e.firstElementChild?.textContent)
 
 beforeEach(() => {
   h.fetchMe.mockReset().mockResolvedValue({ id: 'bori', displayName: '보리', role: 'member', status: 'active', onboardedAt: 'x', pushTestedAt: null })
@@ -67,11 +68,11 @@ beforeEach(() => {
 })
 
 describe('Home', () => {
-  it('sections-order: 받을 → 보낼 → 읽는 → 보관 → 신청 순서', async () => {
+  it('sections-order: 받을 → 보낼 → 읽는 → 신청 → 보관(맨 아래) 순서 (시안 v1.1)', async () => {
     setup()
     await screen.findByRole('link', { name: '고래' })
     expect(headings()).toEqual([
-      t('home.receive.title'), t('home.send.title'), t('home.reading.title'), t('home.holding.title'), t('home.waiting.title'),
+      t('home.receive.title'), t('home.send.title'), t('home.reading.title'), t('home.waiting.title'), t('home.holding.title'),
     ])
   })
 
@@ -140,9 +141,9 @@ describe('Home', () => {
     expect(screen.getAllByRole('button', { name: t('book.action.finish') })).toHaveLength(1)
   })
 
-  it('waiting-position: N번째 차례예요', async () => {
+  it('waiting-position: N번째 뱃지', async () => {
     setup()
-    expect(await screen.findByText(t('home.waiting.position', { n: 2 }))).toBeInTheDocument()
+    expect(await screen.findByText(t('home.waiting.badge', { n: 2 }))).toBeInTheDocument()
   })
 
   it('empty-state: 할 일 없음 → 안내 + 책장 링크', async () => {
@@ -182,6 +183,78 @@ describe('Home', () => {
     act(() => qc.setQueryData(qk.library, buildLibrary(after)))
     await waitFor(() => expect(screen.queryByText(t('home.receive.title'))).toBeNull())
     expect(within(screen.getByRole('main')).getByText(t('home.reading.title'))).toBeInTheDocument()
+  })
+
+  it('v11-greeting: 날짜 + "보리, 오늘 할 일 N개" (받을 묶음1 + 보낼 묶음1 + 읽는 책1 = 3)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-16T03:00:00Z'))
+    try {
+      setup()
+      const text = t('home.greeting', { name: '보리' }).replace('{n}', '3')
+      await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(text))
+      expect(screen.getByText(formatSeoulFullDate(new Date('2026-12-16T03:00:00Z'), currentLocale()))).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('v11-receive-line: 아직 출발 전, 보내는 사람 얼굴 동그라미', async () => {
+    setup()
+    await screen.findByRole('link', { name: '고래' })
+    expect(screen.getByText(t('home.receive.notSent'))).toBeInTheDocument()
+    expect(screen.getAllByTestId('avatar').length).toBeGreaterThan(0)
+  })
+
+  it('v11-send-count: 보낼 묶음에 권수', async () => {
+    setup()
+    await screen.findByRole('link', { name: '궤도' })
+    expect(screen.getByText(t('home.send.count', { n: 1 }))).toBeInTheDocument()
+  })
+
+  it('v11-reading-next: 다음 차례 이름, 없으면 안내 + 보관 안내(남의 책)', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(
+        rowsOf(
+          [
+            book({ id: 3, title: '읽는책', owner_id: 'momo', holder_id: 'bori', status: 'READING' }),
+            book({ id: 6, title: '대기있음', owner_id: 'momo', holder_id: 'bori', status: 'READING' }),
+          ],
+          [req(6, 'tofu', 1)],
+        ),
+      ),
+    )
+    setup()
+    await screen.findByRole('link', { name: '읽는책' })
+    expect(screen.getByText(t('home.reading.noNext'))).toBeInTheDocument()
+    expect(screen.getByText(t('home.reading.keepHint'))).toBeInTheDocument()
+    expect(screen.getByText('두부')).toBeInTheDocument()
+    expect(screen.getAllByText(t('home.reading.next'), { exact: false })).toHaveLength(1)
+  })
+
+  it('v11-reading-own: 내 책이면 보관 안내 없음', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rowsOf([book({ id: 3, title: '내가읽는', owner_id: 'bori', holder_id: 'bori', status: 'READING' })])))
+    setup()
+    await screen.findByRole('link', { name: '내가읽는' })
+    expect(screen.queryByText(t('home.reading.keepHint'))).toBeNull()
+  })
+
+  it('v11-resting: 남이 보관 중인 내 책 + [돌려받기]', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rowsOf([book({ id: 7, title: '쉬는책', owner_id: 'bori', holder_id: 'momo', status: 'HOLDING' })])))
+    setup()
+    await screen.findByRole('link', { name: '쉬는책' })
+    expect(headings()).toEqual([t('home.resting.title')])
+    expect(screen.getByText(t('home.resting.line', { holder: '모모', holderSubj: withSubject('모모') }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('book.action.reclaim') })).toBeInTheDocument()
+    expect(screen.queryByText(t('home.empty'))).toBeNull()
+  })
+
+  it('v11-keeping-only: 보관 중인 책만 있으면 그 목록 + 할 일 없음 카드', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rowsOf([all.books[3] as B])))
+    setup()
+    await screen.findByRole('link', { name: '보관책' })
+    expect(headings()).toEqual([t('home.holding.title')])
+    expect(screen.getByText(t('home.empty'))).toBeInTheDocument()
+    expect(screen.getByText(t('home.emptyBody'))).toBeInTheDocument()
   })
 
   it('load-failed: 불러오기 실패 → 문구와 다시 시도', async () => {

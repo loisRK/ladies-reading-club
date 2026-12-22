@@ -1,37 +1,71 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Avatar } from '../components/Avatar'
 import { BookActions } from '../components/BookActions'
 import { BookCover } from '../components/BookCover'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { ShippingBlock } from '../components/ShippingBlock'
 import { Button, Note } from '../components/ui'
-import { homeSections, isHomeEmpty } from '../domain/home'
+import { homeSections, isHomeEmpty, nextReader, todoCount } from '../domain/home'
 import type { LibraryBook } from '../domain/library'
-import { t } from '../i18n'
+import { statusBadgeKey, statusLineKey } from '../domain/shelf'
+import type { MemberId } from '../domain/types'
+import { currentLocale, t } from '../i18n'
 import { withSubject } from '../i18n/particle'
+import { formatSeoulFullDate } from '../lib/date'
 import { useLibrary, useMe, useShippingOf } from '../lib/queries'
-import { PageTitle } from '../components/PageTitle'
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
+/** 칸 제목 (시안 .sec-h) + 개수 동그라미 */
+function Block({ title, count, muted, children }: { title: string; count?: number; muted?: boolean; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">{title}</h2>
+      <h2 className={`flex items-center gap-2 font-extrabold ${muted ? 'text-base text-ink-2' : 'text-[19px]'}`}>
+        <span>{title}</span>
+        {count !== undefined && <span className="rounded-lg bg-magenta px-2 text-[13px] font-bold text-ink">{count}</span>}
+      </h2>
       {children}
     </section>
   )
 }
 
-function Card({ book, children }: { book: LibraryBook; children?: ReactNode }) {
+/** 시안 .task 카드 */
+function Task({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col gap-3.5 rounded-lg bg-indigo p-4">{children}</div>
+}
+
+function TaskHead({ avatar, title, line }: { avatar: ReactNode; title: string; line: string }) {
   return (
-    <li className="flex flex-col gap-3 rounded-lg bg-indigo p-3">
-      <Link to={`/books/${book.id}`} className="flex min-h-11 w-full min-w-0 gap-3">
-        <div className="w-16 shrink-0">
-          <BookCover title={book.title} coverUrl={book.coverUrl} size="card" />
-        </div>
-        <span className="min-w-0 break-words line-clamp-2 self-start font-bold">{book.title}</span>
+    <div className="flex items-center gap-2.5">
+      {avatar}
+      <div className="min-w-0 grow">
+        <p className="font-bold">{title}</p>
+        <p className="text-sm text-ink-2">{line}</p>
+      </div>
+    </div>
+  )
+}
+
+function Cover({ book, w }: { book: LibraryBook; w: string }) {
+  return (
+    <div className={`${w} shrink-0`}>
+      <BookCover title={book.title} coverUrl={book.coverUrl} size="card" />
+    </div>
+  )
+}
+
+/** 작은 줄: 표지 + 제목 + 보조 줄. 누르면 상세 */
+function Mini({ book, sub, cover = 'w-10', right }: { book: LibraryBook; sub: string; cover?: string; right?: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <Link to={`/books/${book.id}`} aria-label={book.title} className="flex min-h-11 min-w-0 grow items-center gap-3">
+        <Cover book={book} w={cover} />
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-bold">{book.title}</span>
+          <span className="truncate text-xs text-ink-2">{sub}</span>
+        </span>
       </Link>
-      {children && <div className="flex w-full min-w-0 flex-col gap-2">{children}</div>}
-    </li>
+      {right}
+    </div>
   )
 }
 
@@ -44,13 +78,35 @@ export function Home() {
   const shipping = useShippingOf(toIds)
 
   const failed = (lib.isError && !lib.data) || (me.isError && !me.data)
-  const nameOf = (id: string) => lib.data?.name(id) ?? t('member.unknown')
+  const nameOf = (id: MemberId) => lib.data?.name(id) ?? t('member.unknown')
+  const members = lib.data?.activeMembers ?? []
+  const avatar = (id: MemberId, size?: 'sm' | 'md') => <Avatar id={id} name={nameOf(id)} members={members} size={size} />
+  const ownerLine = (b: LibraryBook) => (b.state.book.owner === meId ? t('book.ownerMine') : t('book.owner', { name: nameOf(b.state.book.owner) }))
+  const statusLine = (b: LibraryBook) => {
+    const { holder, passTo, owner, status } = b.state.book
+    return t(statusLineKey(status), { holder: nameOf(holder), holderSubj: withSubject(nameOf(holder)), to: passTo ? nameOf(passTo) : '', owner: nameOf(owner) })
+  }
+
+  const greeting = (n: number) => {
+    const text = t(n === 1 ? 'home.greetingOne' : 'home.greeting', { name: me.data?.displayName ?? '' })
+    const [before, after] = text.split('{n}')
+    return (
+      <h1 className="whitespace-pre-line text-[38px] leading-[1.1] font-black tracking-tight">
+        {before}
+        <span className="bg-[image:var(--grad)] bg-clip-text text-5xl text-transparent">{n}</span>
+        {after}
+      </h1>
+    )
+  }
 
   return (
     <>
       <OfflineBanner />
       <main className="flex flex-col gap-6 p-4">
-        <PageTitle title={t('home.title')} />
+        <header className="flex flex-col gap-1.5">
+          <p className="text-xs font-bold tracking-wider text-ink-2 uppercase">{formatSeoulFullDate(new Date(), currentLocale())}</p>
+          {sections && meId ? greeting(todoCount(sections)) : <h1 className="text-[38px] leading-[1.1] font-black tracking-tight">{t('home.title')}</h1>}
+        </header>
 
         {failed ? (
           <div className="flex flex-col items-start gap-3">
@@ -66,47 +122,47 @@ export function Home() {
           </div>
         ) : !sections || !meId ? (
           <Note>{t('common.loading')}</Note>
-        ) : isHomeEmpty(sections) ? (
-          <div className="flex flex-col items-start gap-3">
-            <Note>{t('home.empty')}</Note>
-            <Link to="/shelf" className="flex min-h-11 items-center rounded-pill bg-primary px-4 font-bold text-on-primary">
-              {t('home.openShelf')}
-            </Link>
-          </div>
         ) : (
           <>
             {sections.incoming.length > 0 && (
-              <Block title={t('home.receive.title')}>
+              <Block title={t('home.receive.title')} count={sections.incoming.reduce((n, g) => n + g.books.length, 0)}>
                 {sections.incoming.map((g) => {
                   const name = nameOf(g.from)
+                  const sent = g.books.some((b) => b.state.book.status === 'IN_TRANSIT')
                   return (
-                    <div key={g.from} className="flex flex-col gap-2">
-                      <p className="text-ink-2">{t('home.receive.from', { from: name, fromSubj: withSubject(name) })}</p>
-                      <ul className="flex flex-col gap-2">
-                        {g.books.map((b) => (
-                          <Card key={b.id} book={b}>
-                            <BookActions book={b} me={meId} only={['receive']} />
-                          </Card>
-                        ))}
-                      </ul>
-                    </div>
+                    <Task key={g.from}>
+                      <TaskHead
+                        avatar={avatar(g.from)}
+                        title={t('home.receive.from', { from: name, fromSubj: withSubject(name) })}
+                        line={t(sent ? 'home.receive.sent' : 'home.receive.notSent')}
+                      />
+                      {g.books.map((b) => (
+                        <div key={b.id} className="flex flex-col gap-2">
+                          <Mini book={b} sub={`${ownerLine(b)} · ${t(statusBadgeKey(b.state.book.status))}`} />
+                          <BookActions book={b} me={meId} only={['receive']} />
+                        </div>
+                      ))}
+                    </Task>
                   )
                 })}
               </Block>
             )}
 
             {sections.outgoing.length > 0 && (
-              <Block title={t('home.send.title')}>
+              <Block title={t('home.send.title')} count={sections.outgoing.reduce((n, g) => n + g.books.length, 0)}>
                 {sections.outgoing.map((g) => {
                   const name = nameOf(g.to)
+                  const n = g.books.length
                   return (
-                    <div key={`${g.to}|${g.toOwner}`} className="flex flex-col gap-2">
-                      <p className="font-bold">{t(g.toOwner ? 'home.send.toOwner' : 'home.send.to', { to: name })}</p>
-                      <ul className="flex flex-col gap-2">
-                        {g.books.map((b) => (
-                          <Card key={b.id} book={b} />
-                        ))}
-                      </ul>
+                    <Task key={`${g.to}|${g.toOwner}`}>
+                      <TaskHead
+                        avatar={avatar(g.to)}
+                        title={t(g.toOwner ? 'home.send.toOwner' : 'home.send.to', { to: name })}
+                        line={t(g.toOwner ? 'home.send.returnCount' : 'home.send.count', { n })}
+                      />
+                      {g.books.map((b) => (
+                        <Mini key={b.id} book={b} sub={ownerLine(b)} />
+                      ))}
                       {shipping.isError ? (
                         <div className="flex flex-col items-start gap-2">
                           <Note>{t('error.unknown')}</Note>
@@ -117,8 +173,10 @@ export function Home() {
                       ) : (
                         <ShippingBlock name={name} shipping={shipping.data.get(g.to) ?? null} />
                       )}
-                      <Note>{t('home.send.wait', { to: name, toSubj: withSubject(name) })}</Note>
-                    </div>
+                      <p className="rounded-sm bg-indigo-2 px-3 py-2.5 text-center text-sm font-semibold text-ink-2">
+                        {t('home.send.wait', { to: name, toSubj: withSubject(name) })}
+                      </p>
+                    </Task>
                   )
                 })}
               </Block>
@@ -126,38 +184,96 @@ export function Home() {
 
             {sections.reading.length > 0 && (
               <Block title={t('home.reading.title')}>
-                <ul className="flex flex-col gap-2">
-                  {sections.reading.map((b) => (
-                    <Card key={b.id} book={b}>
+                {sections.reading.map((b) => {
+                  const next = nextReader(b)
+                  return (
+                    <Task key={b.id}>
+                      <Link to={`/books/${b.id}`} aria-label={b.title} className="flex min-h-11 gap-3">
+                        <Cover book={b} w="w-[72px]" />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="line-clamp-2 font-bold">{b.title}</span>
+                          <span className="text-sm text-ink-2">{ownerLine(b)}</span>
+                          <span className="mt-2 flex items-center gap-1.5 text-sm text-ink-2">
+                            {next ? (
+                              <>
+                                {t('home.reading.next')} {avatar(next, 'sm')} <b className="text-ink">{nameOf(next)}</b>
+                              </>
+                            ) : (
+                              t('home.reading.noNext')
+                            )}
+                          </span>
+                        </span>
+                      </Link>
+                      {!next && b.state.book.owner !== meId && (
+                        <p className="flex gap-2 rounded-sm bg-indigo-2 px-3 py-2.5 text-[13px] leading-snug text-ink-2">
+                          <span aria-hidden="true">☕</span>
+                          <span>{t('home.reading.keepHint')}</span>
+                        </p>
+                      )}
                       <BookActions book={b} me={meId} only={['finish']} />
-                    </Card>
+                    </Task>
+                  )
+                })}
+              </Block>
+            )}
+
+            {sections.resting.length > 0 && (
+              <Block title={t('home.resting.title')}>
+                {sections.resting.map((b) => {
+                  const holder = nameOf(b.state.book.holder)
+                  return (
+                    <Task key={b.id}>
+                      <Mini book={b} cover="w-12" sub={t('home.resting.line', { holder, holderSubj: withSubject(holder) })} />
+                      <BookActions book={b} me={meId} only={['reclaim']} />
+                    </Task>
+                  )
+                })}
+              </Block>
+            )}
+
+            {sections.waiting.length > 0 && (
+              <Block title={t('home.waiting.title')}>
+                <ul className="flex flex-col divide-y divide-line rounded-lg bg-indigo px-4 py-1">
+                  {sections.waiting.map((w) => (
+                    <li key={w.book.id} className="py-2">
+                      <Mini
+                        book={w.book}
+                        sub={statusLine(w.book)}
+                        right={
+                          <span className="shrink-0 rounded-pill bg-magenta px-2.5 py-0.5 text-xs font-bold text-ink">
+                            {t('home.waiting.badge', { n: w.position })}
+                          </span>
+                        }
+                      />
+                    </li>
                   ))}
                 </ul>
               </Block>
             )}
 
             {sections.holding.length > 0 && (
-              <Block title={t('home.holding.title')}>
-                <ul className="flex flex-col gap-2">
+              <Block title={t('home.holding.title')} muted>
+                <ul className="flex flex-col rounded-lg bg-indigo px-4 py-2">
                   {sections.holding.map((b) => (
-                    <Card key={b.id} book={b}>
-                      <Note>{t('home.holding.line')}</Note>
-                    </Card>
+                    <li key={b.id}>
+                      <Mini book={b} cover="w-8" sub={`${ownerLine(b)} · ${t('home.holding.line')}`} />
+                    </li>
                   ))}
                 </ul>
               </Block>
             )}
 
-            {sections.waiting.length > 0 && (
-              <Block title={t('home.waiting.title')}>
-                <ul className="flex flex-col gap-2">
-                  {sections.waiting.map((w) => (
-                    <Card key={w.book.id} book={w.book}>
-                      <Note>{t('home.waiting.position', { n: w.position })}</Note>
-                    </Card>
-                  ))}
-                </ul>
-              </Block>
+            {isHomeEmpty(sections) && (
+              <div className="flex flex-col items-center gap-2 rounded-lg bg-indigo px-6 py-9 text-center">
+                <span aria-hidden="true" className="text-5xl">
+                  🌙
+                </span>
+                <p className="text-xl font-bold">{t('home.empty')}</p>
+                <p className="text-ink-2">{t('home.emptyBody')}</p>
+                <Link to="/shelf" className="mt-3 flex min-h-11 items-center rounded-pill bg-primary px-5 font-bold text-on-primary">
+                  {t('home.openShelf')}
+                </Link>
+              </div>
             )}
           </>
         )}

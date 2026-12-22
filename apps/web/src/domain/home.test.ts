@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import cases from './scenarios/incoming-cases.json'
-import { homeSections, incomingCount, isHomeEmpty, queuePosition } from './home'
+import { homeSections, incomingCount, isHomeEmpty, nextReader, queuePosition, todoCount } from './home'
 import type { LibraryBook } from './library'
 import type { BookStatus, ReadVia } from './types'
 
@@ -143,8 +143,47 @@ describe('home', () => {
 
   it('empty: 책 0권', () => {
     const s = homeSections(lib([]), 'bori')
-    expect(s).toEqual({ incoming: [], outgoing: [], reading: [], holding: [], waiting: [] })
+    expect(s).toEqual({ incoming: [], outgoing: [], reading: [], resting: [], holding: [], waiting: [] })
     expect(isHomeEmpty(s)).toBe(true)
+  })
+})
+
+describe('home v1.1', () => {
+  it('resting: 남이 다 읽고 보관 중인 내 책', () => {
+    const mine = mk({ id: 1, status: 'HOLDING', owner: 'bori', holder: 'momo' })
+    const selfKept = mk({ id: 2, status: 'HOLDING', owner: 'bori', holder: 'bori' })
+    const others = mk({ id: 3, status: 'HOLDING', owner: 'momo', holder: 'tofu' })
+    expect(ids(homeSections(lib([mine, selfKept, others]), 'bori').resting)).toEqual([1])
+  })
+
+  it('todo-count: 받을 사람별·보낼 사람별 묶음 수 + 읽는 책 수', () => {
+    const s = homeSections(
+      lib([
+        mk({ id: 1, status: 'READY_TO_PASS', holder: 'momo', passTo: 'bori' }),
+        mk({ id: 2, status: 'READY_TO_PASS', holder: 'momo', passTo: 'bori' }),
+        mk({ id: 3, status: 'READY_TO_PASS', owner: 'tofu', holder: 'bori', passTo: 'kongi' }),
+        mk({ id: 4, status: 'READING', owner: 'tofu', holder: 'bori' }),
+        mk({ id: 5, status: 'HOLDING', owner: 'bori', holder: 'momo' }),
+        mk({ id: 6, status: 'READING', owner: 'momo', holder: 'tofu', queue: ['bori'] }),
+      ]),
+      'bori',
+    )
+    expect(todoCount(s)).toBe(3)
+  })
+
+  it('empty: 보관 중인 책만 있으면 할 일 없음으로 본다', () => {
+    const s = homeSections(lib([mk({ id: 1, status: 'HOLDING', owner: 'momo', holder: 'bori' })]), 'bori')
+    expect(isHomeEmpty(s)).toBe(true)
+  })
+
+  it('not-empty: 쉬고 있는 내 책이 있으면 할 일 있음', () => {
+    const s = homeSections(lib([mk({ id: 1, status: 'HOLDING', owner: 'bori', holder: 'momo' })]), 'bori')
+    expect(isHomeEmpty(s)).toBe(false)
+  })
+
+  it('next-reader: 대기열 첫 사람(보유자 제외), 없으면 null', () => {
+    expect(nextReader(mk({ id: 1, status: 'READING', holder: 'bori', queue: ['bori', 'momo', 'tofu'] }))).toBe('momo')
+    expect(nextReader(mk({ id: 2, status: 'READING', holder: 'bori' }))).toBeNull()
   })
 })
 

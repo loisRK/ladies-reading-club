@@ -10,6 +10,9 @@ export type HomeSections = {
   incoming: IncomingGroup[]
   outgoing: OutgoingGroup[]
   reading: LibraryBook[]
+  /** 남이 다 읽고 보관 중인 내 책 (☕ 쉬고 있는 내 책, [돌려받기]) */
+  resting: LibraryBook[]
+  /** 내가 다 읽고 보관 중인 책 */
   holding: LibraryBook[]
   waiting: WaitingItem[]
 }
@@ -66,11 +69,23 @@ export function homeSections(lib: Pick<Library, 'books'>, me: MemberId): HomeSec
       books,
     })),
     reading: mineHeld.filter((b) => b.state.book.status === 'READING' && !Object.hasOwn(b.state.readers, me)),
+    resting: lib.books.filter((b) => b.state.book.owner === me && b.state.book.holder !== me && b.state.book.status === 'HOLDING'),
     holding: mineHeld.filter((b) => b.state.book.status === 'HOLDING'),
     waiting,
   }
 }
 
+/** "오늘 할 일 N개": 받을 묶음(보내는 사람별) + 보낼 묶음(받는 사람별) + 읽는 책 */
+export function todoCount(s: HomeSections): number {
+  return s.incoming.length + s.outgoing.length + s.reading.length
+}
+
+/** 지금 읽는 책의 다음 차례 (대기열 첫 사람, 보유자 제외). 없으면 null */
+export function nextReader(b: LibraryBook): MemberId | null {
+  return b.state.queue.find((m) => m !== b.state.book.holder) ?? null
+}
+
+/** 할 일·신청·쉬고 있는 내 책이 모두 없으면 빈 상태 (보관 중인 책만 있어도 빈 상태 카드를 보여 줌) */
 export function isHomeEmpty(s: HomeSections): boolean {
-  return s.incoming.length + s.outgoing.length + s.reading.length + s.holding.length + s.waiting.length === 0
+  return todoCount(s) + s.waiting.length + s.resting.length === 0
 }

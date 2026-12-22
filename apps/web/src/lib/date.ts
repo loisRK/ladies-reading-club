@@ -11,3 +11,11 @@ export function formatSeoulMonthDay(iso: string): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
   return `${get('month')}/${get('day')}`
 }
+
+/** 서울 기준 전체 날짜. ko: 2026년 12월 16일 수요일 / en: Wednesday, December 16 */
+export function formatSeoulFullDate(now: Date, locale: 'ko' | 'en'): string {
+  if (locale === 'ko') {
+    return new Intl.DateTimeFormat('ko-KR', { timeZone: TZ, year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(now)
+  }
+  return new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' }).format(now)
+}
