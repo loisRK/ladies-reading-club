@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { ko } from '../i18n/ko'
 import { en } from '../i18n/en'
 import type { LibraryBook } from './library'
-import { filterShelf, statusBadgeKey, statusLineKey } from './shelf'
+import { CARD_ACTIONS, cardNote, filterShelf, statusBadgeKey, statusLineKey } from './shelf'
+import { availableActions } from './actions'
 import type { BookStatus, ReadVia } from './types'
 
 type Opts = {
@@ -86,5 +87,37 @@ describe('status keys', () => {
         expect(en[k], k).toBeTruthy()
       }
     }
+  })
+})
+
+describe('cardNote (책장 카드 한 줄 안내, 버튼이 없을 때만)', () => {
+  const note = (o: Opts, me: string) => cardNote(mk(o).state, me)
+  it('버튼이 있으면 안내 없음 (받았어요·다 읽었어요·보냈어요·돌려받기·읽고 싶어요)', () => {
+    expect(note({ id: 1, title: 'x', status: 'READY_TO_PASS', holder: 'momo', passTo: 'bori', queue: ['bori'] }, 'bori')).toBeNull()
+    expect(note({ id: 1, title: 'x', status: 'READING', holder: 'bori', owner: 'momo' }, 'bori')).toBeNull()
+    expect(note({ id: 1, title: 'x', status: 'READY_TO_PASS', holder: 'bori', owner: 'momo', passTo: 'tofu', queue: ['tofu'] }, 'bori')).toBeNull()
+    expect(note({ id: 1, title: 'x', status: 'HOLDING', holder: 'momo', owner: 'bori' }, 'bori')).toBeNull()
+    expect(note({ id: 1, title: 'x', status: 'HOLDING', holder: 'momo', owner: 'tofu', readers: { momo: 'CIRCULATION' } }, 'bori')).toBeNull()
+  })
+  it('보낸 책의 보유자 → 받는 사람이 받으면 끝', () => {
+    expect(note({ id: 1, title: 'x', status: 'IN_TRANSIT', holder: 'bori', owner: 'momo', passTo: 'tofu', queue: ['tofu'] }, 'bori')).toEqual({ key: 'shelf.note.sent', to: 'tofu' })
+  })
+  it('내가 보관 중 / 내 책장에 있음', () => {
+    expect(note({ id: 1, title: 'x', status: 'HOLDING', holder: 'bori', owner: 'momo', readers: { bori: 'CIRCULATION' } }, 'bori')).toEqual({ key: 'shelf.note.holding' })
+    expect(note({ id: 1, title: 'x', status: 'AT_HOME', holder: 'bori', owner: 'bori', readers: { bori: 'CIRCULATION' } }, 'bori')).toEqual({ key: 'shelf.note.home' })
+  })
+  it('대기 중 → N번째 차례', () => {
+    expect(note({ id: 1, title: 'x', status: 'READING', holder: 'momo', owner: 'tofu', queue: ['kong', 'bori'] }, 'bori')).toEqual({ key: 'shelf.note.queue', n: 2 })
+  })
+  it('읽은 책 (주인이 읽었어도) / 안 읽은 주인은 버튼', () => {
+    expect(note({ id: 1, title: 'x', status: 'READING', holder: 'momo', owner: 'tofu', readers: { bori: 'SEPARATE' } }, 'bori')).toEqual({ key: 'shelf.note.read' })
+    expect(note({ id: 1, title: 'x', status: 'READING', holder: 'momo', owner: 'bori', readers: { bori: 'CIRCULATION' } }, 'bori')).toEqual({ key: 'shelf.note.read' })
+    // 안 읽은 주인은 자기 책도 신청할 수 있어 버튼이 보인다 (안내 없음)
+    expect(note({ id: 1, title: 'x', status: 'READY_TO_PASS', holder: 'momo', owner: 'bori', passTo: 'tofu', queue: ['tofu'] }, 'bori')).toBeNull()
+  })
+  it('CARD_ACTIONS는 카드에 보이는 버튼만 (취소·더보기 없음)', () => {
+    expect(CARD_ACTIONS).toEqual(['receive', 'finish', 'send', 'reclaim', 'request'])
+    const v = availableActions(mk({ id: 1, title: 'x', status: 'READING', holder: 'momo', queue: ['bori'] }).state, 'bori')
+    expect(v.primary.filter((a) => CARD_ACTIONS.includes(a))).toEqual([])
   })
 })
