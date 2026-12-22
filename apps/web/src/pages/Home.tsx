@@ -22,14 +22,14 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 function Card({ book, children }: { book: LibraryBook; children?: ReactNode }) {
   return (
-    <li className="flex gap-3 rounded-lg bg-indigo p-3">
-      <Link to={`/books/${book.id}`} className="flex min-h-11 w-full gap-3">
+    <li className="flex flex-col gap-3 rounded-lg bg-indigo p-3">
+      <Link to={`/books/${book.id}`} className="flex min-h-11 w-full min-w-0 gap-3">
         <div className="w-16 shrink-0">
           <BookCover title={book.title} coverUrl={book.coverUrl} size="card" />
         </div>
-        <span className="line-clamp-2 self-start font-bold">{book.title}</span>
+        <span className="min-w-0 break-words line-clamp-2 self-start font-bold">{book.title}</span>
       </Link>
-      {children}
+      {children && <div className="flex w-full min-w-0 flex-col gap-2">{children}</div>}
     </li>
   )
 }
@@ -106,7 +106,16 @@ export function Home() {
                           <Card key={b.id} book={b} />
                         ))}
                       </ul>
-                      <ShippingBlock name={name} shipping={shipping.data?.get(g.to) ?? null} />
+                      {shipping.isError ? (
+                        <div className="flex flex-col items-start gap-2">
+                          <Note>{t('error.unknown')}</Note>
+                          <Button onClick={() => void shipping.refetch()}>{t('common.retry')}</Button>
+                        </div>
+                      ) : shipping.data === undefined ? (
+                        <Note>{t('common.loading')}</Note>
+                      ) : (
+                        <ShippingBlock name={name} shipping={shipping.data.get(g.to) ?? null} />
+                      )}
                       <Note>{t('home.send.wait', { to: name, toSubj: withSubject(name) })}</Note>
                     </div>
                   )

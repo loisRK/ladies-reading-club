@@ -116,6 +116,23 @@ describe('Home', () => {
     expect(await screen.findByText(t('home.noAddress', { name: '모모', nameSubj: withSubject('모모') }))).toBeInTheDocument()
   })
 
+  it('send-shipping-loading: 불러오는 중에는 주소 없음 문구를 내지 않는다', async () => {
+    h.fetchShippingOf.mockReturnValue(new Promise(() => {}))
+    setup()
+    await screen.findByRole('link', { name: '궤도' })
+    expect(screen.queryByText(t('home.noAddress', { name: '모모', nameSubj: withSubject('모모') }))).toBeNull()
+    expect(screen.getByText(t('common.loading'))).toBeInTheDocument()
+  })
+
+  it('send-shipping-failed: 실패하면 주소 없음 문구 대신 다시 시도', async () => {
+    h.fetchShippingOf.mockRejectedValue(new Error('x'))
+    setup()
+    await screen.findByRole('link', { name: '궤도' })
+    expect(await screen.findByText(t('error.unknown'))).toBeInTheDocument()
+    expect(screen.queryByText(t('home.noAddress', { name: '모모', nameSubj: withSubject('모모') }))).toBeNull()
+    expect(screen.getByRole('button', { name: t('common.retry') })).toBeInTheDocument()
+  })
+
   it('reading: [다 읽었어요] 하나', async () => {
     h.fetchLibrary.mockResolvedValue(buildLibrary(rowsOf([all.books[2] as B])))
     setup()
