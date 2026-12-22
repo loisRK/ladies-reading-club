@@ -20,8 +20,8 @@ const book = (over: Partial<B> & { id: number }): B => ({
   title: `책${over.id}`, updated_at: '2026-12-01T00:00:00Z', ...over,
 })
 const members = [
-  { id: 'bori', display_name: '보리' },
-  { id: 'momo', display_name: '모모' },
+  { id: 'bori', display_name: '보리', status: 'active' as const },
+  { id: 'momo', display_name: '모모', status: 'active' as const },
 ]
 const lib = (books: B[]) => buildLibrary({ books, requests: [], reads: [], members })
 const books = [

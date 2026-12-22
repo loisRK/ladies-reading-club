@@ -24,9 +24,9 @@ const book = (over: Partial<B> & { id: number }): B => ({
   title: `책${over.id}`, updated_at: '2026-12-01T00:00:00Z', ...over,
 })
 const members = [
-  { id: 'bori', display_name: '보리' },
-  { id: 'momo', display_name: '모모' },
-  { id: 'tofu', display_name: '두부' },
+  { id: 'bori', display_name: '보리', status: 'active' as const },
+  { id: 'momo', display_name: '모모', status: 'active' as const },
+  { id: 'tofu', display_name: '두부', status: 'active' as const },
 ]
 const read = (id: number, member: string, via: 'CIRCULATION' | 'SEPARATE') =>
   ({ book_id: id, member_id: member, via, finished_at: '2026-12-05T03:00:00Z', finished_at_edited: false }) as LibraryRows['reads'][number]

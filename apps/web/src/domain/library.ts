@@ -11,7 +11,7 @@ export type LibraryRows = {
   books: BookRow[]
   requests: RequestRow[]
   reads: ReadRow[]
-  members: { id: string; display_name: string }[]
+  members: { id: string; display_name: string; status: Database['public']['Enums']['member_status'] }[]
 }
 
 export type ReadInfo = { member: MemberId; via: ReadVia; finishedAt: string }
@@ -34,6 +34,8 @@ export type Library = {
   byId: Map<number, LibraryBook>
   /** 모르는 멤버면 null */
   name: (m: MemberId) => string | null
+  /** 활성 멤버, 이름순 */
+  activeMembers: { id: string; name: string }[]
 }
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
@@ -89,5 +91,9 @@ export function buildLibrary(rows: LibraryRows): Library {
     })
 
   const names = new Map(rows.members.map((m) => [m.id, m.display_name]))
-  return { books, byId: new Map(books.map((b) => [b.id, b])), name: (m) => names.get(m) ?? null }
+  const activeMembers = rows.members
+    .filter((m) => m.status === 'active')
+    .map((m) => ({ id: m.id, name: m.display_name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+  return { books, byId: new Map(books.map((b) => [b.id, b])), name: (m) => names.get(m) ?? null, activeMembers }
 }

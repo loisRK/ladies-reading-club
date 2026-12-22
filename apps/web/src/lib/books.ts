@@ -1,4 +1,5 @@
-import { normalizeBookInfo, type BookInfoInput } from '../domain/bookInfo'
+import { normalizeBookInfo, normalizeRegisterInfo, type BookInfoInput, type RegisterInfoInput } from '../domain/bookInfo'
+import type { RegisterMode } from '../domain/register'
 import { callRpc, guard } from './rpc'
 
 const run = (f: () => Promise<unknown>): Promise<void> => guard(f).then(() => undefined)
@@ -29,6 +30,22 @@ export function updateBookInfo(id: number, i: BookInfoInput): Promise<void> {
       p_author: n.author as string,
       p_publisher: n.publisher as string,
       p_cover_url: n.coverUrl as string,
+    }),
+  )
+}
+
+export function registerBook(i: RegisterInfoInput, owner: string, mode: RegisterMode): Promise<number> {
+  const n = normalizeRegisterInfo(i)
+  // gen types 는 null 을 적지 않지만 SQL 은 null 을 받는다.
+  return guard(() =>
+    callRpc('register_book', {
+      p_title: n.title,
+      p_author: n.author as string,
+      p_publisher: n.publisher as string,
+      p_cover_url: n.coverUrl as string,
+      p_isbn: n.isbn as string,
+      p_owner_id: owner,
+      p_mode: mode,
     }),
   )
 }

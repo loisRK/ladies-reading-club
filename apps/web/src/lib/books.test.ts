@@ -58,6 +58,20 @@ describe('책 RPC 래퍼', () => {
       p_cover_url: null,
     })
   })
+  it('registerBook 은 다듬어서 보내고 새 책 id 를 돌려준다', async () => {
+    h.rpc.mockResolvedValue({ data: 42, error: null })
+    const id = await b.registerBook({ title: '  궤도 ', author: ' ', publisher: ' 문학 ', coverUrl: '', isbn: ' 9788936434267 ' }, 'momo', 'READ_NOW')
+    expect(id).toBe(42)
+    expect(h.rpc).toHaveBeenCalledWith('register_book', {
+      p_title: '궤도',
+      p_author: null,
+      p_publisher: '문학',
+      p_cover_url: null,
+      p_isbn: '9788936434267',
+      p_owner_id: 'momo',
+      p_mode: 'READ_NOW',
+    })
+  })
   it('알려진 P0001 메시지는 key 로 남는다', async () => {
     h.rpc.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'error.sameIsbnBusy' } })
     await expect(b.requestBook(3)).rejects.toMatchObject({ key: 'error.sameIsbnBusy' })
