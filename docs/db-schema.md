@@ -261,7 +261,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 
 | RPC (실제 시그니처) | 단계 | 호출 가능자 | 전이 |
 |---|---|---|---|
-| `register_book(p_isbn text, p_title text, p_author text, p_publisher text, p_cover_url text, p_owner_id uuid, p_mode register_mode) → bigint` | 1 | active (주인은 다른 active 멤버도 가능, 등록자=created_by) | T1, T2, T2b. `p_mode` null·`p_title` null/빈칸 → `error.badState` |
+| `register_book(p_isbn text, p_title text, p_author text, p_publisher text, p_cover_url text, p_owner_id uuid, p_mode register_mode) → bigint` | 1 | active (주인은 다른 active 멤버도 가능, 등록자=created_by) | T1, T2, T2b. `p_mode` null·`p_title` null/빈칸(공백 제거 후) → `error.badState`. 값 규칙(앞뒤 공백 제거 후): 제목 1~200자, 저자·출판사 100자 이하(빈칸은 null), 표지 null 또는 `https://`로 시작·500자 이하, ISBN null 또는 숫자 13자리. 어긋나면 `error.badBookInfo` (길이는 코드 포인트 기준) |
 | `request_book(p_book_id bigint)` | 1 | 안 읽은 active | T7~T10, T8b |
 | `cancel_request(p_book_id bigint)` | 1 | 본인 | T14~T17 |
 | `finish_reading(p_book_id bigint, p_finished_on date default null)` | 1 | 보유자 | T3~T5 |
@@ -337,7 +337,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 - `member_keyword_reads`: 그대로.
 
 ## 9. 외부 데이터 흐름 (확정 API)
-1. 등록 화면 검색 → Edge Function `book-search` → 정보나루 도서 검색 (키는 서버에만)
+1. 등록 화면 검색 → Edge Function `book-search` `find` 모드 → 정보나루·국중도를 제목·저자로 동시에 검색해 하나의 목록으로 합침 (키는 서버에만, 응답에 `raw` 없음)
 2. 사용자가 고르면 `register_book` (즉시 완료)
 3. books INSERT → Database Webhook → `enrich-book`: 정보나루 상세(+키워드) → 부족하면 국중도 ISBN 서지로 보완 → `kdc_code`, `book_genres`, `book_keywords(library)`, `enriched_at`
 4. 실패 시 `enriched_at` null 유지 → 하루 한 번 재시도
