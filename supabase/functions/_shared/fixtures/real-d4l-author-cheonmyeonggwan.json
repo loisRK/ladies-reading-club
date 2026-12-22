@@ -1,0 +1,176 @@
+{
+  "response": {
+    "request": {
+      "author": "천명관",
+      "sort": "loan_count",
+      "direction": "desc",
+      "exactMatch": false,
+      "pageNo": 1,
+      "pageSize": 10,
+      "format": "json"
+    },
+    "numFound": 18,
+    "docs": [
+      {
+        "doc": {
+          "bookname": "고래:천명관 장편소설",
+          "authors": "천명관 지음",
+          "publisher": "문학동네",
+          "publication_year": "2004",
+          "isbn13": "9788982819278",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.6",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/014/849/01484987.jpg?type=m1&udate=20130128",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=828740",
+          "loan_count": "72809"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "고령화 가족 :천명관 장편소설 ",
+          "authors": "지은이: 천명관",
+          "publisher": "문학동네",
+          "publication_year": "2010",
+          "isbn13": "9788954610551",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/062/374/06237487.jpg?type=m1&udate=20150519",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=1041107",
+          "loan_count": "32493"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "고래 :천명관 장편소설 ",
+          "authors": "지은이: 천명관",
+          "publisher": "문학동네",
+          "publication_year": "2014",
+          "isbn13": "9788954623414",
+          "addition_symbol": "04810",
+          "vol": "",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "http://image.aladin.co.kr/product/3539/57/cover/8954623417_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=2776700",
+          "loan_count": "20982"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "이것이 남자의 세상이다 :천명관 장편소설 ",
+          "authors": "지은이: 천명관",
+          "publisher": "위즈덤하우스",
+          "publication_year": "2016",
+          "isbn13": "9788959130665",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/111/723/11172323.jpg?type=m1&udate=20161202",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=3359992",
+          "loan_count": "18531"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "나의 삼촌 브루스 리 :천명관 장편소설",
+          "authors": "지은이: 천명관",
+          "publisher": "위즈덤하우스",
+          "publication_year": "2012",
+          "isbn13": "9788959136681",
+          "addition_symbol": "03810",
+          "vol": "1",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/068/068/06806815.jpg?type=m1&udate=20150112",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=2376054",
+          "loan_count": "18277"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "고래 (문학동네 30주년 기념 특별판)",
+          "authors": "천명관 (지은이)",
+          "publisher": "문학동네",
+          "publication_year": "2023",
+          "isbn13": "9788954691581",
+          "addition_symbol": "",
+          "vol": "",
+          "class_no": "",
+          "class_nm": "null > null > null",
+          "bookImageURL": "https://image.aladin.co.kr/product/31656/65/cover/8954691587_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=6692756",
+          "loan_count": "17851"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "나의 삼촌 브루스 리 :천명관 장편소설",
+          "authors": "지은이: 천명관",
+          "publisher": "위즈덤하우스",
+          "publication_year": "2012",
+          "isbn13": "9788959136698",
+          "addition_symbol": "04810",
+          "vol": "2",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/068/187/06818797.jpg?type=m1&udate=20160202",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=2376348",
+          "loan_count": "15085"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "칠면조와 달리는 육체노동자 :천명관 소설집 ",
+          "authors": "지은이: 천명관",
+          "publisher": "창비",
+          "publication_year": "2014",
+          "isbn13": "9788936437329",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/079/744/07974491.jpg?type=m1&udate=20180609",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=2342096",
+          "loan_count": "11302"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "유쾌한 하녀 마리사:천명관 소설",
+          "authors": "천명관",
+          "publisher": "문학동네",
+          "publication_year": "2007",
+          "isbn13": "9788954603973",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.6",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/031/052/03105247.jpg?type=m1&udate=20071206",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=2149420",
+          "loan_count": "9628"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "아코디언 :천명관 장편소설 ",
+          "authors": "지은이: 천명관",
+          "publisher": "창비",
+          "publication_year": "2026",
+          "isbn13": "9788936439965",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://shopping-phinf.pstatic.net/main_6041993/60419931459.20260612143521.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=7282009",
+          "loan_count": "8888"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "response": {
+    "request": {
+      "title": "주와 연",
+      "sort": "loan_count",
+      "direction": "desc",
+      "exactMatch": false,
+      "pageNo": 1,
+      "pageSize": 10,
+      "format": "json"
+    },
+    "numFound": 15,
+    "docs": [
+      {
+        "doc": {
+          "bookname": "주와 연 :청예 장편소설 ",
+          "authors": "지은이: 청예",
+          "publisher": "인플루엔셜",
+          "publication_year": "2026",
+          "isbn13": "9791168343887",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "https://shopping-phinf.pstatic.net/main_6064140/60641400804.20260630090120.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=7292520",
+          "loan_count": "6442"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "백조 :서로에게 힘이 되어 주는 연못과 백조의 우정 이야기 ",
+          "authors": "우치다 린타로 글 ;김정화 옮김",
+          "publisher": "청어람미디어",
+          "publication_year": "2010",
+          "isbn13": "9788992492805",
+          "addition_symbol": "77830",
+          "vol": "",
+          "class_no": "833.6",
+          "class_nm": "문학 > 일본문학 > 소설",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/062/534/06253427.jpg?type=m1&udate=20150822",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=1054344",
+          "loan_count": "1816"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "지켜 줄게 :소낙연 장편 소설 ",
+          "authors": "지은이: 소낙연",
+          "publisher": "뿔미디어",
+          "publication_year": "2016",
+          "isbn13": "9791131570050",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "813.7",
+          "class_nm": "문학 > 한국문학 > 소설",
+          "bookImageURL": "http://image.aladin.co.kr/product/7928/20/cover/k712434037_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=3137058",
+          "loan_count": "1391"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "연못 이야기 :얄리가 위험해요. 도와주세요! ",
+          "authors": "글·그림: 마주열",
+          "publisher": "한솜미디어",
+          "publication_year": "2017",
+          "isbn13": "9788959594603",
+          "addition_symbol": "67470",
+          "vol": "",
+          "class_no": "539",
+          "class_nm": "기술과학 > 공학, 공업일반  > 위생, 도시, 환경공학",
+          "bookImageURL": "http://image.aladin.co.kr/product/10244/54/cover/8959594601_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=3414266",
+          "loan_count": "1212"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "나에게 해주지 못한 말들 :타투이스트 연의 꽃 처방 ",
+          "authors": "글·그림: 연",
+          "publisher": "봄름",
+          "publication_year": "2021",
+          "isbn13": "9791190278843",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "818",
+          "class_nm": "문학 > 한국문학 > 르포르타주 및 기타",
+          "bookImageURL": "https://image.aladin.co.kr/product/27982/62/cover/k402734229_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=6307323",
+          "loan_count": "467"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "피아노, 피아니스트, 피아니즘 :한 피아니스트의 인문학적 레퍼토리 : 이태은 피아노 연주기 ",
+          "authors": "이태은",
+          "publisher": "효형출판",
+          "publication_year": "2010",
+          "isbn13": "9788958720898",
+          "addition_symbol": "03670",
+          "vol": "",
+          "class_no": "676.204",
+          "class_nm": "예술 > 음악 > 건반악기 및 타악기",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/062/468/06246833.jpg?type=m1&udate=20150926",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=1048394",
+          "loan_count": "399"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "목·리·연 :아무도 알려주지 않은 꿈을 이루는 방법 ",
+          "authors": "이상종 지음",
+          "publisher": "지식과감성#",
+          "publication_year": "2019",
+          "isbn13": "9791162758007",
+          "addition_symbol": "03190",
+          "vol": "",
+          "class_no": "186.5",
+          "class_nm": "철학 > 심리학 > 임상심리학",
+          "bookImageURL": "https://image.aladin.co.kr/product/20959/76/cover/k132636371_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=5486624",
+          "loan_count": "43"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "火く鳥 羽州ぼろ鳶組 (祥傳社文庫) (文庫)",
+          "authors": "今村 翔吾 (지은이)",
+          "publisher": "祥傳社",
+          "publication_year": "2017",
+          "isbn13": "9784396342982",
+          "addition_symbol": "",
+          "vol": "",
+          "class_no": "",
+          "class_nm": "null > null > null",
+          "bookImageURL": "https://image.aladin.co.kr/product/10402/26/cover/4396342985_2.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=5860530",
+          "loan_count": "5"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "淨土를 찾아서:吳南洲 連作에세이",
+          "authors": "[吳南洲]",
+          "publisher": "한맥문학 출판부",
+          "publication_year": "2005",
+          "isbn13": "9788991367159",
+          "addition_symbol": "03810",
+          "vol": "",
+          "class_no": "814.6",
+          "class_nm": "문학 > 한국문학 > 수필",
+          "bookImageURL": "http://image.aladin.co.kr/product/53/50/cover/8991367151_1.jpg",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=855419",
+          "loan_count": "4"
+        }
+      },
+      {
+        "doc": {
+          "bookname": "鬼煙管 羽州ぼろ鳶組",
+          "authors": "今村 翔吾",
+          "publisher": "祥傳社",
+          "publication_year": "2018",
+          "isbn13": "9784396343972",
+          "addition_symbol": "",
+          "vol": "",
+          "class_no": "",
+          "class_nm": "null > null > null",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/133/292/13329249.jpg?type=m1&udate=20180218",
+          "bookDtlUrl": "https://data4library.kr/bookV?seq=5849326",
+          "loan_count": "3"
+        }
+      }
+    ]
+  }
+}

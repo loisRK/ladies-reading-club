@@ -1,0 +1,15 @@
+{
+  "response": {
+    "request": {
+      "title": "ㅋㅋzzqq없는책",
+      "sort": "loan_count",
+      "direction": "desc",
+      "exactMatch": false,
+      "pageNo": 1,
+      "pageSize": 10,
+      "format": "json"
+    },
+    "numFound": 0,
+    "docs": []
+  }
+}
