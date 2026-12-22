@@ -28,6 +28,8 @@ export function nextState(state: BookState | null, actor: MemberId, action: Acti
       return finish(state, actor, action.finishedOn, ctx)
     case 'reclaim':
       return reclaim(state, actor)
+    case 'send':
+      return send(state, actor)
     case 'receive':
       return receive(state, actor)
     case 'separate':
@@ -100,8 +102,21 @@ function dropPassTo(state: BookState, actor: MemberId): BookState {
   return withBook(cleared, { status: holder === owner ? 'AT_HOME' : 'HOLDING' })
 }
 
+/**
+ * 신청해서 받을 차례인 사람 (취소·따로 읽었어요 때 재계산 대상).
+ * 전달 중인 반납(IN_TRANSIT인데 받을 사람이 신청 목록에 없음 = 주인에게 돌려보내는 중)은 제외.
+ */
 const isPassingTo = (state: BookState, actor: MemberId) =>
-  state.book.passTo === actor && (state.book.status === 'READY_TO_PASS' || state.book.status === 'IN_TRANSIT')
+  state.book.passTo === actor &&
+  (state.book.status === 'READY_TO_PASS' || state.book.status === 'IN_TRANSIT') &&
+  state.queue.includes(actor)
+
+/** 주인에게 돌려보내는 중인지 (반납 중, 또는 반납을 보낸 뒤 전달 중) */
+export function isReturnTrip(state: BookState): boolean {
+  const { status, passTo, owner } = state.book
+  if (status === 'RETURNING') return true
+  return status === 'IN_TRANSIT' && passTo === owner && !state.queue.includes(owner)
+}
 
 // T14~T16 (pass_to 본인) / T17 (대기열 본인)
 function cancel(state: BookState, actor: MemberId): Outcome {
@@ -135,7 +150,17 @@ function reclaim(state: BookState, actor: MemberId): Outcome {
   return ok(withBook(state, { status: 'RETURNING', passTo: owner }), ['RECLAIM'])
 }
 
-// T12 / T13 (한 권)
+// T11: 보냈어요 (보유자, 보낼 차례·반납 중일 때). 받을 사람은 그대로
+// 검사 순서: ARCHIVED → 보유자 아님 → 상태
+function send(state: BookState, actor: MemberId): Outcome {
+  const { status, holder } = state.book
+  if (status === 'ARCHIVED') return fail('error.archived')
+  if (actor !== holder) return fail('error.notHolder')
+  if (status !== 'READY_TO_PASS' && status !== 'RETURNING') return fail('error.badState')
+  return ok(withBook(state, { status: 'IN_TRANSIT' }), ['SEND'])
+}
+
+// T12 / T12b / T13 (한 권)
 function receive(state: BookState, actor: MemberId): Outcome {
   const { status, passTo, owner } = state.book
   if (actor !== passTo) return fail('error.notReceiver')
@@ -148,6 +173,11 @@ function receive(state: BookState, actor: MemberId): Outcome {
   // 읽었든 안 읽었든 집으로. 안 읽은 주인은 나중에 T8b로 읽기 시작한다.
   if (actor === owner && !requested && queue.length === 0) {
     return ok(withBook(received, { status: 'AT_HOME' }), ['RECEIVE'])
+  }
+  // T12b: 반납을 받았는데 그사이 신청한 사람이 있으면 주인이 다음 사람에게 보낼 차례
+  if (actor === owner && !requested) {
+    const next = nextReceiver(received)
+    if (next !== null) return ok(withBook(received, { status: 'READY_TO_PASS', passTo: next }), ['RECEIVE'])
   }
   // T13 (주인이 신청해서 받은 경우 포함)
   return ok(withBook(received, { status: 'READING' }), ['RECEIVE'])

@@ -6,14 +6,16 @@ import { BookCover } from '../components/BookCover'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { ShippingBlock } from '../components/ShippingBlock'
 import { Button, Note } from '../components/ui'
-import { homeSections, isHomeEmpty, nextReader, todoCount } from '../domain/home'
+import { homeSections, isHomeEmpty, isSent, nextReader, todoCount } from '../domain/home'
 import type { LibraryBook } from '../domain/library'
 import { statusBadgeKey, statusLineKey } from '../domain/shelf'
 import type { MemberId } from '../domain/types'
 import { currentLocale, t } from '../i18n'
 import { withSubject } from '../i18n/particle'
 import { formatSeoulFullDate } from '../lib/date'
+import { markSent } from '../lib/books'
 import { useLibrary, useMe, useShippingOf } from '../lib/queries'
+import { useBookAction } from '../components/useBookAction'
 
 /** 칸 제목 (시안 .sec-h) + 개수 동그라미 */
 function Block({ title, count, muted, children }: { title: string; count?: number; muted?: boolean; children: ReactNode }) {
@@ -65,6 +67,19 @@ function Mini({ book, sub, cover = 'w-10', right }: { book: LibraryBook; sub: st
         </span>
       </Link>
       {right}
+    </div>
+  )
+}
+
+/** 받는 사람별 묶음의 [보냈어요]: 아직 안 보낸 책을 한 번에 */
+function SendButton({ ids }: { ids: number[] }) {
+  const { busy, failure, run } = useBookAction(ids[0] ?? 0)
+  return (
+    <div className="flex flex-col gap-2">
+      <Button className="w-full text-lg" disabled={busy} onClick={() => void run(() => markSent(ids))}>
+        {t('book.action.send')}
+      </Button>
+      {failure && <Note>{failure}</Note>}
     </div>
   )
 }
@@ -149,10 +164,11 @@ export function Home() {
             )}
 
             {sections.outgoing.length > 0 && (
-              <Block title={t('home.send.title')} count={sections.outgoing.reduce((n, g) => n + g.books.length, 0)}>
+              <Block title={t('home.send.title')} count={sections.outgoing.reduce((n, g) => n + g.books.filter((b) => !isSent(b)).length, 0)}>
                 {sections.outgoing.map((g) => {
                   const name = nameOf(g.to)
                   const n = g.books.length
+                  const pending = g.books.filter((b) => !isSent(b))
                   return (
                     <Task key={`${g.to}|${g.toOwner}`}>
                       <TaskHead
@@ -161,9 +177,13 @@ export function Home() {
                         line={t(g.toOwner ? 'home.send.returnCount' : 'home.send.count', { n })}
                       />
                       {g.books.map((b) => (
-                        <Mini key={b.id} book={b} sub={ownerLine(b)} />
+                        <Mini key={b.id} book={b} sub={isSent(b) ? t('home.send.sentLine', { to: name, toSubj: withSubject(name) }) : ownerLine(b)} />
                       ))}
-                      {shipping.isError ? (
+                      {pending.length === 0 ? (
+                        <p className="rounded-sm bg-indigo-2 px-3 py-2.5 text-center text-sm font-semibold text-ink-2">
+                          {t('home.send.wait', { to: name, toSubj: withSubject(name) })}
+                        </p>
+                      ) : shipping.isError ? (
                         <div className="flex flex-col items-start gap-2">
                           <Note>{t('error.unknown')}</Note>
                           <Button onClick={() => void shipping.refetch()}>{t('common.retry')}</Button>
@@ -173,9 +193,7 @@ export function Home() {
                       ) : (
                         <ShippingBlock name={name} shipping={shipping.data.get(g.to) ?? null} />
                       )}
-                      <p className="rounded-sm bg-indigo-2 px-3 py-2.5 text-center text-sm font-semibold text-ink-2">
-                        {t('home.send.wait', { to: name, toSubj: withSubject(name) })}
-                      </p>
+                      {pending.length > 0 && <SendButton ids={pending.map((b) => b.id)} />}
                     </Task>
                   )
                 })}

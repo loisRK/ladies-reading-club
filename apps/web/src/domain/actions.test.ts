@@ -27,10 +27,30 @@ describe('availableActions 표 (db-schema 5장 + 스펙)', () => {
     expect(v.primary).toEqual(['finish'])
     expect(v.more).toEqual(['edit', 'archive'])
   })
-  it('보유자 READY_TO_PASS → 안내 toSend', () => {
+  it('보유자 READY_TO_PASS → [보냈어요] + 안내 toSend', () => {
     const v = act(mk('READY_TO_PASS', { holder: '모모', passTo: '두부', queue: ['두부'], readers: ['모모'] }), '모모')
-    expect(v.primary).toEqual([])
+    expect(v.primary).toEqual(['send'])
     expect(v.note).toBe('toSend')
+  })
+  it('보유자 RETURNING → [보냈어요] + toReturn', () => {
+    const v = act(mk('RETURNING', { holder: '모모', passTo: '보리', readers: ['모모'] }), '모모')
+    expect(v.primary).toEqual(['send'])
+    expect(v.note).toBe('toReturn')
+  })
+  it('보유자 IN_TRANSIT → 버튼 없음, 안내 sent', () => {
+    const v = act(mk('IN_TRANSIT', { holder: '모모', passTo: '두부', queue: ['두부'], readers: ['모모'] }), '모모')
+    expect(v.primary).toEqual([])
+    expect(v.note).toBe('sent')
+  })
+  it('IN_TRANSIT 받을 사람 → receive, 더보기에 cancel', () => {
+    const v = act(mk('IN_TRANSIT', { holder: '모모', passTo: '두부', queue: ['두부'], readers: ['모모'] }), '두부')
+    expect(v.primary).toEqual(['receive'])
+    expect(v.more).toContain('cancel')
+  })
+  it('전달 중인 반납: 주인 → receive, 취소 없음', () => {
+    const v = act(mk('IN_TRANSIT', { holder: '모모', passTo: '보리', readers: ['모모'] }), '보리')
+    expect(v.primary).toEqual(['receive'])
+    expect(v.more).not.toContain('cancel')
   })
   it('받을 사람 → receive (취소는 더보기)', () => {
     const v = act(mk('READY_TO_PASS', { holder: '모모', passTo: '두부', queue: ['두부'], readers: ['모모'] }), '두부')

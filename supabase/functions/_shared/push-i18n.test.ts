@@ -27,6 +27,8 @@ const BOOK_KINDS = [
   'book_receiver_changed',
   'book_request_canceled',
   'book_reclaim',
+  'book_sent',
+  'book_sent_many',
   'book_registered',
 ] as const
 
@@ -62,4 +64,10 @@ Deno.test('every kind has ko and en with same placeholders', () => {
     assertEquals(names(ko), names(en), kind)
     assertEquals(names(ko).length > 0, true, kind)
   }
+})
+
+Deno.test('book_sent: 한 권·여러 권 문구', () => {
+  assertEquals(pushText('book_sent', 'ko', { from: '모모', title: '고래' }).body, "🚚 모모가 『고래』를 보냈어요. 받으면 '받았어요'를 눌러 주세요")
+  assertEquals(pushText('book_sent_many', 'ko', { from: '두부', title: '궤도', more: '2' }).body, "🚚 두부가 『궤도』 외 2권을 보냈어요. 받으면 '받았어요'를 눌러 주세요")
+  assertEquals(pushText('book_sent', 'en', { from: 'Momo', title: 'Whale' }).body, '🚚 Momo sent "Whale". Tap "Got it" when it arrives')
 })
