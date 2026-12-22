@@ -1,7 +1,7 @@
 # DB 스키마 · RLS · 책 상태 전이표
 
 > 기준: 기획안 v2 5장·8장 + 2026-12-16·17·18 확정 결정. **[제안]** 표시는 Lois 미승인 항목.
-> 실제 구현: 마이그레이션 `20261218000001`~`05` (0005~0009), `20261220000001`~`03` (0010~0012, 1단계-2 온보딩·배송·발신함), `20261222000002` (0017, 보낼 사람의 배송 정보 열람). 아래 3·4·6·7·8장은 구현과 일치.
+> 실제 구현: 마이그레이션 `20261218000001`~`05` (0005~0009), `20261220000001`~`03` (0010~0012, 1단계-2 온보딩·배송·발신함), `20261222000002` (0017, 보낼 사람의 배송 정보 열람), `20261222000004` (0019, 책 알림 트리거). 아래 3·4·6·7·8장은 구현과 일치.
 > Supabase Postgres. 마이그레이션 순서: ① 타입·테이블 → ② 인덱스 → ③ RLS → ④ RPC → ⑤ 뷰.
 
 ---
@@ -159,6 +159,9 @@ create table member_shipping (
 
 -- 0011: 알림 발신함. 문구는 저장하지 않고 보낼 때 받는 사람 locale로 만든다.
 create type push_kind     as enum ('member_waiting','member_approved');
+-- 0018: 책 알림 7종 추가 (별도 마이그레이션 — add value는 같은 트랜잭션에서 못 씀)
+--   alter type push_kind add value 'book_coming' | 'book_requested' | 'book_received' | 'book_receiver_changed'
+--                                | 'book_request_canceled' | 'book_reclaim' | 'book_registered';
 create type outbox_status as enum ('pending','sent','failed','skipped');
 
 create table push_outbox (
@@ -297,7 +300,28 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `finish_outbox(p_id bigint, p_status outbox_status, p_error text default null)` | send-push (service_role) | 결과 기록 (`sent`면 `sent_at`). `last_error`에는 상태 코드 등만 |
 | `retry_outbox() → int` | pg_cron `outbox-retry` (매 1분) | 먼저 만든 지 1일 넘은 pending/failed 행을 `skipped`(`last_error='expired'`)로 표시한 뒤, 잡을 수 있고 만든 지 30초 넘은 행을 다시 `_dispatch_outbox`. 보낸 건수 반환 |
 | (크론) `cron-history-cleanup` | pg_cron 매일 03:15 UTC | `cron.job_run_details`에서 7일 지난 실행 기록 삭제 (1분 크론 기록이 무료 DB 용량을 채우지 않게) |
+| `incoming_count(p_member uuid) → int` | send-push (service_role만) | 그 사람이 받을 책 수 = `pass_to_id`가 그 사람이고 상태가 `READY_TO_PASS`·`IN_TRANSIT`·`RETURNING`인 책 수. 알림 아이콘 숫자로 쓰임. 웹 `incomingCount`와 같은 사례 표로 테스트 |
 | `_trim_ws(p text) → text` | `save_shipping` | 앞뒤 공백 제거. TS `normalizeShipping`과 같은 문자 집합 |
+| `_events_push()` | `events` AFTER INSERT 트리거 `events_push` (0019) | 아래 "책 알림" 표대로 받는 사람을 골라 `_enqueue_push`. 실패해도 경고만 |
+
+**책 알림** (0019 트리거 `events_push` → `_events_push()`). 책 RPC 본문은 고치지 않고, `events` 한 줄마다 아래 표대로 발신함에 넣는다.
+받는 사람은 기록을 남긴 본인(`actor_id`) 제외, `status = 'active'` 멤버만, 한 기록에서 같은 사람에게 한 번만.
+**알림 넣기에서 오류가 나도 RPC(책 버튼)는 성공한다** — 트리거가 예외를 잡아 `raise warning`만 남긴다.
+
+| `push_kind` | 기록·조건 | 받는 사람 | params | 가는 곳 |
+|---|---|---|---|---|
+| `book_coming` | `FINISH`이고 `to_id` 있음 | `to_id` | from, title, book_id | `/` |
+| 〃 | `CANCEL`이고 `payload.book.pass_to_id = actor_id`이고 `to_id` 있음 | `to_id` (새 받을 사람) | from, title, book_id | `/` |
+| `book_receiver_changed` | 위 `CANCEL` 조건 | `from_id` (보유자) | to, title, book_id | `/` |
+| `book_request_canceled` | `CANCEL`이고 `payload.book.pass_to_id = actor_id`이고 `to_id` 없음 | `from_id` | actor, title, book_id | `/` |
+| `book_requested` | `REQUEST`이고 `to_id` 있고 `to_id ≠ from_id` | `from_id` | to, title, book_id | `/` |
+| `book_received` | `RECEIVE` | `from_id` | to, title, book_id | `/books/{id}` |
+| `book_reclaim` | `RECLAIM` | `from_id` | owner, title, book_id | `/` |
+| `book_registered` | `REGISTER` | 활성 멤버 전원 | title, book_id | `/books/{id}` |
+
+- `from`·`to`·`actor`·`owner`는 각각 `from_id`·`to_id`·`actor_id`·책 `owner_id` 멤버의 `display_name`. `title`은 트리거 순간의 `books.title`. `book_id`는 문자열. 배송 정보 등 개인정보는 넣지 않는다.
+- 표에 없는 기록(`HOLD`, `SEPARATE_READ`, `ARCHIVE`, `EDIT`, `MEMBER_APPROVED` 등)과 조건에 안 맞는 경우는 알림 없음. 대기열 사람(받을 차례 아님)의 `CANCEL`은 `payload.book.pass_to_id ≠ actor_id`라서 알림 없음. `mark_read_separately`를 받을 차례인 사람이 누르면 `CANCEL` 줄대로 알림이 가고 `SEPARATE_READ`는 추가 알림이 없다.
+- 검사: `supabase/tests/phase1_book_push.test.sql`.
 
 공통: `security definer`, `set search_path = ''` (이름은 전부 `public.`으로 씀), 시작에 책 행 `for update` 잠금(`_lock_book`), 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).
 

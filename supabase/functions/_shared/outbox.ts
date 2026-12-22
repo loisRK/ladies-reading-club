@@ -1,4 +1,12 @@
-export type OutboxKind = 'member_waiting' | 'member_approved'
+export type BookPushKind =
+  | 'book_coming'
+  | 'book_requested'
+  | 'book_received'
+  | 'book_receiver_changed'
+  | 'book_request_canceled'
+  | 'book_reclaim'
+  | 'book_registered'
+export type OutboxKind = 'member_waiting' | 'member_approved' | BookPushKind
 
 // 상수 시간 비교. 길이가 다르거나 비어 있으면 false.
 export function secretMatches(header: string | null, expected: string): boolean {
@@ -11,8 +19,12 @@ export function secretMatches(header: string | null, expected: string): boolean 
   return diff === 0
 }
 
-export function outboxUrl(kind: OutboxKind): string {
-  return kind === 'member_waiting' ? '/admin' : '/'
+export function outboxUrl(kind: OutboxKind, params: Record<string, string> = {}): string {
+  if (kind === 'member_waiting') return '/admin'
+  if ((kind === 'book_received' || kind === 'book_registered') && /^\d+$/.test(params.book_id ?? '')) {
+    return `/books/${params.book_id}`
+  }
+  return '/'
 }
 
 export function outboxResult(
@@ -21,4 +33,9 @@ export function outboxResult(
   if (counts.subs === 0) return { status: 'skipped', error: null }
   if (counts.ok >= 1) return { status: 'sent', error: null }
   return { status: 'failed', error: 'all_failed' }
+}
+
+// 앱 아이콘 배지 숫자. 0 이상 정수일 때만 담고, 모르면(null 등) 필드를 빼서 배지를 건드리지 않는다.
+export function badgeField(count: number | null): { badge?: number } {
+  return count !== null && Number.isInteger(count) && count >= 0 ? { badge: count } : {}
 }
