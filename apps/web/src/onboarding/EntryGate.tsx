@@ -58,6 +58,7 @@ export function EntryGate() {
     if (!loggedIn || !isActive) return
     return subscribeLibrary(({ bookId }) => {
       void qc.invalidateQueries({ queryKey: qk.library })
+      void qc.invalidateQueries({ queryKey: ['shippingOf'] })
       if (bookId !== null) void qc.invalidateQueries({ queryKey: qk.bookEvents(bookId) })
     })
   }, [loggedIn, isActive, qc])

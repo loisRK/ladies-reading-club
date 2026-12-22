@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { searchBooks } from './bookSearch'
 import { fetchBookEvents, fetchLibrary } from './library'
-import { fetchMe, fetchMemberOverview, fetchMyShipping } from './members'
+import { fetchMe, fetchMemberOverview, fetchMyShipping, fetchShippingOf } from './members'
 
 export const qk = { me: ['me'], shipping: ['shipping'], overview: ['overview'],
   library: ['library'],
   bookEvents: (id: number) => ['bookEvents', id],
   bookSearch: (q: string) => ['bookSearch', q],
+  shippingOf: (ids: string[]) => ['shippingOf', ...[...ids].sort()],
 } as const
 
 export function useMe(enabled = true) {
@@ -23,6 +24,14 @@ export function useMemberOverview(enabled: boolean) {
 
 export function useLibrary() {
   return useQuery({ queryKey: qk.library, queryFn: fetchLibrary })
+}
+
+export function useShippingOf(ids: string[]) {
+  return useQuery({
+    queryKey: qk.shippingOf(ids),
+    queryFn: () => fetchShippingOf(ids),
+    enabled: ids.length > 0,
+  })
 }
 
 export function useBookEvents(id: number) {

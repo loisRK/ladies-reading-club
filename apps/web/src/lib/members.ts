@@ -92,6 +92,28 @@ export function fetchMyShipping(): Promise<Shipping | null> {
   })
 }
 
+/** 보낼 책의 받는 사람 배송 정보. 볼 수 있는 행만 돌아온다(RLS). */
+export function fetchShippingOf(memberIds: string[]): Promise<Map<string, Shipping>> {
+  return guard(async () => {
+    const out = new Map<string, Shipping>()
+    if (memberIds.length === 0) return out
+    const { data, error } = await client()
+      .from('member_shipping')
+      .select('member_id, recipient_name, phone, address, address_detail')
+      .in('member_id', memberIds)
+    if (error) throw toRpcError(error)
+    for (const r of data ?? []) {
+      out.set(r.member_id, {
+        recipientName: r.recipient_name,
+        phone: r.phone,
+        address: r.address,
+        addressDetail: r.address_detail,
+      })
+    }
+    return out
+  })
+}
+
 export function saveShipping(i: ShippingInput): Promise<void> {
   return guard(async () => {
     await callRpc('save_shipping', {

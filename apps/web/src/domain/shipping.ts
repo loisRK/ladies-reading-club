@@ -1,3 +1,4 @@
+import type { Shipping } from '../lib/members'
 // 배송 정보 입력 규칙. DB check(0010_member_shipping.sql)와 같은 표(shipping-cases.json)로 양쪽을 검사한다.
 export type ShippingInput = {
   recipientName: string
@@ -35,4 +36,10 @@ export function validateShipping(i: ShippingInput): ShippingCheck {
   if (len(i.address) < 1 || len(i.address) > 200) return { ok: false, field: 'address' }
   if (len(i.addressDetail) > 100) return { ok: false, field: 'addressDetail' }
   return { ok: true }
+}
+
+/** [주소 복사]로 클립보드에 넣을 글: 이름, 전화번호, 주소(+상세 주소). */
+export function shippingCopyText(s: Shipping): string {
+  const addr = s.addressDetail ? `${s.address} ${s.addressDetail}` : s.address
+  return `${s.recipientName}\n${s.phone}\n${addr}`
 }
