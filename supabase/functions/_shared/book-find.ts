@@ -135,3 +135,16 @@ export function mergeFound(lists: FoundBook[][], limit = 30): FoundBook[] {
   }
   return out.slice(0, limit)
 }
+
+export type FindFetch = (source: 'd4l' | 'nl', by: 'title' | 'author') => Promise<unknown | null>
+
+/** 네 곳(정보나루·국중도 × 제목·저자)을 함께 검색해 합친다. 네 곳 다 실패하면 null. */
+export async function findBooks(_query: string, fetchJson: FindFetch): Promise<FoundBook[] | null> {
+  const plan = [['d4l', 'title'], ['nl', 'title'], ['d4l', 'author'], ['nl', 'author']] as const
+  const raws = await Promise.all(plan.map(([s, by]) => fetchJson(s, by)))
+  if (raws.every((r) => r === null)) return null
+  const lists = raws.map((raw, i) =>
+    raw === null ? [] : plan[i][0] === 'd4l' ? foundFromD4l(raw) : foundFromNl(raw)
+  )
+  return mergeFound(lists)
+}

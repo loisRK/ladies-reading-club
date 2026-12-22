@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { CORS, json } from '../_shared/http.ts'
+import { findBooks } from '../_shared/book-find.ts'
 import { parseBookSearchRequest } from '../_shared/book-search-request.ts'
 import {
   detectNlError,
@@ -57,6 +58,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const parsed = parseBookSearchRequest(body)
   if (!parsed) return json(400, { error: 'bad_request' })
 
+  if (parsed.mode === 'find') {
+    const d4lKey = Deno.env.get('DATA4LIBRARY_KEY')
+    const nlKey = Deno.env.get('NL_KEY')
+    if (!d4lKey || !nlKey) return json(500, { error: 'server_misconfigured' })
+    const q = parsed.query
+    const results = await findBooks(q, async (source, by) => {
+      const u = source === 'd4l' ? new URL(`${D4L}/srchBooks`) : new URL(NL)
+      u.search = (source === 'd4l'
+        ? new URLSearchParams({
+          authKey: d4lKey, format: 'json', [by]: q, pageNo: '1', pageSize: '10',
+        })
+        : new URLSearchParams({
+          cert_key: nlKey, result_style: 'json', page_no: '1', page_size: '10', [by]: q,
+        })).toString()
+      const r = await getJson(u)
+      if (!r.ok) return null
+      const err = source === 'd4l' ? detectUpstreamError(r.raw) : detectNlError(r.raw)
+      return err ? null : r.raw
+    })
+    if (results === null) return json(502, { error: 'upstream' })
+    return json(200, { results })
+  }
+
   let url: URL
   if (parsed.mode === 'nl') {
     const key = Deno.env.get('NL_KEY')
@@ -71,7 +95,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const params = new URLSearchParams({ authKey: key, format: 'json' })
     if (parsed.mode === 'search') {
       url = new URL(`${D4L}/srchBooks`)
-      params.set('keyword', parsed.query)
+      params.set('title', parsed.query)
       params.set('pageNo', '1')
       params.set('pageSize', '10')
     } else if (parsed.mode === 'detail') {

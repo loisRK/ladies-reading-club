@@ -3,6 +3,7 @@ import {
   cleanAuthor,
   cleanTitle,
   type FoundBook,
+  findBooks,
   foundFromD4l,
   foundFromNl,
   httpsCover,
@@ -123,4 +124,51 @@ Deno.test('nl-fixture-cover', async () => {
   for (const d of docs.filter((d) => d.TITLE_URL === '')) {
     assertEquals(list.find((b) => b.isbn13 === d.EA_ISBN)!.coverUrl, null)
   }
+})
+
+const fetchFrom = (
+  map: Record<string, unknown | null>,
+  calls: string[] = [],
+) =>
+(source: 'd4l' | 'nl', by: 'title' | 'author'): Promise<unknown | null> => {
+  calls.push(`${source}:${by}`)
+  return Promise.resolve(map[`${source}:${by}`] ?? null)
+}
+
+const realMap = async () => ({
+  'd4l:title': await fx('real-d4l-title-juwayeon.json'),
+  'nl:title': await fx('real-nl-title-juwayeon.json'),
+  'd4l:author': await fx('real-d4l-author-cheonmyeonggwan.json'),
+  'nl:author': await fx('real-nl-author-cheonmyeonggwan.json'),
+})
+
+Deno.test('merge-order: 정보나루 제목 결과가 먼저', async () => {
+  const map = await realMap()
+  const res = await findBooks('주와 연', fetchFrom(map))
+  assert(res && res.length > 0)
+  assertEquals(res[0].isbn13, foundFromD4l(map['d4l:title'])[0].isbn13)
+})
+
+Deno.test('partial-failure-keeps-results: 정보나루 둘 다 실패해도 국중도 결과', async () => {
+  const map = await realMap()
+  const res = await findBooks('주와 연', fetchFrom({ ...map, 'd4l:title': null, 'd4l:author': null }))
+  assert(res !== null && res.length > 0)
+  assertEquals(res[0].isbn13, foundFromNl(map['nl:title'])[0].isbn13)
+})
+
+Deno.test('all-failed-502: 넷 다 실패면 null', async () => {
+  assertEquals(await findBooks('x', fetchFrom({})), null)
+})
+
+Deno.test('empty-is-not-failure: 넷 다 0건이면 []', async () => {
+  const e = await fx('real-d4l-empty.json')
+  const n = await fx('real-nl-empty.json')
+  const res = await findBooks('x', fetchFrom({ 'd4l:title': e, 'nl:title': n, 'd4l:author': e, 'nl:author': n }))
+  assertEquals(res, [])
+})
+
+Deno.test('calls-four: 정확히 네 번, 조합 네 가지', async () => {
+  const calls: string[] = []
+  await findBooks('x', fetchFrom({}, calls))
+  assertEquals(calls.slice().sort(), ['d4l:author', 'd4l:title', 'nl:author', 'nl:title'])
 })
