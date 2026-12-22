@@ -56,7 +56,7 @@ describe('home', () => {
     const { incoming } = homeSections(lib(books), 'bori')
     expect(incoming).toHaveLength(2)
     expect(incoming[0]?.from).toBe('momo')
-    expect(ids(incoming[0].books)).toEqual([1, 3])
+    expect(ids(incoming[0]?.books ?? [])).toEqual([1, 3])
     expect(incoming[1]?.from).toBe('tofu')
   })
 
