@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
 import { CORS, json } from '../_shared/http.ts'
-import { type OutboxKind, outboxResult, outboxUrl, secretMatches } from '../_shared/outbox.ts'
+import { badgeField, type OutboxKind, outboxResult, outboxUrl, secretMatches } from '../_shared/outbox.ts'
 import { type PushLocale, pushText } from '../_shared/push-i18n.ts'
 import { classifyPushResponse, parseSendPushRequest } from '../_shared/push-result.ts'
 
@@ -63,6 +63,16 @@ function stringParams(v: unknown): Record<string, string> {
   return out
 }
 
+// 받을 책 수(앱 아이콘 배지). 실패하면 null — 배지는 건드리지 않고 알림은 보낸다.
+async function countIncoming(admin: Admin, memberId: string): Promise<number | null> {
+  const { data, error } = await admin.rpc('incoming_count', { p_member: memberId })
+  if (error) {
+    console.warn('badge count failed', error.code)
+    return null
+  }
+  return typeof data === 'number' ? data : null
+}
+
 async function handleOutbox(outboxId: number, req: Request): Promise<Response> {
   const secret = Deno.env.get('OUTBOX_SECRET')
   const url = Deno.env.get('SUPABASE_URL')
@@ -101,7 +111,9 @@ async function handleOutbox(outboxId: number, req: Request): Promise<Response> {
     if (rows.length > 0) {
       webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate)
       const { title, body } = pushText(kind, locale, stringParams(row.params))
-      const payload = JSON.stringify({ title, body, url: outboxUrl(kind), badge: 1 })
+      const payload = JSON.stringify({ title, body, url: outboxUrl(kind, stringParams(row.params)),
+        ...badgeField(await countIncoming(admin, row.recipient_id)),
+      })
       counts = await deliver(admin, rows, payload)
     }
     const result = outboxResult(counts)
@@ -165,9 +177,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return json(500, { error: 'server_misconfigured' })
   }
   const { title, body } = pushText(parsed.kind, locale)
-  const payload = JSON.stringify({ title, body, url: '/check?from=push', badge: 1 })
-
   const admin = makeAdmin(url, serviceKey)
+  const payload = JSON.stringify({
+    title,
+    body,
+    url: '/check?from=push',
+    ...badgeField(await countIncoming(admin, uid)),
+  })
   const r = await deliver(admin, rows, payload)
   return json(200, { sent: r.ok, removed: r.removed, failed: r.failed })
 })

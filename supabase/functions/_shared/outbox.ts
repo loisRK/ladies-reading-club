@@ -34,3 +34,8 @@ export function outboxResult(
   if (counts.ok >= 1) return { status: 'sent', error: null }
   return { status: 'failed', error: 'all_failed' }
 }
+
+// 앱 아이콘 배지 숫자. 0 이상 정수일 때만 담고, 모르면(null 등) 필드를 빼서 배지를 건드리지 않는다.
+export function badgeField(count: number | null): { badge?: number } {
+  return count !== null && Number.isInteger(count) && count >= 0 ? { badge: count } : {}
+}
