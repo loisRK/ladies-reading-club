@@ -10,6 +10,7 @@ import type { LibraryBook } from '../domain/library'
 import { t } from '../i18n'
 import { withSubject } from '../i18n/particle'
 import { useLibrary, useMe, useShippingOf } from '../lib/queries'
+import { PageTitle } from '../components/PageTitle'
 
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -49,7 +50,7 @@ export function Home() {
     <>
       <OfflineBanner />
       <main className="flex flex-col gap-6 p-4">
-        <h1 className="text-2xl font-bold">{t('home.title')}</h1>
+        <PageTitle title={t('home.title')} />
 
         {failed ? (
           <div className="flex flex-col items-start gap-3">
