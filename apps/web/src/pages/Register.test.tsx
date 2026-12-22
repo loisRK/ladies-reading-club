@@ -225,7 +225,7 @@ describe('Register', () => {
     expect(screen.getByRole('radio', { name: t('register.mode.ALREADY_READ.self') })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: '모모' }))
     expect(
-      screen.getByRole('radio', { name: t('register.mode.ALREADY_READ.other', { nameSubj: withSubject('모모') }) }),
+      screen.getByRole('radio', { name: t('register.mode.ALREADY_READ.other', { name: '모모', nameSubj: withSubject('모모') }) }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: t('register.mode.ALREADY_READ.self') })).toBeNull()
   })
@@ -257,7 +257,7 @@ describe('Register', () => {
   it('submit-calls-rpc: 고른 주인·방식으로 한 번 등록하고 상세로 이동', async () => {
     await toConfirm()
     fireEvent.click(screen.getByRole('radio', { name: '모모' }))
-    fireEvent.click(screen.getByRole('radio', { name: t('register.mode.ALREADY_READ.other', { nameSubj: withSubject('모모') }) }))
+    fireEvent.click(screen.getByRole('radio', { name: t('register.mode.ALREADY_READ.other', { name: '모모', nameSubj: withSubject('모모') }) }))
     fireEvent.click(submit())
     await wait(0)
     expect(h.registerBook).toHaveBeenCalledTimes(1)
