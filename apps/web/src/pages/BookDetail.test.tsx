@@ -205,4 +205,15 @@ describe('BookDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: t('book.back') }))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/shelf'))
   })
+
+  it('detail-shows-notice: 등록 직후 안내를 한 번 보여 준다', async () => {
+    setup('/books/1', { notice: 'register.done' })
+    expect(await screen.findByText(t('register.done'))).toBeInTheDocument()
+  })
+
+  it('notice 없으면 안내도 없다', async () => {
+    setup('/books/1')
+    await screen.findByText(t('book.ownerMine'))
+    expect(screen.queryByText(t('register.done'))).toBeNull()
+  })
 })
