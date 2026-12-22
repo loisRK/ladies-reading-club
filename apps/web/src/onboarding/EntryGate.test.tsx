@@ -12,6 +12,9 @@ const h = vi.hoisted(() => ({
   session: { loggedIn: false, email: null as string | null },
   me: { data: null as Me | null | undefined, isPending: false, isError: false, refetch: vi.fn() },
   onChange: null as null | (() => void),
+  onLibrary: null as null | ((c: { table: string; bookId: number | null }) => void),
+  libSubscribed: vi.fn(),
+  libUnsubscribe: vi.fn(),
   emit: null as null | ((s: { loggedIn: boolean; email: string | null }) => void),
   unsubscribe: vi.fn(),
   signOut: vi.fn(),
@@ -32,7 +35,13 @@ vi.mock('../lib/auth', () => ({
   signOut: h.signOut,
 }))
 vi.mock('../lib/queries', () => ({
-  qk: { me: ['me'], shipping: ['shipping'], overview: ['overview'] },
+  qk: {
+    me: ['me'],
+    shipping: ['shipping'],
+    overview: ['overview'],
+    library: ['library'],
+    bookEvents: (id: number) => ['bookEvents', id],
+  },
   useMe: () => h.me,
   useMyShipping: () => ({ data: null, isPending: false, isError: false, refetch: vi.fn() }),
 }))
@@ -40,6 +49,11 @@ vi.mock('../lib/realtime', () => ({
   subscribeMembers: (cb: () => void) => {
     h.onChange = cb
     return h.unsubscribe
+  },
+  subscribeLibrary: (cb: (c: { table: string; bookId: number | null }) => void) => {
+    h.onLibrary = cb
+    h.libSubscribed()
+    return h.libUnsubscribe
   },
 }))
 
@@ -83,6 +97,9 @@ beforeEach(() => {
   h.session = { loggedIn: false, email: null }
   h.me = { data: null, isPending: false, isError: false, refetch: vi.fn() }
   h.onChange = null
+  h.onLibrary = null
+  h.libSubscribed.mockReset()
+  h.libUnsubscribe.mockReset()
   h.unsubscribe.mockReset()
   h.signOut.mockReset().mockResolvedValue(undefined)
   h.sync.mockReset().mockResolvedValue(undefined)
@@ -212,6 +229,40 @@ describe('EntryGate', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ['overview'] })
     unmount()
     expect(h.unsubscribe).toHaveBeenCalled()
+  })
+
+  it('active 멤버면 책 표 변경에 library 와 그 책의 기록을 무효화하고, 떠날 때 구독을 푼다', () => {
+    h.session = { loggedIn: true, email: 'a@b.c' }
+    h.me = { data: member(), isPending: false, isError: false, refetch: vi.fn() }
+    const client = new QueryClient()
+    const spy = vi.spyOn(client, 'invalidateQueries')
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <Routes>
+            <Route element={<EntryGate />}>
+              <Route path="/" element={<div />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    h.onLibrary?.({ table: 'events', bookId: 3 })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['library'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['bookEvents', 3] })
+    spy.mockClear()
+    h.onLibrary?.({ table: 'books', bookId: null })
+    expect(spy).toHaveBeenCalledTimes(1)
+    unmount()
+    expect(h.libUnsubscribe).toHaveBeenCalled()
+  })
+
+  it('로그인 전이거나 active 가 아니면 책 표를 구독하지 않는다', () => {
+    renderGate()
+    h.session = { loggedIn: true, email: 'a@b.c' }
+    h.me = { data: member({ status: 'pending' }), isPending: false, isError: false, refetch: vi.fn() }
+    renderGate()
+    expect(h.libSubscribed).not.toHaveBeenCalled()
   })
 
   it('로그인 상태에서 로그아웃(만료 포함)으로 바뀌면 캐시를 모두 비운다', () => {

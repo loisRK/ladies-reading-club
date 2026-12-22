@@ -515,6 +515,9 @@ isOneToOne: false
 "save_shipping":
 { Args: { "p_address": string,"p_address_detail": string,"p_phone": string,"p_recipient_name": string }; Returns: undefined
                            },
+"update_book_info":
+{ Args: { "p_author": string,"p_book_id": number,"p_cover_url": string,"p_publisher": string,"p_title": string }; Returns: undefined
+                           },
 "update_finished_at":
 { Args: { "p_book_id": number,"p_finished_on": string }; Returns: undefined
                            }

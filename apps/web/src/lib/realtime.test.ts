@@ -13,7 +13,8 @@ vi.mock('./supabase', () => ({
   },
 }))
 
-const { subscribeMembers } = await import('./realtime')
+const realtimeMod = await import('./realtime')
+const { subscribeMembers } = realtimeMod
 
 beforeEach(() => {
   const ch = { on: h.on, subscribe: h.subscribe }
@@ -56,5 +57,45 @@ describe('subscribeMembers', () => {
   it('supabase 가 null 이면 아무것도 하지 않는다', () => {
     h.client = null
     expect(() => subscribeMembers(() => {})()).not.toThrow()
+  })
+})
+
+describe('subscribeLibrary', () => {
+  const { subscribeLibrary } = realtimeMod
+
+  it('네 표를 한 채널에서 구독한다', () => {
+    subscribeLibrary(() => {})
+    expect(h.channel).toHaveBeenCalledTimes(1)
+    const tables = h.on.mock.calls.map((c) => (c[1] as { table: string }).table)
+    expect(tables).toEqual(['books', 'requests', 'reads', 'events'])
+    expect(h.subscribe).toHaveBeenCalledTimes(1)
+  })
+
+  it('payload 에서 bookId 를 뽑는다 (books 는 id, 나머지는 book_id, new 없으면 old)', () => {
+    const cb = vi.fn()
+    subscribeLibrary(cb)
+    const handler = (i: number) => h.on.mock.calls[i]?.[2] as (p: unknown) => void
+    handler(0)({ new: { id: 5 }, old: {} })
+    handler(0)({ new: {}, old: { id: 6 } })
+    handler(1)({ new: { book_id: 7 }, old: {} })
+    handler(2)({ new: {}, old: { book_id: 8 } })
+    handler(3)({ new: { book_id: null }, old: {} })
+    expect(cb.mock.calls.map((c) => c[0])).toEqual([
+      { table: 'books', bookId: 5 },
+      { table: 'books', bookId: 6 },
+      { table: 'requests', bookId: 7 },
+      { table: 'reads', bookId: 8 },
+      { table: 'events', bookId: null },
+    ])
+  })
+
+  it('해제하면 채널을 지운다', () => {
+    subscribeLibrary(() => {})()
+    expect(h.removeChannel).toHaveBeenCalledTimes(1)
+  })
+
+  it('supabase 가 null 이면 아무것도 하지 않는다', () => {
+    h.client = null
+    expect(() => subscribeLibrary(() => {})()).not.toThrow()
   })
 })

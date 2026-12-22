@@ -60,6 +60,7 @@ export const FAIL_KEYS = [
   'error.ownerNotActive',
   'error.notReader',
   'error.badShipping',
+  'error.badBookInfo',
   'error.notAdmin',
 ] as const satisfies readonly MessageKey[]
 

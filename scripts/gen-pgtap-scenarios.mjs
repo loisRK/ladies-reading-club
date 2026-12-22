@@ -49,6 +49,8 @@ const HEADER = `-- 생성 파일: 직접 고치지 마세요.
 -- 원본: apps/web/src/domain/scenarios/book-transitions.json
 -- 다시 만들기: npm run gen:pgtap -- --actions <행동>
 begin;
+-- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
+truncate public.books restart identity cascade;
 `
 
 // 검사용 임시 함수: 결과를 닉네임으로 보여 줘서 실패 메시지를 읽기 쉽게 한다.

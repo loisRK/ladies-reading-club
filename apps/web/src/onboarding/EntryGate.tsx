@@ -7,7 +7,7 @@ import { Button, Note } from '../components/ui'
 import { t } from '../i18n'
 import { syncMemberOnEnter, watchSession, type SessionInfo } from '../lib/auth'
 import { qk, useMe } from '../lib/queries'
-import { subscribeMembers } from '../lib/realtime'
+import { subscribeLibrary, subscribeMembers } from '../lib/realtime'
 import { decideEntry, type Entry } from './entry'
 import { detectEnv, readEnvInput, type Env } from './env'
 import { InstallScreen } from './InstallScreen'
@@ -51,6 +51,16 @@ export function EntryGate() {
       void qc.invalidateQueries({ queryKey: qk.overview })
     })
   }, [loggedIn, qc])
+
+  // 책 표가 바뀌면 책장·책 상세도 바로 바뀐다. 모임에 함께하는 사람만 책을 볼 수 있다.
+  const isActive = me.data?.status === 'active'
+  useEffect(() => {
+    if (!loggedIn || !isActive) return
+    return subscribeLibrary(({ bookId }) => {
+      void qc.invalidateQueries({ queryKey: qk.library })
+      if (bookId !== null) void qc.invalidateQueries({ queryKey: qk.bookEvents(bookId) })
+    })
+  }, [loggedIn, isActive, qc])
 
   const hasMember = me.data != null
   useEffect(() => {
