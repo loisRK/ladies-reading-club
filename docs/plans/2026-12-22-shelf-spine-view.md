@@ -22,8 +22,7 @@
 - "올해"는 **Asia/Seoul** 기준.
 - 보기 저장: `localStorage` 키 `shelf.view`, 값 `'cover' | 'spine'`, 그 외·오류면 `'cover'`.
 - 모임에서 뺀(ARCHIVED) 책은 어디에도 안 나옴 (`fetchLibrary`가 이미 뺌, 건드리지 않음).
-- 토글 아이콘은 Lois가 준 PNG 두 개: `apps/web/public/icons/view-cover.png`(펼친 책), `apps/web/public/icons/view-spine.png`(책 여러 권). **색이 있는 그림이라 그대로 `<img>`로 쓴다** (마스크로 칠하면 펼친 책이 덩어리로 뭉개짐). 고른 쪽은 `bg-indigo-2` 바탕 + `ring-2 ring-primary`, 안 고른 쪽은 `opacity-50`.
-- 아이콘 출처는 "나" 화면 맨 아래에 작은 글씨로 표시 (Lois 확정, Flaticon 무료 이용 조건). 작가 이름은 `apps/web/src/lib/credits.ts`의 상수 한 곳에만 둔다.
+- 토글 아이콘은 **직접 그린 선 아이콘 SVG 두 개** (Lois가 준 그림을 참고만, 아이폰 기본 아이콘 느낌, 출처 표시 없음). 펼친 책 = 표지 보기, 선반 위 책 = 책등 보기. `stroke="currentColor"`, 두께 1.8, 24×24. 경로는 시안 `.superpowers/brainstorm/73668-1797928571/content/toggle-icons.html`의 SVG 그대로.
 
 ## Review Focus
 1. **아주 긴 제목 + 가장 얇은 책등(18px)** → 한 줄, 9px, 끝이 `…`. 두 줄로 꺾이거나 책등 밖으로 나가면 실패. (Task 1 테스트)
@@ -144,7 +143,7 @@ describe('myShelf', () => {
 
 **Files:**
 - Modify: `apps/web/src/styles/tokens.css`, `apps/web/src/index.css`
-- Add: `apps/web/public/icons/view-cover.png`, `apps/web/public/icons/view-spine.png` (이미 넣어 둠, untracked — 이 작업에서 커밋)
+- Create: `apps/web/src/components/icons.tsx` — `CoverViewIcon`, `SpineViewIcon` (인라인 SVG, `aria-hidden`)
 - Create: `apps/web/src/lib/shelfView.ts`, `apps/web/src/lib/shelfView.test.ts`
 - Create: `apps/web/src/components/ViewToggle.tsx`, `apps/web/src/components/ViewToggle.test.tsx`
 - Modify: `apps/web/src/i18n/ko.ts`, `apps/web/src/i18n/en.ts`
@@ -153,7 +152,7 @@ describe('myShelf', () => {
 - Produces: `type ShelfView = 'cover' | 'spine'`; `readShelfView(): ShelfView`; `saveShelfView(v: ShelfView): void` (`lib/shelfView.ts`, 저장소 오류는 삼킴)
 - Produces: `<ViewToggle value={ShelfView} onChange={(v: ShelfView) => void} />`
 - Produces: Tailwind 색 `bg-shelf-wood`, `bg-shelf-wood-dark`, `bg-spine-0` … `bg-spine-4`
-- Produces i18n 키: `shelf.view.label`, `shelf.view.cover`, `shelf.view.spine`, `shelf.count`, `me.shelf.title`, `me.shelf.count`, `me.shelf.empty`, `me.credits`
+- Produces i18n 키: `shelf.view.label`, `shelf.view.cover`, `shelf.view.spine`, `shelf.count`, `me.shelf.title`, `me.shelf.count`, `me.shelf.empty`
 
 **토큰 값 (tokens.css에 추가, 시안 색):**
 `--shelf-wood:#6b4a2e; --shelf-wood-dark:#4a321e; --spine-0:#2d4f86; --spine-1:#7d2a4a; --spine-2:#3b5d3a; --spine-3:#4a3a6e; --spine-4:#7a4b2c;`
@@ -168,13 +167,12 @@ describe('myShelf', () => {
 | me.shelf.title | 내 책장 | My shelf |
 | me.shelf.count | 올해 {year}권 · 모두 {total}권 | {year} this year · {total} in all |
 | me.shelf.empty | 아직 다 읽은 책이 없어요 | You haven't finished a book yet |
-| me.credits | 아이콘: {authors} · Flaticon | Icons: {authors} · Flaticon |
 
 - [ ] **Step 1: 실패하는 테스트**
   - `shelfView.test.ts`: 저장값 없음 → `'cover'`; `saveShelfView('spine')` 후 `'spine'`; 저장값 `'grid'` → `'cover'`; `localStorage.getItem`이 throw → `'cover'`; `setItem`이 throw해도 `saveShelfView`는 throw 안 함.
   - `ViewToggle.test.tsx`: `radiogroup` 이름 "책장 보기 방식", 안에 `radio` 2개 "표지로 보기"/"책등으로 보기"; `value='spine'`이면 책등 쪽 `aria-checked="true"`; 다른 쪽을 누르면 `onChange('cover')`; 각 버튼 클래스에 `min-h-11`과 `min-w-11`.
 - [ ] **Step 2: 실패 확인** — `npx vitest run src/lib/shelfView.test.ts src/components/ViewToggle.test.tsx`
-- [ ] **Step 3: 구현** — 아이콘은 `<img src="/icons/view-cover.png" alt="" className="size-6" />` (이름은 버튼의 `aria-label`). 고른 쪽 `bg-indigo-2 ring-2 ring-primary`, 안 고른 쪽 `opacity-50`, 바깥 `rounded-sm bg-indigo p-0.5`. `index.css`에 `--color-shelf-wood: var(--shelf-wood)` 등 연결. i18n ko/en 둘 다.
+- [ ] **Step 3: 구현** — 아이콘은 `icons.tsx`의 SVG (이름은 버튼의 `aria-label`). 고른 쪽 `bg-primary text-on-primary`, 안 고른 쪽 `text-ink-3`, 바깥 `rounded-sm bg-indigo p-0.5`. `index.css`에 `--color-shelf-wood: var(--shelf-wood)` 등 연결. i18n ko/en 둘 다.
 - [ ] **Step 4: 통과 확인** — 위 테스트 + `npx vitest run src/i18n` PASS
 - [ ] **Step 5: 커밋** — `feat(web): 책장 보기 토글(아이콘)·책등 색 토큰·보기 기억`
 
@@ -230,7 +228,6 @@ describe('myShelf', () => {
 **Files:**
 - Create: `apps/web/src/components/MyShelf.tsx`
 - Modify: `apps/web/src/pages/Me.tsx`, `apps/web/src/pages/Me.test.tsx`
-- Create: `apps/web/src/lib/credits.ts` — `export const ICON_AUTHORS = '…'` (Lois가 알려 줄 작가 이름, 모르면 `'Flaticon'` 작가 칸만 비우지 말고 TODO 주석과 함께 임시값)
 
 **Interfaces:**
 - Consumes: `useLibrary`, `useMe`, `myShelf`, `SpineShelf` (scale 0.75)
@@ -241,7 +238,6 @@ describe('myShelf', () => {
   - 다른 사람만 읽은 책은 안 나온다.
   - 읽은 책 0권 → "아직 다 읽은 책이 없어요" + 빈 선반.
   - 책 목록을 못 불러오면 내 책장 구역만 조용히 빠지고 나머지(이름·알림·배송)는 그대로 보인다.
-  - 맨 아래(로그아웃 버튼 다음)에 `me.credits` 문구가 있고, "Flaticon"은 `https://www.flaticon.com` 링크(새 창, `rel="noopener noreferrer"`), 글씨는 `text-xs text-ink-3`.
 - [ ] **Step 2: 실패 확인**
 - [ ] **Step 3: 구현** — `MyShelf`는 `Section`과 같은 모양의 카드 안에 제목 줄(`내 책장` + 권수) + `SpineShelf`. 로딩 중엔 구역 높이만 잡아 두지 말고 그냥 안 그린다 (제 판단: 깜빡임보다 단순함).
 - [ ] **Step 4: 통과 확인** — `npx vitest run src/pages/Me.test.tsx`
