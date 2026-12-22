@@ -1,7 +1,7 @@
 -- [보냈어요] 알림 (0021 트리거 SEND). 한 권 → book_sent, 같은 사람에게 여러 권 → book_sent_many 하나 (외 N권).
 -- postgres로 실행하고 request.jwt.claims로 로그인한 멤버를 바꾼다 (발신함을 읽기 위해).
 begin;
-select plan(9);
+select plan(12);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000f1', 'bori.p@example.com',   '{"full_name":"보리P"}'),
@@ -80,7 +80,7 @@ select public.finish_reading(current_setting('t.c')::bigint);   -- 대기자 없
 select pg_temp.act('콩이P'); select public.reclaim_book(current_setting('t.c')::bigint);
 
 -- 한 권
-select pg_temp.act('모모P'); select public.mark_sent(array[current_setting('t.c')::bigint]);
+select pg_temp.act('모모P'); select public.mark_sent(array[current_setting('t.c')::bigint], pg_temp.uid('콩이P'));
 select is(pg_temp.got(), array['콩이P:book_sent'], 'send-one: 반납 보냄 → 주인에게 book_sent');
 select is(pg_temp.params('콩이P'),
   jsonb_build_object('from', '모모P', 'title', '가상책C', 'book_id', current_setting('t.c')),
@@ -89,7 +89,13 @@ select is((select status::text from public.books where id = current_setting('t.c
 
 -- 같은 사람에게 두 권 → 알림 하나로 묶음
 select pg_temp.act('모모P');
-select public.mark_sent(array[current_setting('t.a')::bigint, current_setting('t.b')::bigint]);
+-- 받는 사람이 화면과 다르면(그사이 바뀜) 전부 되돌림
+select pg_temp.act('모모P');
+select throws_ok($$ select public.mark_sent(array[$$ || current_setting('t.a') || $$::bigint], '00000000-0000-0000-0000-0000000000f4'::uuid) $$,
+  'P0001', 'error.badState', 'send-wrong-receiver: 받는 사람이 다르면 badState');
+select is((select status::text from public.books where id = current_setting('t.a')::bigint), 'READY_TO_PASS', 'send-wrong-receiver-unchanged');
+select pg_temp.act('모모P');
+select public.mark_sent(array[current_setting('t.a')::bigint, current_setting('t.b')::bigint], pg_temp.uid('두부P'));
 select is(pg_temp.got(), array['두부P:book_sent_many'], 'send-many: 두 권 → book_sent_many 하나');
 select is(pg_temp.params('두부P') ->> 'more', '1', 'send-many-more: 외 1권');
 select is(pg_temp.params('두부P') ->> 'title', '가상책A', 'send-many-title: 첫 책 제목');
@@ -102,6 +108,11 @@ select pg_temp.act('두부P');
 select public.mark_received(array[current_setting('t.a')::bigint, current_setting('t.b')::bigint]);
 select is((select count(*) from public.books where holder_id = pg_temp.uid('두부P') and status = 'READING'), 2::bigint,
   'send-then-receive: 전달 중인 책도 받기 됨');
+
+-- T12b: 보낸 반납을 주인이 받았는데 신청자가 있으면 다음 사람에게 book_coming
+select pg_temp.act('보리P'); select public.request_book(current_setting('t.c')::bigint);
+select pg_temp.act('콩이P'); select public.mark_received(array[current_setting('t.c')::bigint]);
+select is(pg_temp.got(), array['모모P:book_received', '보리P:book_coming'], 'receive-T12b: 보낸 사람에게 받음, 다음 사람에게 보내 줄 거예요');
 
 select * from finish();
 rollback;

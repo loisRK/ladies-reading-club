@@ -498,7 +498,7 @@ isOneToOne: false
 { Args: { "p_book_ids": (number)[] }; Returns: undefined
                            },
 "mark_sent":
-{ Args: { "p_book_ids": (number)[] }; Returns: undefined
+{ Args: { "p_book_ids": (number)[],"p_to": string }; Returns: undefined
                            },
 "read_started_at":
 { Args: { "p_book_id": number,"p_member_id": string }; Returns: string

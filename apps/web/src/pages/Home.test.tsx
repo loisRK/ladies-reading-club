@@ -275,7 +275,7 @@ describe('Home', () => {
     setup()
     const btn = await screen.findByRole('button', { name: t('book.action.send') })
     act(() => btn.click())
-    await waitFor(() => expect(h.markSent).toHaveBeenCalledWith([2, 8]))
+    await waitFor(() => expect(h.markSent).toHaveBeenCalledWith([2, 8], 'momo'))
   })
 
   it('sent-group: 다 보낸 묶음은 버튼·주소 없이 보낸 표시와 끝 안내', async () => {

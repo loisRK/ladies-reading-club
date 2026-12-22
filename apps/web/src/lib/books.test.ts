@@ -37,8 +37,8 @@ describe('책 RPC 래퍼', () => {
     expect(h.rpc).toHaveBeenCalledWith('mark_received', { p_book_ids: [1, 2] })
   })
   it('markSent', async () => {
-    await b.markSent([3, 4])
-    expect(h.rpc).toHaveBeenCalledWith('mark_sent', { p_book_ids: [3, 4] })
+    await b.markSent([3, 4], 'momo')
+    expect(h.rpc).toHaveBeenCalledWith('mark_sent', { p_book_ids: [3, 4], p_to: 'momo' })
   })
   it('reclaimBook', async () => {
     await b.reclaimBook(3)

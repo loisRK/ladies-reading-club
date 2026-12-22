@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Avatar } from '../components/Avatar'
@@ -14,7 +15,7 @@ import { currentLocale, t } from '../i18n'
 import { withSubject } from '../i18n/particle'
 import { formatSeoulFullDate } from '../lib/date'
 import { markSent } from '../lib/books'
-import { useLibrary, useMe, useShippingOf } from '../lib/queries'
+import { qk, useLibrary, useMe, useShippingOf } from '../lib/queries'
 import { useBookAction } from '../components/useBookAction'
 
 /** 칸 제목 (시안 .sec-h) + 개수 동그라미 */
@@ -72,11 +73,18 @@ function Mini({ book, sub, cover = 'w-10', right }: { book: LibraryBook; sub: st
 }
 
 /** 받는 사람별 묶음의 [보냈어요]: 아직 안 보낸 책을 한 번에 */
-function SendButton({ ids }: { ids: number[] }) {
+function SendButton({ ids, to }: { ids: number[]; to: MemberId }) {
+  const qc = useQueryClient()
   const { busy, failure, run } = useBookAction(ids[0] ?? 0)
+  async function send() {
+    // 여러 권이라 첫 책 말고 나머지 책의 기록도 새로 읽는다
+    if (await run(() => markSent(ids, to))) {
+      await Promise.all(ids.map((id) => qc.invalidateQueries({ queryKey: qk.bookEvents(id) }))).catch(() => undefined)
+    }
+  }
   return (
     <div className="flex flex-col gap-2">
-      <Button className="w-full text-lg" disabled={busy} onClick={() => void run(() => markSent(ids))}>
+      <Button className="w-full text-lg" disabled={busy} onClick={() => void send()}>
         {t('book.action.send')}
       </Button>
       {failure && <Note>{failure}</Note>}
@@ -164,7 +172,7 @@ export function Home() {
             )}
 
             {sections.outgoing.length > 0 && (
-              <Block title={t('home.send.title')} count={sections.outgoing.reduce((n, g) => n + g.books.filter((b) => !isSent(b)).length, 0)}>
+              <Block title={t('home.send.title')} count={sections.outgoing.reduce((n, g) => n + g.books.filter((b) => !isSent(b)).length, 0) || undefined}>
                 {sections.outgoing.map((g) => {
                   const name = nameOf(g.to)
                   const n = g.books.length
@@ -193,7 +201,7 @@ export function Home() {
                       ) : (
                         <ShippingBlock name={name} shipping={shipping.data.get(g.to) ?? null} />
                       )}
-                      {pending.length > 0 && <SendButton ids={pending.map((b) => b.id)} />}
+                      {pending.length > 0 && <SendButton ids={pending.map((b) => b.id)} to={g.to} />}
                     </Task>
                   )
                 })}

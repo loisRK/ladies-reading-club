@@ -6,8 +6,10 @@
 
 -- T11: 보냈어요. 보유자만, READY_TO_PASS / RETURNING → IN_TRANSIT (받을 사람 그대로).
 -- 여러 권을 한 번에 (홈의 받는 사람별 묶음). 하나라도 안 되면 전부 취소.
--- 검사 순서: (권마다) ARCHIVED → 보유자 아님 → 상태
-create function public.mark_sent(p_book_ids bigint[]) returns void
+-- p_to: 화면에서 본 받는 사람. 그사이 받는 사람이 바뀌었으면(취소 등) badState 로 전부 되돌린다
+--       (택배는 화면의 사람에게 갔는데 다른 사람에게 '보냈어요' 알림이 가지 않게).
+-- 검사 순서: (권마다) ARCHIVED → 보유자 아님 → 상태 → 받는 사람 다름
+create function public.mark_sent(p_book_ids bigint[], p_to uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
   v_actor uuid := public._require_active();
@@ -26,7 +28,7 @@ begin
     if v_book.holder_id is distinct from v_actor then
       raise exception using errcode = 'P0001', message = 'error.notHolder';
     end if;
-    if v_book.status not in ('READY_TO_PASS', 'RETURNING') then
+    if v_book.status not in ('READY_TO_PASS', 'RETURNING') or v_book.pass_to_id is distinct from p_to then
       raise exception using errcode = 'P0001', message = 'error.badState';
     end if;
 
@@ -34,8 +36,8 @@ begin
     perform public._log_event(v_id, 'SEND', v_actor, v_book.pass_to_id, public._payload(v_book));
   end loop;
 end $$;
-revoke execute on function public.mark_sent(bigint[]) from public, anon, service_role;
-grant execute on function public.mark_sent(bigint[]) to authenticated;
+revoke execute on function public.mark_sent(bigint[], uuid) from public, anon, service_role;
+grant execute on function public.mark_sent(bigint[], uuid) to authenticated;
 
 create or replace function public.cancel_request(p_book_id bigint) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -252,6 +254,16 @@ begin
       v_params := v_params || jsonb_build_object(
         'to', (select display_name from public.members where id = new.to_id),
         'title', v_title, 'book_id', v_ids);
+      -- T12b (0021): 주인이 반납을 받았는데 신청자가 있어 바로 보낼 차례가 됨 → 다음 사람에게 "보내 줄 거예요"
+      select b.pass_to_id into v_pass_to from public.books b
+      where b.id = new.book_id and b.status = 'READY_TO_PASS' and b.holder_id = new.to_id;
+      if v_pass_to is not null then
+        v_rcpt   := v_rcpt   || v_pass_to;
+        v_kind   := v_kind   || 'book_coming'::public.push_kind;
+        v_params := v_params || jsonb_build_object(
+          'from', (select display_name from public.members where id = new.to_id),
+          'title', v_title, 'book_id', v_ids);
+      end if;
 
     elsif new.type = 'RECLAIM' then
       v_rcpt   := v_rcpt   || new.from_id;

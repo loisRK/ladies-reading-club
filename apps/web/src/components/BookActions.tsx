@@ -68,7 +68,7 @@ export function BookActions({ book, me, only }: { book: LibraryBook; me: MemberI
     const id = book.id
     if (a === 'request') void run(() => requestBook(id), ownerReadsNow ? 'book.done.startReading' : DONE.request)
     else if (a === 'receive') void run(() => markReceived([id]), DONE.receive)
-    else if (a === 'send') void run(() => markSent([id]), DONE.send)
+    else if (a === 'send' && book.state.book.passTo) void run(() => markSent([id], book.state.book.passTo ?? ''), DONE.send)
     else if (a === 'reclaim') void run(() => reclaimBook(id), DONE.reclaim)
   }
 

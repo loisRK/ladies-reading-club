@@ -133,7 +133,8 @@ function callSql(s, ids) {
     case 'reclaim':
       return `select public.reclaim_book(${ids.self})`
     case 'send':
-      return `select public.mark_sent(array[${action.books.map((k) => bookId(ids, k)).join(', ')}]::bigint[])`
+      // 받는 사람: 시나리오의 그 책 passTo (홈은 받는 사람별 묶음 하나를 보낸다)
+      return `select public.mark_sent(array[${action.books.map((k) => bookId(ids, k)).join(', ')}]::bigint[], ${s.given.book?.passTo ? `${lit(memberId(s.given.book.passTo))}::uuid` : 'null'})`
     case 'receive':
       return `select public.mark_received(array[${action.books.map((k) => bookId(ids, k)).join(', ')}]::bigint[])`
     case 'separate':

@@ -49,7 +49,7 @@ insert into public.reads (book_id, member_id, via) values
   (100010, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}';
-select lives_ok($$select public.mark_sent(array[100010]::bigint[])$$, 'T11: 성공');
+select lives_ok($$select public.mark_sent(array[100010]::bigint[], '00000000-0000-0000-0000-00000000b003'::uuid)$$, 'T11: 성공');
 reset role;
 select is(pg_temp.status(100010), 'IN_TRANSIT', 'T11: status');
 select is(pg_temp.holder(100010), '모모', 'T11: holder');
@@ -65,7 +65,7 @@ insert into public.reads (book_id, member_id, via) values
   (100020, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}';
-select lives_ok($$select public.mark_sent(array[100020]::bigint[])$$, 'T11-return: 성공');
+select lives_ok($$select public.mark_sent(array[100020]::bigint[], '00000000-0000-0000-0000-00000000b001'::uuid)$$, 'T11-return: 성공');
 reset role;
 select is(pg_temp.status(100020), 'IN_TRANSIT', 'T11-return: status');
 select is(pg_temp.holder(100020), '모모', 'T11-return: holder');
@@ -83,12 +83,14 @@ insert into public.reads (book_id, member_id, via) values
   (100030, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
   (100030, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100031, '9781060732769', '가상책', '00000000-0000-0000-0000-00000000b004', '00000000-0000-0000-0000-00000000b002', 'RETURNING', '00000000-0000-0000-0000-00000000b004', '00000000-0000-0000-0000-00000000b004');
+  (100031, '9781060732769', '가상책', '00000000-0000-0000-0000-00000000b004', '00000000-0000-0000-0000-00000000b002', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b004');
+insert into public.requests (book_id, member_id, requested_at) values
+  (100031, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds');
 insert into public.reads (book_id, member_id, via) values
   (100031, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}';
-select lives_ok($$select public.mark_sent(array[100030, 100031]::bigint[])$$, 'T11-multi: 성공');
+select lives_ok($$select public.mark_sent(array[100030, 100031]::bigint[], '00000000-0000-0000-0000-00000000b003'::uuid)$$, 'T11-multi: 성공');
 reset role;
 select is(pg_temp.status(100030), 'IN_TRANSIT', 'T11-multi: status');
 select is(pg_temp.holder(100030), '모모', 'T11-multi: holder');
@@ -98,8 +100,8 @@ select is(pg_temp.readers(100030), array['보리:CIRCULATION', '모모:CIRCULATI
 select is(pg_temp.events(100030), array['SEND']::text[], 'T11-multi: events');
 select is(pg_temp.status(100031), 'IN_TRANSIT', 'T11-multi B: status');
 select is(pg_temp.holder(100031), '모모', 'T11-multi B: holder');
-select is(pg_temp.pass_to(100031), '콩이', 'T11-multi B: passTo');
-select is(pg_temp.queue(100031), '{}'::text[], 'T11-multi B: queue');
+select is(pg_temp.pass_to(100031), '두부', 'T11-multi B: passTo');
+select is(pg_temp.queue(100031), array['두부']::text[], 'T11-multi B: queue');
 select is(pg_temp.readers(100031), array['모모:CIRCULATION']::text[], 'T11-multi B: readers');
 select is(pg_temp.events(100031), array['SEND']::text[], 'T11-multi B: events');
 
@@ -113,7 +115,7 @@ insert into public.reads (book_id, member_id, via) values
   (100040, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b003","role":"authenticated"}';
-select throws_ok($$select public.mark_sent(array[100040]::bigint[])$$, 'P0001', 'error.notHolder', 'deny-send-notHolder: error.notHolder');
+select throws_ok($$select public.mark_sent(array[100040]::bigint[], '00000000-0000-0000-0000-00000000b003'::uuid)$$, 'P0001', 'error.notHolder', 'deny-send-notHolder: error.notHolder');
 reset role;
 select is(pg_temp.status(100040), 'READY_TO_PASS', 'deny-send-notHolder 그대로: status');
 select is(pg_temp.holder(100040), '모모', 'deny-send-notHolder 그대로: holder');
@@ -129,7 +131,7 @@ insert into public.reads (book_id, member_id, via) values
   (100050, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}';
-select throws_ok($$select public.mark_sent(array[100050]::bigint[])$$, 'P0001', 'error.badState', 'deny-send-reading: error.badState');
+select throws_ok($$select public.mark_sent(array[100050]::bigint[], null)$$, 'P0001', 'error.badState', 'deny-send-reading: error.badState');
 reset role;
 select is(pg_temp.status(100050), 'READING', 'deny-send-reading 그대로: status');
 select is(pg_temp.holder(100050), '모모', 'deny-send-reading 그대로: holder');
@@ -148,7 +150,7 @@ insert into public.reads (book_id, member_id, via) values
   (100060, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}';
-select throws_ok($$select public.mark_sent(array[100060]::bigint[])$$, 'P0001', 'error.badState', 'deny-send-inTransit: error.badState');
+select throws_ok($$select public.mark_sent(array[100060]::bigint[], '00000000-0000-0000-0000-00000000b003'::uuid)$$, 'P0001', 'error.badState', 'deny-send-inTransit: error.badState');
 reset role;
 select is(pg_temp.status(100060), 'IN_TRANSIT', 'deny-send-inTransit 그대로: status');
 select is(pg_temp.holder(100060), '모모', 'deny-send-inTransit 그대로: holder');
@@ -164,7 +166,7 @@ insert into public.reads (book_id, member_id, via) values
   (100070, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
-select throws_ok($$select public.mark_sent(array[100070]::bigint[])$$, 'P0001', 'error.archived', 'deny-send-archived: error.archived');
+select throws_ok($$select public.mark_sent(array[100070]::bigint[], null)$$, 'P0001', 'error.archived', 'deny-send-archived: error.archived');
 reset role;
 select is(pg_temp.status(100070), 'ARCHIVED', 'deny-send-archived 그대로: status');
 select is(pg_temp.holder(100070), '보리', 'deny-send-archived 그대로: holder');
@@ -183,7 +185,7 @@ insert into public.reads (book_id, member_id, via) values
   (100080, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b005","role":"authenticated"}';
-select throws_ok($$select public.mark_sent(array[100080]::bigint[])$$, 'P0001', 'error.notActiveMember', 'deny-pending-send: error.notActiveMember');
+select throws_ok($$select public.mark_sent(array[100080]::bigint[], '00000000-0000-0000-0000-00000000b003'::uuid)$$, 'P0001', 'error.notActiveMember', 'deny-pending-send: error.notActiveMember');
 reset role;
 select is(pg_temp.status(100080), 'READY_TO_PASS', 'deny-pending-send 그대로: status');
 select is(pg_temp.holder(100080), '모모', 'deny-pending-send 그대로: holder');
@@ -208,7 +210,7 @@ insert into public.reads (book_id, member_id, via) values
   (100091, '00000000-0000-0000-0000-00000000b004', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b002","role":"authenticated"}';
-select throws_ok($$select public.mark_sent(array[100090, 100091]::bigint[])$$, 'P0001', 'error.notHolder', 'deny-send-multi-notHolder: error.notHolder');
+select throws_ok($$select public.mark_sent(array[100090, 100091]::bigint[], '00000000-0000-0000-0000-00000000b003'::uuid)$$, 'P0001', 'error.notHolder', 'deny-send-multi-notHolder: error.notHolder');
 reset role;
 select is(pg_temp.status(100090), 'READY_TO_PASS', 'deny-send-multi-notHolder 그대로: status');
 select is(pg_temp.holder(100090), '모모', 'deny-send-multi-notHolder 그대로: holder');

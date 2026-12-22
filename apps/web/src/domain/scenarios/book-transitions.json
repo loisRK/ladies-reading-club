@@ -1185,10 +1185,10 @@
     },
     {
       "id": "T11-multi",
-      "given": { "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" }, "queue": ["두부"], "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }, "otherBooks": [{ "key": "B", "book": { "status": "RETURNING", "owner": "콩이", "holder": "모모", "passTo": "콩이", "isbn": "B" }, "queue": [], "readers": { "모모": "CIRCULATION" } }] },
+      "given": { "book": { "status": "READY_TO_PASS", "owner": "보리", "holder": "모모", "passTo": "두부", "isbn": "A" }, "queue": ["두부"], "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }, "otherBooks": [{ "key": "B", "book": { "status": "READY_TO_PASS", "owner": "콩이", "holder": "모모", "passTo": "두부", "isbn": "B" }, "queue": ["두부"], "readers": { "모모": "CIRCULATION" } }] },
       "actor": "모모",
       "action": { "type": "send", "books": ["self", "B"] },
-      "expect": { "book": { "status": "IN_TRANSIT", "holder": "모모", "passTo": "두부" }, "queue": ["두부"], "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }, "events": ["SEND"], "otherBooks": [{ "key": "B", "book": { "status": "IN_TRANSIT", "holder": "모모", "passTo": "콩이" }, "queue": [], "readers": { "모모": "CIRCULATION" }, "events": ["SEND"] }] }
+      "expect": { "book": { "status": "IN_TRANSIT", "holder": "모모", "passTo": "두부" }, "queue": ["두부"], "readers": { "보리": "CIRCULATION", "모모": "CIRCULATION" }, "events": ["SEND"], "otherBooks": [{ "key": "B", "book": { "status": "IN_TRANSIT", "holder": "모모", "passTo": "두부" }, "queue": ["두부"], "readers": { "모모": "CIRCULATION" }, "events": ["SEND"] }] }
     },
     {
       "id": "deny-send-notHolder",

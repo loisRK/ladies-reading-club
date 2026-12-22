@@ -14,7 +14,7 @@ export const finishReading = (id: number, finishedOn: string): Promise<void> =>
 export const markReceived = (ids: number[]): Promise<void> => run(() => callRpc('mark_received', { p_book_ids: ids }))
 
 /** 보냈어요 (T11). 받는 사람별 묶음을 한 번에 */
-export const markSent = (ids: number[]): Promise<void> => run(() => callRpc('mark_sent', { p_book_ids: ids }))
+export const markSent = (ids: number[], to: string): Promise<void> => run(() => callRpc('mark_sent', { p_book_ids: ids, p_to: to }))
 
 export const reclaimBook = (id: number): Promise<void> => run(() => callRpc('reclaim_book', { p_book_id: id }))
 
