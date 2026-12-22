@@ -13,7 +13,7 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
-    "gen:pgtap": "node scripts/gen-pgtap-scenarios.mjs && node scripts/gen-pgtap-shipping.mjs && node scripts/gen-pgtap-book-info.mjs",
+    "gen:pgtap": "node scripts/gen-pgtap-scenarios.mjs && node scripts/gen-pgtap-shipping.mjs && node scripts/gen-pgtap-book-info.mjs && node scripts/gen-pgtap-incoming.mjs",
     "test:scripts": "node --test \"scripts/*.test.mjs\""
   },
   "devDependencies": {

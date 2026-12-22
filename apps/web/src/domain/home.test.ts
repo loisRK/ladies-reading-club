@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import cases from './scenarios/incoming-cases.json'
 import { homeSections, incomingCount, isHomeEmpty, queuePosition } from './home'
 import type { LibraryBook } from './library'
 import type { BookStatus, ReadVia } from './types'
@@ -143,5 +144,20 @@ describe('home', () => {
     const s = homeSections(lib([]), 'bori')
     expect(s).toEqual({ incoming: [], outgoing: [], reading: [], holding: [], waiting: [] })
     expect(isHomeEmpty(s)).toBe(true)
+  })
+})
+
+describe('incomingCount — 공유 사례 표 (DB incoming_count와 같음)', () => {
+  it.each(cases.cases)('$id', (c) => {
+    const books = c.books.map((b, i) =>
+      mk({
+        id: i + 1,
+        status: b.status as BookStatus,
+        owner: b.status === 'RETURNING' && b.passTo ? b.passTo : b.holder,
+        holder: b.holder,
+        passTo: b.passTo,
+      }),
+    )
+    expect(incomingCount(lib(books), c.me)).toBe(c.expected)
   })
 })

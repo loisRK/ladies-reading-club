@@ -1,0 +1,21 @@
+{
+  "cases": [
+    { "id": "ready-to-pass-mine", "me": "bori", "books": [{ "status": "READY_TO_PASS", "holder": "momo", "passTo": "bori" }], "expected": 1 },
+    { "id": "in-transit-mine", "me": "bori", "books": [{ "status": "IN_TRANSIT", "holder": "momo", "passTo": "bori" }], "expected": 1 },
+    { "id": "returning-mine", "me": "bori", "books": [{ "status": "RETURNING", "holder": "momo", "passTo": "bori" }], "expected": 1 },
+    { "id": "reading-with-passto-mine", "me": "bori", "books": [{ "status": "READING", "holder": "momo", "passTo": "bori" }], "expected": 0 },
+    { "id": "holding", "me": "bori", "books": [{ "status": "HOLDING", "holder": "momo", "passTo": null }], "expected": 0 },
+    { "id": "others-incoming", "me": "bori", "books": [{ "status": "READY_TO_PASS", "holder": "momo", "passTo": "dubu" }], "expected": 0 },
+    {
+      "id": "mixed",
+      "me": "bori",
+      "books": [
+        { "status": "READY_TO_PASS", "holder": "momo", "passTo": "bori" },
+        { "status": "RETURNING", "holder": "momo", "passTo": "bori" },
+        { "status": "READING", "holder": "momo", "passTo": "bori" },
+        { "status": "READY_TO_PASS", "holder": "momo", "passTo": "dubu" }
+      ],
+      "expected": 2
+    }
+  ]
+}
