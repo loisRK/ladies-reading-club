@@ -1,0 +1,176 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildLibrary, type LibraryRows } from '../domain/library'
+import { t } from '../i18n'
+import { withSubject } from '../i18n/particle'
+import { qk } from '../lib/queries'
+
+const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchShippingOf: vi.fn() }))
+vi.mock('../lib/members', async (orig) => ({
+  ...(await orig<typeof import('../lib/members')>()),
+  fetchMe: h.fetchMe,
+  fetchShippingOf: h.fetchShippingOf,
+}))
+vi.mock('../lib/library', async (orig) => ({ ...(await orig<typeof import('../lib/library')>()), fetchLibrary: h.fetchLibrary }))
+
+const { Home } = await import('./Home')
+
+type B = LibraryRows['books'][number]
+const book = (over: Partial<B> & { id: number }): B => ({
+  author: '김초엽', cover_url: null, created_at: '2026-12-01T00:00:00Z', created_by: 'bori', description: null,
+  enriched_at: null, holder_id: 'bori', isbn: null, kdc_code: null, metadata_raw: null, metadata_source: null,
+  owner_id: 'bori', page_count: null, pass_to_id: null, pub_date: null, publisher: '허블', status: 'AT_HOME',
+  title: `책${over.id}`, updated_at: '2026-12-01T00:00:00Z', ...over,
+})
+const members = [
+  { id: 'bori', display_name: '보리', status: 'active' as const },
+  { id: 'momo', display_name: '모모', status: 'active' as const },
+  { id: 'tofu', display_name: '두부', status: 'active' as const },
+  { id: 'kong', display_name: '콩이', status: 'active' as const },
+]
+const req = (bookId: number, member: string, priority: number) =>
+  ({ book_id: bookId, member_id: member, priority, requested_at: `2026-12-0${priority}T00:00:00Z` }) as LibraryRows['requests'][number]
+const rowsOf = (books: B[], requests: LibraryRows['requests'] = []): LibraryRows => ({ books, requests, reads: [], members })
+
+const all = rowsOf(
+  [
+    book({ id: 1, title: '고래', owner_id: 'kong', holder_id: 'kong', status: 'READY_TO_PASS', pass_to_id: 'bori' }),
+    book({ id: 2, title: '궤도', owner_id: 'momo', holder_id: 'bori', status: 'READY_TO_PASS', pass_to_id: 'momo' }),
+    book({ id: 3, title: '읽는책', owner_id: 'momo', holder_id: 'bori', status: 'READING' }),
+    book({ id: 4, title: '보관책', owner_id: 'momo', holder_id: 'bori', status: 'HOLDING' }),
+    book({ id: 5, title: '신청책', owner_id: 'tofu', holder_id: 'tofu', status: 'READING' }),
+  ],
+  [req(5, 'tofu', 1), req(5, 'kong', 2), req(5, 'bori', 3)],
+)
+
+const shipping = { recipientName: '김모모', phone: '010-0000-0000', address: '서울시 가짜구 1', addressDetail: null }
+
+let qc: QueryClient
+function setup() {
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+const headings = () => screen.getAllByRole('heading', { level: 2 }).map((e) => e.textContent)
+
+beforeEach(() => {
+  h.fetchMe.mockReset().mockResolvedValue({ id: 'bori', displayName: '보리', role: 'member', status: 'active', onboardedAt: 'x', pushTestedAt: null })
+  h.fetchLibrary.mockReset().mockResolvedValue(buildLibrary(all))
+  h.fetchShippingOf.mockReset().mockResolvedValue(new Map([['momo', shipping]]))
+})
+
+describe('Home', () => {
+  it('sections-order: 받을 → 보낼 → 읽는 → 보관 → 신청 순서', async () => {
+    setup()
+    await screen.findByText('고래')
+    expect(headings()).toEqual([
+      t('home.receive.title'), t('home.send.title'), t('home.reading.title'), t('home.holding.title'), t('home.waiting.title'),
+    ])
+  })
+
+  it('only-filled-sections: 받을 책만 있으면 그 칸만, 빈 상태 문구 없음', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rowsOf([all.books[0] as B])))
+    setup()
+    await screen.findByText('고래')
+    expect(headings()).toEqual([t('home.receive.title')])
+    expect(screen.queryByText(t('home.empty'))).toBeNull()
+  })
+
+  it('receive-group: 보내는 사람 제목, [받았어요] 하나, [더보기] 없음', async () => {
+    setup()
+    await screen.findByText('고래')
+    expect(screen.getByText(t('home.receive.from', { from: '콩이', fromSubj: withSubject('콩이') }))).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: t('book.action.receive') })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: t('book.action.more') })).toBeNull()
+  })
+
+  it('send-group: 받는 사람 배송 정보와 기다림 문구, 버튼 없음', async () => {
+    setup()
+    await screen.findByText('궤도')
+    expect(screen.getByText(t('home.send.to', { to: '모모' }))).toBeInTheDocument()
+    expect(await screen.findByText('김모모')).toBeInTheDocument()
+    expect(screen.getByText(t('home.send.wait', { to: '모모', toSubj: withSubject('모모') }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('home.copyAddress') })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: t('book.action.finish') })).toHaveLength(1) // 읽는 책 칸의 것뿐
+  })
+
+  it('send-to-owner: RETURNING 이면 주인에게 돌려주기', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(rowsOf([book({ id: 2, title: '궤도', owner_id: 'kong', holder_id: 'bori', status: 'RETURNING', pass_to_id: 'kong' })])),
+    )
+    setup()
+    await screen.findByText('궤도')
+    expect(screen.getByText(t('home.send.toOwner', { to: '콩이' }))).toBeInTheDocument()
+  })
+
+  it('send-no-address: 배송 정보가 없으면 안내 문구', async () => {
+    h.fetchShippingOf.mockResolvedValue(new Map())
+    setup()
+    expect(await screen.findByText(t('home.noAddress', { name: '모모', nameSubj: withSubject('모모') }))).toBeInTheDocument()
+  })
+
+  it('reading: [다 읽었어요] 하나', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rowsOf([all.books[2] as B])))
+    setup()
+    await screen.findByText('읽는책')
+    expect(screen.getAllByRole('button', { name: t('book.action.finish') })).toHaveLength(1)
+  })
+
+  it('waiting-position: N번째 차례예요', async () => {
+    setup()
+    expect(await screen.findByText(t('home.waiting.position', { n: 2 }))).toBeInTheDocument()
+  })
+
+  it('empty-state: 할 일 없음 → 안내 + 책장 링크', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rowsOf([])))
+    setup()
+    expect(await screen.findByText(t('home.empty'))).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: t('home.openShelf') })).toHaveAttribute('href', '/shelf')
+  })
+
+  it('title-links-detail: 책 제목은 상세 링크', async () => {
+    setup()
+    expect(await screen.findByRole('link', { name: '고래' })).toHaveAttribute('href', '/books/1')
+  })
+
+  it('admin-check-link: 관리자에게만', async () => {
+    setup()
+    await screen.findByText('고래')
+    expect(screen.queryByRole('link', { name: t('home.openCheck') })).toBeNull()
+    h.fetchMe.mockResolvedValue({ id: 'bori', displayName: '보리', role: 'admin', status: 'active', onboardedAt: 'x', pushTestedAt: null })
+    await act(() => qc.invalidateQueries())
+    expect(await screen.findByRole('link', { name: t('home.openCheck') })).toHaveAttribute('href', '/check')
+  })
+
+  it('unknown-member: 모르는 보유자도 깨지지 않는다', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(rowsOf([book({ id: 1, title: '고래', owner_id: 'ghost', holder_id: 'ghost', status: 'READY_TO_PASS', pass_to_id: 'bori' })])),
+    )
+    setup()
+    const name = t('member.unknown')
+    expect(await screen.findByText(t('home.receive.from', { from: name, fromSubj: withSubject(name) }))).toBeInTheDocument()
+  })
+
+  it('receive-removes-card: 캐시가 바뀌면 카드가 사라진다', async () => {
+    setup()
+    await screen.findByText('고래')
+    const after = rowsOf([book({ id: 1, title: '고래', owner_id: 'kong', holder_id: 'bori', status: 'READING' })])
+    act(() => qc.setQueryData(qk.library, buildLibrary(after)))
+    await waitFor(() => expect(screen.queryByText(t('home.receive.title'))).toBeNull())
+    expect(within(screen.getByRole('main')).getByText(t('home.reading.title'))).toBeInTheDocument()
+  })
+
+  it('load-failed: 불러오기 실패 → 문구와 다시 시도', async () => {
+    h.fetchLibrary.mockRejectedValue(new Error('x'))
+    setup()
+    expect(await screen.findByText(t('home.loadFailed'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('common.retry') })).toBeInTheDocument()
+  })
+})
