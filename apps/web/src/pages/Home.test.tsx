@@ -8,8 +8,8 @@ import { formatSeoulFullDate } from '../lib/date'
 import { withSubject } from '../i18n/particle'
 import { qk } from '../lib/queries'
 
-const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchShippingOf: vi.fn(), markSent: vi.fn() }))
-vi.mock('../lib/books', async (orig) => ({ ...(await orig<typeof import('../lib/books')>()), markSent: h.markSent }))
+const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchShippingOf: vi.fn(), markSent: vi.fn(), markReceived: vi.fn() }))
+vi.mock('../lib/books', async (orig) => ({ ...(await orig<typeof import('../lib/books')>()), markSent: h.markSent, markReceived: h.markReceived }))
 vi.mock('../lib/members', async (orig) => ({
   ...(await orig<typeof import('../lib/members')>()),
   fetchMe: h.fetchMe,
@@ -297,6 +297,26 @@ describe('Home', () => {
     setup()
     await screen.findByRole('link', { name: '고래' })
     expect(screen.getByText(t('home.receive.sent'))).toBeInTheDocument()
+  })
+
+  it('receive-all: 같은 사람에게서 여러 권이면 [모두 받았어요] 하나로 한 번에', async () => {
+    h.markReceived.mockReset().mockResolvedValue(undefined)
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(
+        rowsOf(
+          [
+            book({ id: 1, title: '고래', owner_id: 'kong', holder_id: 'kong', status: 'READY_TO_PASS', pass_to_id: 'bori' }),
+            book({ id: 9, title: '숲', owner_id: 'kong', holder_id: 'kong', status: 'IN_TRANSIT', pass_to_id: 'bori' }),
+          ],
+          [req(1, 'bori', 1), req(9, 'bori', 1)],
+        ),
+      ),
+    )
+    setup()
+    const btn = await screen.findByRole('button', { name: t('home.receive.all') })
+    expect(screen.queryByRole('button', { name: t('book.action.receive') })).toBeNull()
+    act(() => btn.click())
+    await waitFor(() => expect(h.markReceived).toHaveBeenCalledWith([1, 9]))
   })
 
   it('load-failed: 불러오기 실패 → 문구와 다시 시도', async () => {
