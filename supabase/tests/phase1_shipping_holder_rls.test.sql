@@ -1,13 +1,12 @@
 -- 배송 정보: 보낼 사람(보유자)이 받는 사람의 행을 읽는 규칙 (0017). RPC로 실제 흐름을 돌린다.
 begin;
-select plan(10);
+select plan(13);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000e1', 'bori.h@example.com',  '{"full_name":"보리"}'),
   ('00000000-0000-0000-0000-0000000000e2', 'momo.h@example.com',  '{"full_name":"모모"}'),
   ('00000000-0000-0000-0000-0000000000e3', 'dubu.h@example.com',  '{"full_name":"두부"}'),
-  ('00000000-0000-0000-0000-0000000000e4', 'kong.h@example.com',  '{"full_name":"콩이"}'),
-  ('00000000-0000-0000-0000-0000000000e5', 'bamtol.h@example.com','{"full_name":"밤톨"}');
+  ('00000000-0000-0000-0000-0000000000e4', 'kong.h@example.com',  '{"full_name":"콩이"}');
 update public.members set status = 'active'
   where id::text between '00000000-0000-0000-0000-0000000000e1' and '00000000-0000-0000-0000-0000000000e4';
 
@@ -15,7 +14,7 @@ create function pg_temp.uid(p_nick text) returns uuid language sql as $$
   select (case p_nick
     when '보리' then '00000000-0000-0000-0000-0000000000e1' when '모모' then '00000000-0000-0000-0000-0000000000e2'
     when '두부' then '00000000-0000-0000-0000-0000000000e3' when '콩이' then '00000000-0000-0000-0000-0000000000e4'
-    else '00000000-0000-0000-0000-0000000000e5' end)::uuid $$;
+    else '00000000-0000-0000-0000-0000000000e4' end)::uuid $$;
 create function pg_temp.act(p_nick text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(p_nick), 'role', 'authenticated')::text, true) $$;
 create function pg_temp.seen(p_nick text) returns bigint language sql as $$
@@ -35,17 +34,22 @@ select pg_temp.act('콩이'); select public.save_shipping('콩이', '010-1111-00
 select pg_temp.act('보리');
 select set_config('t.a', public.register_book('9790000000171', '가상책A', null, null, null,
   pg_temp.uid('보리'), 'READ_NOW')::text, true);
+select is(pg_temp.seen_others('보리'), 0::bigint, 'reading-owner-none');
 select pg_temp.act('모모'); select public.request_book(current_setting('t.a')::bigint);
 select pg_temp.act('두부'); select public.request_book(current_setting('t.a')::bigint);
 select pg_temp.act('보리'); select public.finish_reading(current_setting('t.a')::bigint);
 
 select is(pg_temp.seen('모모'), 1::bigint, 'holder-sees-pass-to');
+select pg_temp.act('두부');
+select is(pg_temp.seen('모모'), 0::bigint, 'queue-not-sees-pass-to');
+select pg_temp.act('보리');
 select is(pg_temp.seen('두부'), 0::bigint, 'holder-not-queue');
 select pg_temp.act('콩이');
 select is(pg_temp.seen('모모'), 0::bigint, 'other-member-not');
 
 -- 모모가 받음 → 보리는 더 이상 보유자가 아님
 select pg_temp.act('모모'); select public.mark_received(array[current_setting('t.a')::bigint]);
+select is(pg_temp.seen_others('모모'), 0::bigint, 'reading-holder-none');
 select pg_temp.act('보리');
 select is(pg_temp.seen('모모'), 0::bigint, 'owner-not-holder');
 select is(pg_temp.seen_others('보리'), 0::bigint, 'after-receive-gone');
