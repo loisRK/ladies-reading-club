@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { searchBooks } from './bookSearch'
-import { fetchBookEvents, fetchLibrary } from './library'
+import { fetchBookEvents, fetchLibrary, fetchReceiveCount } from './library'
 import { fetchMe, fetchMemberOverview, fetchMyShipping, fetchShippingOf } from './members'
 
 export const qk = { me: ['me'], shipping: ['shipping'], overview: ['overview'],
   library: ['library'],
   bookEvents: (id: number) => ['bookEvents', id],
+  receiveCount: (year: string) => ['receiveCount', year],
   bookSearch: (q: string) => ['bookSearch', q],
   shippingOf: (ids: string[]) => ['shippingOf', ...[...ids].sort()],
 } as const
@@ -46,4 +47,9 @@ export function useBookSearch(q: string) {
     staleTime: 5 * 60 * 1000,
     retry: 0,
   })
+}
+
+/** 결산: 그해 주고받은 횟수. 카드가 보일 때만 */
+export function useReceiveCount(year: string, enabled: boolean) {
+  return useQuery({ queryKey: qk.receiveCount(year), queryFn: () => fetchReceiveCount(year), enabled })
 }
