@@ -43,8 +43,13 @@ body {
   color: var(--ink);
   font-family: var(--font);
   /* viewport-fit=cover + black-translucent 상태바: 시계·노치·홈 바 밑으로 글씨가 들어가지 않게 */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+  padding: var(--top-inset) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
+}
+
+/* 맨 위 여백 = 상단 띠 높이. 폰마다 다른 상태바 높이(env)를 따라간다. 브라우저 탭에선 상태바 높이만. */
+:root {
+  --top-inset: env(safe-area-inset-top);
 }
 
 html {
@@ -67,14 +72,18 @@ html {
  * 홈 화면 앱(iOS 26) 보정
  * 1) 앱이 상태바 높이만큼 짧게 시작해서, 내용이 짧은 화면에선 하단 고정 탭 바가 떠 보인다(WebKit 301108).
  *    문서를 최소 화면 높이로 잡아 iOS가 전체 높이를 쓰게 한다. min()은 불투명 상태바일 때 생기는 여분 스크롤 방지.
- * 2) iOS 26은 화면 맨 위 가장자리를 흐리게 덮는다. 맨 위에 불투명 고정 띠가 있으면 흐림 대신 그 색으로 칠한다.
- *    상태바 높이 + 12px (1px로는 안 되고 12px에선 됨, 실기기 보고 기준).
+ * 2) iOS 26은 화면 맨 위 가장자리를 흐리게 덮고, 그 흐림은 상태바 아래로 조금 더 내려온다.
+ *    상태바 높이 + 24px까지 불투명 띠로 덮어(흐림이 단색 위에 걸려 안 보임) 내용은 그 띠 바로 아래에서 시작한다.
+ *    (12px 띠 + 내용 16px 아래에서도 아이콘 윗부분이 흐렸음 — 2026-12-22 실기기)
  */
 @media (display-mode: standalone) {
+  :root {
+    --top-inset: calc(env(safe-area-inset-top) + 24px);
+  }
   html {
     min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
   }
   .top-edge {
-    height: calc(env(safe-area-inset-top) + 12px);
+    height: var(--top-inset);
   }
 }

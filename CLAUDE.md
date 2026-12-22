@@ -12,11 +12,14 @@
 6. `DESIGN-discord.md` — 시안의 참고 디자인 언어
 
 ## 개발 흐름 (superpowers)
-- 모든 기능 개발은 superpowers 흐름으로: **brainstorming → writing-plans → test-driven-development → subagent-driven-development → verification-before-completion → finishing-a-development-branch**.
+- 새 기능 개발은 superpowers 흐름으로: **brainstorming → writing-plans → test-driven-development → subagent-driven-development → verification-before-completion → finishing-a-development-branch**.
 - 계획 문서는 `docs/plans/YYYY-MM-DD-<주제>.md` 에 저장. 단계별 작업 목록은 따로 만들지 않고 이 계획 문서가 대신함.
 - 테스트 먼저 쓰고(RED), 실패 확인, 최소 구현(GREEN), 정리(REFACTOR). 테스트 없이 도메인 코드 금지.
 - 작업은 기능 브랜치에서. main 직접 push 금지.
-- **외부에 배포·push 하거나, 큰 설계 결정을 하기 전에는 반드시 Lois에게 먼저 확인.**
+- **작은 수정은 설계·계획 절차 생략** (2026-12-22 Lois 확정): 문구, 여백·레이아웃, 화면 버그는 기능 브랜치에서 바로 고치고 테스트·lint·빌드 통과 확인 후 진행. 테스트로 잡을 수 있는 버그는 테스트 먼저.
+- **웹 화면 변경은 확인 없이 push → PR → CI 통과 → merge(웹 자동 배포)까지 진행** (2026-12-22 Lois 확정). 끝나고 무엇을 바꿨는지 보고.
+- **아래는 여전히 반드시 Lois에게 먼저 확인:** 운영 DB 반영(`db push --remote`), Edge Function 배포, 운영 데이터 삭제·초기화, 시크릿·설정 변경, 큰 설계 결정(새 기능의 설계 승인), force push.
+- 실기기 화면 문제는 Lois가 캡처를 **채팅에 바로 붙여 넣음** (다운로드 폴더 파일은 macOS 보호로 못 읽음).
 
 ## 확정 결정 (2026-12-16 Lois 확정, 기획안 v2에 아직 미반영)
 - 책 정보 API: **도서관 정보나루(메인: 검색·상세·키워드) + 국립중앙도서관 ISBN 서지(보조: KDC·보완)**.
