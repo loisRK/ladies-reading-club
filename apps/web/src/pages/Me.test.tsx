@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildLibrary, type LibraryRows } from '../domain/library'
@@ -15,6 +15,7 @@ vi.mock('../lib/members', async (orig) => ({
 vi.mock('../lib/library', async (orig) => ({ ...(await orig<typeof import('../lib/library')>()), fetchLibrary: h.fetchLibrary }))
 vi.mock('../components/PushControls', () => ({ PushControls: () => <div data-testid="push-controls" /> }))
 vi.mock('../lib/auth', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('./Admin', () => ({ AdminPanel: () => <div data-testid="admin-panel" /> }))
 
 const { Me } = await import('./Me')
 const { RpcError } = await import('../lib/members')
@@ -63,10 +64,21 @@ beforeEach(() => {
 })
 
 describe('Me', () => {
-  it('이름·알림·배송 정보 구역을 보여 준다', async () => {
+  it('프로필 카드(이름·역할)와 알림 구역, 이름 칸은 닫혀 있다', async () => {
     setup()
-    expect(await screen.findByLabelText(t('name.label'))).toHaveValue('보리')
+    const card = await screen.findByTestId('profile-card')
+    expect(within(card).getByText('보리')).toBeInTheDocument()
+    expect(within(card).getByText(t('me.role.member'))).toBeInTheDocument()
+    expect(screen.queryByLabelText(t('name.label'))).toBeNull()
     expect(screen.getByTestId('push-controls')).toBeInTheDocument()
+  })
+
+  it('[이름 바꾸기]를 누르면 이름 칸이 열리고 [취소]로 닫힌다', async () => {
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: t('me.rename') }))
+    expect(screen.getByLabelText(t('name.label'))).toHaveValue('보리')
+    fireEvent.click(within(screen.getByTestId('profile-card')).getByRole('button', { name: t('common.cancel') }))
+    expect(screen.queryByLabelText(t('name.label'))).toBeNull()
   })
 
   it('배송 정보가 있으면 요약과 [고치기]/[지우기]', async () => {
@@ -127,16 +139,19 @@ describe('Me', () => {
     expect(await screen.findByText(t('error.unknown'))).toBeInTheDocument()
   })
 
-  it('[관리]는 관리자에게만 보인다', async () => {
+  it('관리 도구는 관리자에게만 보인다', async () => {
     setup()
-    await screen.findByLabelText(t('name.label'))
-    expect(screen.queryByRole('link', { name: t('me.admin') })).not.toBeInTheDocument()
+    await screen.findByTestId('profile-card')
+    expect(screen.queryByTestId('me-admin')).toBeNull()
   })
 
-  it('관리자에게는 [관리] 링크', async () => {
+  it('관리자에게는 나 화면 안에 관리 도구와 "관리자에게만 보여요"', async () => {
     h.fetchMe.mockResolvedValue(me('admin'))
     setup()
-    expect(await screen.findByRole('link', { name: t('me.admin') })).toHaveAttribute('href', '/admin')
+    const admin = await screen.findByTestId('me-admin')
+    expect(within(admin).getByText(t('me.adminOnly'))).toBeInTheDocument()
+    expect(within(admin).getByTestId('admin-panel')).toBeInTheDocument()
+    expect(screen.getByText(t('me.role.admin'))).toBeInTheDocument()
   })
 
   it('로그아웃 버튼이 있다', async () => {
@@ -147,13 +162,13 @@ describe('Me', () => {
   describe('내 책장', () => {
     afterEach(() => vi.useRealTimers())
 
-    it('제목 바로 아래, 이름 구역보다 위에 있다', async () => {
+    it('프로필 카드 바로 아래, 알림 구역보다 위에 있다', async () => {
       setup()
       const shelf = await screen.findByRole('heading', { name: t('me.shelf.title') })
-      const name = await screen.findByRole('heading', { name: t('name.title') })
-      const title = screen.getByRole('heading', { level: 1 })
-      expect(title.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(shelf.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const card = screen.getByTestId('profile-card')
+      const push = screen.getByRole('heading', { name: t('push.title') })
+      expect(card.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(shelf.compareDocumentPosition(push) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
     it('내가 읽은 책만 완독일 오름차순으로, 올해/전체 권수와 함께', async () => {
@@ -182,7 +197,8 @@ describe('Me', () => {
     it('책 목록을 못 불러오면 내 책장만 빠지고 나머지는 그대로', async () => {
       h.fetchLibrary.mockRejectedValue(new Error('x'))
       setup()
-      expect(await screen.findByLabelText(t('name.label'))).toHaveValue('보리')
+      await screen.findByTestId('profile-card')
+      await waitFor(() => expect(h.fetchLibrary).toHaveBeenCalled())
       expect(screen.queryByRole('heading', { name: t('me.shelf.title') })).not.toBeInTheDocument()
       expect(screen.getByTestId('push-controls')).toBeInTheDocument()
     })

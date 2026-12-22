@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Avatar } from '../components/Avatar'
 import { MyShelf } from '../components/MyShelf'
 import { NameField } from '../components/NameField'
 import { PushControls } from '../components/PushControls'
@@ -9,7 +9,8 @@ import { SignOutButton } from '../components/SignOutButton'
 import { Button, Note, Section } from '../components/ui'
 import { t } from '../i18n'
 import { RpcError, clearShipping, type Shipping } from '../lib/members'
-import { qk, useMe, useMyShipping } from '../lib/queries'
+import { qk, useLibrary, useMe, useMyShipping } from '../lib/queries'
+import { AdminPanel } from './Admin'
 import { PageTitle } from '../components/PageTitle'
 
 type Mode = 'view' | 'edit' | 'confirmClear'
@@ -112,25 +113,51 @@ function ShippingSummary({ value }: { value: Shipping }) {
   )
 }
 
+/** 시안 v1.1 프로필 카드: 큰 얼굴, 이름, 역할, [이름 바꾸기] */
+function ProfileCard({ id, name, admin }: { id: string; name: string; admin: boolean }) {
+  const lib = useLibrary()
+  const [editing, setEditing] = useState(false)
+  return (
+    <section data-testid="profile-card" className="flex flex-col items-center gap-1 rounded-lg bg-indigo px-5 py-7 text-center">
+      <Avatar id={id} name={name} members={lib.data?.activeMembers ?? [{ id }]} size="lg" />
+      <p className="mt-3 text-xl font-extrabold">{name}</p>
+      <p className="text-sm text-ink-2">{t(admin ? 'me.role.admin' : 'me.role.member')}</p>
+      {editing ? (
+        <div className="mt-3 w-full text-left">
+          <NameField initial={name} onSaved={() => setEditing(false)} />
+          <button type="button" onClick={() => setEditing(false)} className="mt-1 flex min-h-11 w-full items-center justify-center text-sm text-ink-2">
+            {t('common.cancel')}
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setEditing(true)} className="flex min-h-11 items-center px-3 text-sm font-semibold text-link">
+          {t('me.rename')}
+        </button>
+      )}
+    </section>
+  )
+}
+
 export function Me() {
   const me = useMe()
+  const admin = me.data?.role === 'admin'
   return (
     <main data-testid="me-page" className="flex flex-col gap-4 p-4">
       <PageTitle title={t('me.title')} />
+      {me.data && <ProfileCard key={me.data.displayName} id={me.data.id} name={me.data.displayName} admin={admin} />}
       <MyShelf />
-      {me.data && (
-        <Section title={t('name.title')}>
-          <NameField initial={me.data.displayName} onSaved={() => undefined} />
-        </Section>
-      )}
       <Section title={t('push.title')}>
         <PushControls />
       </Section>
       <ShippingSection />
-      {me.data?.role === 'admin' && (
-        <Link to="/admin" className="inline-flex min-h-11 items-center justify-center rounded-pill bg-indigo px-4 text-ink">
-          {t('me.admin')}
-        </Link>
+      {admin && (
+        <div data-testid="me-admin" className="flex flex-col gap-4">
+          <h2 className="mt-2 flex items-center gap-2 text-lg font-bold">
+            {t('me.admin')}
+            <span className="rounded-lg bg-magenta px-2 py-0.5 text-[11px] font-semibold text-ink">{t('me.adminOnly')}</span>
+          </h2>
+          <AdminPanel />
+        </div>
       )}
       <SignOutButton />
     </main>

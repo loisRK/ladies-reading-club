@@ -37,7 +37,8 @@ function PendingRow({ m, busy, onApprove, muted = false }: RowProps) {
   )
 }
 
-export function Admin() {
+/** 관리 도구 (승인·준비 상태·초대 메시지). 나 화면 안과 /admin 둘 다에서 쓴다. */
+export function AdminPanel() {
   const qc = useQueryClient()
   const overview = useMemberOverview(true)
   const [approving, setApproving] = useState<ReadonlySet<string>>(new Set())
@@ -77,8 +78,7 @@ export function Admin() {
   const installed = members.filter((m) => m.status !== 'removed')
 
   return (
-    <main data-testid="admin-page" className="flex min-h-screen flex-col gap-4 p-4">
-      <h1 className="text-2xl font-bold">{t('admin.title')}</h1>
+    <>
       {overview.isPending && <Note>{t('common.loading')}</Note>}
       {overview.isError && (
         <>
@@ -130,8 +130,20 @@ export function Admin() {
         </>
       )}
 
-      <Button onClick={() => void onCopy()}>{t('admin.copyInvite')}</Button>
-      {copyNote && <Note>{copyNote}</Note>}
+      <Section title={t('admin.invite')}>
+        <p className="text-sm text-ink-2">{t('admin.inviteHint')}</p>
+        <Button onClick={() => void onCopy()}>{t('admin.copyInvite')}</Button>
+        {copyNote && <Note>{copyNote}</Note>}
+      </Section>
+    </>
+  )
+}
+
+export function Admin() {
+  return (
+    <main data-testid="admin-page" className="flex min-h-screen flex-col gap-4 p-4">
+      <h1 className="text-2xl font-bold">{t('admin.title')}</h1>
+      <AdminPanel />
       <Link to="/me" className="inline-flex min-h-11 items-center justify-center text-ink-2">
         {t('admin.back')}
       </Link>
