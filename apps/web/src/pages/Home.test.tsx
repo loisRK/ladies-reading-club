@@ -73,6 +73,15 @@ beforeEach(() => {
 })
 
 describe('Home', () => {
+  it('loading: 불러오는 동안 할 일 글자 대신 인사말 자리만 (번쩍임 없음)', async () => {
+    h.fetchLibrary.mockReturnValue(new Promise(() => {}))
+    setup()
+    const h1 = await screen.findByTestId('greeting-placeholder')
+    expect(h1).toHaveAccessibleName(t('home.title'))
+    expect(h1.querySelector('[aria-hidden="true"]')).not.toBeNull()
+    expect(screen.queryByText(t('home.title'), { selector: 'h1' })).toBeNull()
+  })
+
   it('sections-order: 받을 → 보낼 → 읽는 → 신청 → 보관(맨 아래) 순서 (시안 v1.1)', async () => {
     setup()
     await screen.findByRole('link', { name: '고래' })
