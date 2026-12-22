@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { Outlet } from 'react-router'
 import { beforeEach, vi } from 'vitest'
 import { App } from './App'
@@ -12,17 +12,14 @@ const meOf = (role: 'member' | 'admin') => ({ id: 'u', displayName: '보리', ro
 beforeEach(() => h.fetchMe.mockReset().mockResolvedValue(meOf('member')))
 
 describe('App 라우팅', () => {
-  it('/ 에서는 앱 이름 제목을 보여준다', () => {
-    window.history.pushState({}, '', '/')
-    render(<App />)
-    expect(screen.getByRole('heading', { name: t('app.name') })).toBeInTheDocument()
+  it('앱 이름은 한국어로 교환독서', () => {
     expect(t('app.name', undefined, 'ko')).toBe('교환독서')
   })
 
-  it('/ 에서 [나] 링크를 보여준다', () => {
+  it('/ 에서는 할 일 제목을 보여준다', async () => {
     window.history.pushState({}, '', '/')
     render(<App />)
-    expect(within(screen.getByRole('main')).getByRole('link', { name: t('home.openMe') })).toHaveAttribute('href', '/me')
+    expect(await screen.findByRole('heading', { name: t('home.title') })).toBeInTheDocument()
   })
 
   it('/ 의 점검 화면 링크는 관리자에게만 (홈 화면 앱엔 주소창이 없음)', async () => {

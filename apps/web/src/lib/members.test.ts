@@ -4,7 +4,8 @@ const h = vi.hoisted(() => {
   const rpc = vi.fn()
   const maybeSingle = vi.fn()
   const eq = vi.fn(() => ({ maybeSingle, then: undefined }))
-  const select = vi.fn(() => ({ eq, maybeSingle }))
+  const inFn = vi.fn()
+  const select = vi.fn(() => ({ eq, maybeSingle, in: inFn }))
   const updateEq = vi.fn()
   const update = vi.fn(() => ({ eq: updateEq }))
   const from = vi.fn(() => ({ select, update }))
@@ -15,7 +16,7 @@ const h = vi.hoisted(() => {
     auth: { getSession: typeof getSession }
   }
   const make = (): Client => ({ rpc, from, auth: { getSession } })
-  return { rpc, maybeSingle, eq, select, update, updateEq, from, getSession, make, client: null as Client | null }
+  return { rpc, inFn, maybeSingle, eq, select, update, updateEq, from, getSession, make, client: null as Client | null }
 })
 vi.mock('./supabase', () => ({
   get supabase() {
@@ -26,7 +27,7 @@ vi.mock('./supabase', () => ({
 const m = await import('./members')
 
 beforeEach(() => {
-  for (const f of [h.rpc, h.maybeSingle, h.eq, h.select, h.update, h.updateEq, h.from, h.getSession]) f.mockClear()
+  for (const f of [h.rpc, h.inFn, h.maybeSingle, h.eq, h.select, h.update, h.updateEq, h.from, h.getSession]) f.mockClear()
   h.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } })
   h.client = h.make()
 })
@@ -194,6 +195,35 @@ describe('fetchMyShipping', () => {
   it('없으면 null', async () => {
     h.maybeSingle.mockResolvedValue({ data: null, error: null })
     await expect(m.fetchMyShipping()).resolves.toBeNull()
+  })
+})
+
+describe('fetchShippingOf', () => {
+  it('member_id 별 Shipping Map 으로 돌려준다', async () => {
+    h.inFn.mockResolvedValue({
+      data: [
+        { member_id: 'm1', recipient_name: '모모', phone: '010-1111-2222', address: '서울', address_detail: '2층' },
+        { member_id: 'm2', recipient_name: '두부', phone: '010-3333-4444', address: '부산', address_detail: null },
+      ],
+      error: null,
+    })
+    const r = await m.fetchShippingOf(['m1', 'm2'])
+    expect(h.from).toHaveBeenCalledWith('member_shipping')
+    expect(h.select).toHaveBeenCalledWith('member_id, recipient_name, phone, address, address_detail')
+    expect(h.inFn).toHaveBeenCalledWith('member_id', ['m1', 'm2'])
+    expect(r.get('m1')).toEqual({ recipientName: '모모', phone: '010-1111-2222', address: '서울', addressDetail: '2층' })
+    expect(r.get('m2')?.addressDetail).toBeNull()
+  })
+
+  it('빈 배열이면 조회하지 않고 빈 Map', async () => {
+    const r = await m.fetchShippingOf([])
+    expect(r.size).toBe(0)
+    expect(h.from).not.toHaveBeenCalled()
+  })
+
+  it('조회 오류는 error.unknown', async () => {
+    h.inFn.mockResolvedValue({ data: null, error: { code: 'XX', message: 'x' } })
+    await expect(m.fetchShippingOf(['m1'])).rejects.toMatchObject({ key: 'error.unknown' })
   })
 })
 

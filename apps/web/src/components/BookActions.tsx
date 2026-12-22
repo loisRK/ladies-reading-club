@@ -38,14 +38,16 @@ const DONE: Record<Exclude<UiAction, 'archive'>, MessageKey> = {
 
 const isStep = (a: UiAction): a is Step => a === 'cancel' || a === 'archive' || a === 'finish' || a === 'separate' || a === 'edit'
 
-export function BookActions({ book, me }: { book: LibraryBook; me: MemberId }) {
+export function BookActions({ book, me, only }: { book: LibraryBook; me: MemberId; only?: UiAction[] }) {
   const navigate = useNavigate()
   const [step, setStep] = useState<Step | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [date, setDate] = useState(() => seoulToday())
   const { busy, failure, done, run, reset, announce } = useBookAction(book.id)
 
-  const { primary, more } = availableActions(book.state, me)
+  const avail = availableActions(book.state, me)
+  const primary = only ? avail.primary.filter((a) => only.includes(a)) : avail.primary
+  const more = only ? [] : avail.more
   const { status, owner } = book.state.book
   const ownerReadsNow = owner === me && status === 'AT_HOME' && !Object.hasOwn(book.state.readers, me)
   const today = seoulToday()

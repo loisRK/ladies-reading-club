@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { UiAction } from '../domain/actions'
 import { buildLibrary, type LibraryRows } from '../domain/library'
 import { t } from '../i18n'
 import { qk } from '../lib/queries'
@@ -37,7 +38,7 @@ let qc: QueryClient
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>
 }
-function setup(b: B, me: string, over: Partial<LibraryRows> = {}) {
+function setup(b: B, me: string, over: Partial<LibraryRows> = {}, only?: UiAction[]) {
   const lib = buildLibrary({ books: [b], requests: [], reads: [], members, ...over })
   const lb = lib.byId.get(b.id)
   if (!lb) throw new Error('no book')
@@ -46,7 +47,7 @@ function setup(b: B, me: string, over: Partial<LibraryRows> = {}) {
   render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/books/1']}>
-        <BookActions book={lb} me={me} />
+        <BookActions book={lb} me={me} only={only} />
         <Where />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -206,5 +207,20 @@ describe('BookActions', () => {
     click(t('book.action.request'))
     await waitFor(() => expect(screen.getByText(t('book.done.request'))).toBeInTheDocument())
     expect(screen.queryByText(t('error.unknown'))).toBeNull()
+  })
+
+  it('only-receive: 받을 차례인 책에 only=[receive]면 [받았어요]만 있고 [더보기]는 없다', () => {
+    setup(book({ id: 1, status: 'READY_TO_PASS', holder_id: 'bori', pass_to_id: 'momo' }), 'momo', {}, ['receive'])
+    expect(screen.getByRole('button', { name: t('book.action.receive') })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('book.action.more') })).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+  })
+
+  it('only-finish-date-step: only=[finish]도 날짜 칸을 거쳐 finishReading', async () => {
+    setup(book({ id: 1, status: 'READING', holder_id: 'momo' }), 'momo', {}, ['finish'])
+    expect(screen.queryByRole('button', { name: t('book.action.more') })).toBeNull()
+    click(t('book.action.finish'))
+    fireEvent.click(screen.getByRole('button', { name: t('book.action.confirm') }))
+    await waitFor(() => expect(h.finishReading).toHaveBeenCalledWith(1, seoulToday()))
   })
 })

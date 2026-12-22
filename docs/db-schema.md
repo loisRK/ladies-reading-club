@@ -1,7 +1,7 @@
 # DB 스키마 · RLS · 책 상태 전이표
 
 > 기준: 기획안 v2 5장·8장 + 2026-12-16·17·18 확정 결정. **[제안]** 표시는 Lois 미승인 항목.
-> 실제 구현: 마이그레이션 `20261218000001`~`05` (0005~0009), `20261220000001`~`03` (0010~0012, 1단계-2 온보딩·배송·발신함). 아래 3·4·6·7·8장은 구현과 일치.
+> 실제 구현: 마이그레이션 `20261218000001`~`05` (0005~0009), `20261220000001`~`03` (0010~0012, 1단계-2 온보딩·배송·발신함), `20261222000002` (0017, 보낼 사람의 배송 정보 열람). 아래 3·4·6·7·8장은 구현과 일치.
 > Supabase Postgres. 마이그레이션 순서: ① 타입·테이블 → ② 인덱스 → ③ RLS → ④ RPC → ⑤ 뷰.
 
 ---
@@ -309,7 +309,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | books, requests, reads, events | active 멤버만 | **전부 금지** → RPC로만 |
 | book_genres, book_keywords | active 멤버만 | 금지 (enrich-book = service_role). 멤버 태그는 3단계 RPC |
 | push_subscriptions | 본인 행 | 본인 행 INSERT/DELETE |
-| member_shipping | 본인 행만 (`member_id = auth.uid()`) | **전부 금지** → `save_shipping`/`clear_shipping` RPC로만. 책 보유자가 읽는 길은 1단계-3 |
+| member_shipping | 본인 + 그 멤버가 pass_to인 책(READY_TO_PASS·IN_TRANSIT·RETURNING)의 보유자(활성) — 0017 `member_shipping_select_sender` | **전부 금지** → `save_shipping`/`clear_shipping` RPC로만 |
 | push_outbox | **아무도 못 봄** (anon·authenticated 권한 전부 회수) | 금지. service_role(send-push)만 select/update, 행 추가는 `_enqueue_push`로만 |
 | kdc_classes | 로그인 사용자 | 금지 |
 
