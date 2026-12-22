@@ -15,7 +15,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_INPUT = join(ROOT, 'apps/web/src/domain/scenarios/book-transitions.json')
 const DEFAULT_OUT = join(ROOT, 'supabase/tests/scenarios')
 
-const ACTIONS = ['register', 'request', 'cancel', 'finish', 'reclaim', 'receive', 'separate', 'updateFinished', 'archive']
+const ACTIONS = ['register', 'request', 'cancel', 'finish', 'reclaim', 'send', 'receive', 'separate', 'updateFinished', 'archive']
 
 /** 가상 닉네임 → 고정 uuid (보리=b001 … 밤톨=b005). */
 const MEMBER_IDS = new Map(
@@ -132,6 +132,9 @@ function callSql(s, ids) {
       return `select public.finish_reading(${ids.self}${date(action.finishedOn)})`
     case 'reclaim':
       return `select public.reclaim_book(${ids.self})`
+    case 'send':
+      // 받는 사람: 시나리오의 그 책 passTo (홈은 받는 사람별 묶음 하나를 보낸다)
+      return `select public.mark_sent(array[${action.books.map((k) => bookId(ids, k)).join(', ')}]::bigint[], ${s.given.book?.passTo ? `${lit(memberId(s.given.book.passTo))}::uuid` : 'null'})`
     case 'receive':
       return `select public.mark_received(array[${action.books.map((k) => bookId(ids, k)).join(', ')}]::bigint[])`
     case 'separate':

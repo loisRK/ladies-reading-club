@@ -5,7 +5,7 @@ begin;
 -- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
 truncate public.books restart identity cascade;
 
-select plan(56);
+select plan(70);
 
 -- 검사용 임시 함수 (postgres 권한으로 읽음)
 create function pg_temp.nick(p uuid) returns text language sql stable as
@@ -190,6 +190,42 @@ select is(pg_temp.pass_to(100080), null, 'deny-pending-cancel 그대로: passTo'
 select is(pg_temp.queue(100080), array['두부']::text[], 'deny-pending-cancel 그대로: queue');
 select is(pg_temp.readers(100080), array['보리:CIRCULATION']::text[], 'deny-pending-cancel 그대로: readers');
 select is(pg_temp.events(100080), '{}'::text[], 'deny-pending-cancel 그대로: events');
+
+-- deny-cancel-return-in-transit
+insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
+  (100090, '9780538370667', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'IN_TRANSIT', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001');
+insert into public.reads (book_id, member_id, via) values
+  (100090, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select throws_ok($$select public.cancel_request(100090)$$, 'P0001', 'error.notQueued', 'deny-cancel-return-in-transit: error.notQueued');
+reset role;
+select is(pg_temp.status(100090), 'IN_TRANSIT', 'deny-cancel-return-in-transit 그대로: status');
+select is(pg_temp.holder(100090), '모모', 'deny-cancel-return-in-transit 그대로: holder');
+select is(pg_temp.pass_to(100090), '보리', 'deny-cancel-return-in-transit 그대로: passTo');
+select is(pg_temp.queue(100090), '{}'::text[], 'deny-cancel-return-in-transit 그대로: queue');
+select is(pg_temp.readers(100090), array['모모:CIRCULATION']::text[], 'deny-cancel-return-in-transit 그대로: readers');
+select is(pg_temp.events(100090), '{}'::text[], 'deny-cancel-return-in-transit 그대로: events');
+
+-- T14-in-transit
+insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
+  (100100, '9785912635239', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'IN_TRANSIT', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
+insert into public.requests (book_id, member_id, requested_at) values
+  (100100, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds'),
+  (100100, '00000000-0000-0000-0000-00000000b004', timestamptz '2026-11-01 09:00:00+09' + interval '2 seconds');
+insert into public.reads (book_id, member_id, via) values
+  (100100, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
+  (100100, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b003","role":"authenticated"}';
+select lives_ok($$select public.cancel_request(100100)$$, 'T14-in-transit: 성공');
+reset role;
+select is(pg_temp.status(100100), 'READY_TO_PASS', 'T14-in-transit: status');
+select is(pg_temp.holder(100100), '모모', 'T14-in-transit: holder');
+select is(pg_temp.pass_to(100100), '콩이', 'T14-in-transit: passTo');
+select is(pg_temp.queue(100100), array['콩이']::text[], 'T14-in-transit: queue');
+select is(pg_temp.readers(100100), array['보리:CIRCULATION', '모모:CIRCULATION']::text[], 'T14-in-transit: readers');
+select is(pg_temp.events(100100), array['CANCEL']::text[], 'T14-in-transit: events');
 
 select * from finish();
 rollback;

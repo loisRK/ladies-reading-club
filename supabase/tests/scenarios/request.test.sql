@@ -5,7 +5,7 @@ begin;
 -- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
 truncate public.books restart identity cascade;
 
-select plan(185);
+select plan(192);
 
 -- 검사용 임시 함수 (postgres 권한으로 읽음)
 create function pg_temp.nick(p uuid) returns text language sql stable as
@@ -464,6 +464,23 @@ select is(pg_temp.pass_to(100230), null, 'deny-pending-request 그대로: passTo
 select is(pg_temp.queue(100230), '{}'::text[], 'deny-pending-request 그대로: queue');
 select is(pg_temp.readers(100230), array['보리:CIRCULATION']::text[], 'deny-pending-request 그대로: readers');
 select is(pg_temp.events(100230), '{}'::text[], 'deny-pending-request 그대로: events');
+
+-- T10-return-in-transit
+insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
+  (100240, '9788822415823', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'IN_TRANSIT', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001');
+insert into public.reads (book_id, member_id, via) values
+  (100240, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
+  (100240, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b003","role":"authenticated"}';
+select lives_ok($$select public.request_book(100240)$$, 'T10-return-in-transit: 성공');
+reset role;
+select is(pg_temp.status(100240), 'IN_TRANSIT', 'T10-return-in-transit: status');
+select is(pg_temp.holder(100240), '모모', 'T10-return-in-transit: holder');
+select is(pg_temp.pass_to(100240), '보리', 'T10-return-in-transit: passTo');
+select is(pg_temp.queue(100240), array['두부']::text[], 'T10-return-in-transit: queue');
+select is(pg_temp.readers(100240), array['보리:CIRCULATION', '모모:CIRCULATION']::text[], 'T10-return-in-transit: readers');
+select is(pg_temp.events(100240), array['REQUEST']::text[], 'T10-return-in-transit: events');
 
 select * from finish();
 rollback;

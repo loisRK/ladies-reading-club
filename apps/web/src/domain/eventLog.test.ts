@@ -18,7 +18,7 @@ const ev = (type: string, over: Partial<EventRow> = {}): EventRow => ({
 })
 
 describe('eventSentence', () => {
-  it.each(['REGISTER', 'REQUEST', 'RECEIVE', 'FINISH', 'HOLD', 'RECLAIM', 'CANCEL', 'SEPARATE_READ', 'ARCHIVE'])('%s 는 event.%s 키', (type) => {
+  it.each(['REGISTER', 'REQUEST', 'RECEIVE', 'FINISH', 'HOLD', 'RECLAIM', 'SEND', 'CANCEL', 'SEPARATE_READ', 'ARCHIVE'])('%s 는 event.%s 키', (type) => {
     const s = eventSentence(ev(type), name)
     expect(s.key).toBe(`event.${type}`)
     expect(ko[s.key]).toBeTruthy()

@@ -37,6 +37,8 @@ export type Action =
   | { type: 'cancel' }
   | { type: 'finish'; finishedOn?: string }
   | { type: 'reclaim' }
+  /** 한 권만. 여러 권 보내기는 RPC가 권별로 같은 규칙을 반복한다. */
+  | { type: 'send' }
   /** 한 권만. 여러 권 받기는 RPC가 권별로 같은 규칙을 반복한다. */
   | { type: 'receive' }
   | { type: 'separate'; finishedOn?: string }
@@ -73,6 +75,7 @@ export type EventType =
   | 'FINISH'
   | 'HOLD'
   | 'RECLAIM'
+  | 'SEND'
   | 'RECEIVE'
   | 'SEPARATE_READ'
   | 'EDIT'

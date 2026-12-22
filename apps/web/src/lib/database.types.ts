@@ -482,6 +482,9 @@ isOneToOne: false
 "finish_reading":
 { Args: { "p_book_id": number,"p_finished_on"?: string }; Returns: undefined
                            },
+"incoming_count":
+{ Args: { "p_member": string }; Returns: number
+                           },
 "is_active_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -493,6 +496,9 @@ isOneToOne: false
                            },
 "mark_received":
 { Args: { "p_book_ids": (number)[] }; Returns: undefined
+                           },
+"mark_sent":
+{ Args: { "p_book_ids": (number)[],"p_to": string }; Returns: undefined
                            },
 "read_started_at":
 { Args: { "p_book_id": number,"p_member_id": string }; Returns: string
@@ -523,7 +529,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "book_status": "READING"|"READY_TO_PASS"|"IN_TRANSIT"|"HOLDING"|"RETURNING"|"AT_HOME"|"ARCHIVED","member_role": "member"|"admin","member_status": "pending"|"active"|"removed","outbox_status": "pending"|"sent"|"failed"|"skipped","push_kind": "member_waiting"|"member_approved","read_via": "CIRCULATION"|"SEPARATE","register_mode": "READ_NOW"|"ALREADY_READ"|"LEND_FIRST"
+            "book_status": "READING"|"READY_TO_PASS"|"IN_TRANSIT"|"HOLDING"|"RETURNING"|"AT_HOME"|"ARCHIVED","member_role": "member"|"admin","member_status": "pending"|"active"|"removed","outbox_status": "pending"|"sent"|"failed"|"skipped","push_kind": "member_waiting"|"member_approved"|"book_coming"|"book_requested"|"book_received"|"book_receiver_changed"|"book_request_canceled"|"book_reclaim"|"book_registered"|"book_sent"|"book_sent_many","read_via": "CIRCULATION"|"SEPARATE","register_mode": "READ_NOW"|"ALREADY_READ"|"LEND_FIRST"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -643,7 +649,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "book_status": ["READING", "READY_TO_PASS", "IN_TRANSIT", "HOLDING", "RETURNING", "AT_HOME", "ARCHIVED"],"member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"],"outbox_status": ["pending", "sent", "failed", "skipped"],"push_kind": ["member_waiting", "member_approved"],"read_via": ["CIRCULATION", "SEPARATE"],"register_mode": ["READ_NOW", "ALREADY_READ", "LEND_FIRST"]
+            "book_status": ["READING", "READY_TO_PASS", "IN_TRANSIT", "HOLDING", "RETURNING", "AT_HOME", "ARCHIVED"],"member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"],"outbox_status": ["pending", "sent", "failed", "skipped"],"push_kind": ["member_waiting", "member_approved", "book_coming", "book_requested", "book_received", "book_receiver_changed", "book_request_canceled", "book_reclaim", "book_registered", "book_sent", "book_sent_many"],"read_via": ["CIRCULATION", "SEPARATE"],"register_mode": ["READ_NOW", "ALREADY_READ", "LEND_FIRST"]
           }
         }
 } as const

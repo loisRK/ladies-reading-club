@@ -8,7 +8,8 @@ import { formatSeoulFullDate } from '../lib/date'
 import { withSubject } from '../i18n/particle'
 import { qk } from '../lib/queries'
 
-const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchShippingOf: vi.fn() }))
+const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchShippingOf: vi.fn(), markSent: vi.fn() }))
+vi.mock('../lib/books', async (orig) => ({ ...(await orig<typeof import('../lib/books')>()), markSent: h.markSent }))
 vi.mock('../lib/members', async (orig) => ({
   ...(await orig<typeof import('../lib/members')>()),
   fetchMe: h.fetchMe,
@@ -92,12 +93,13 @@ describe('Home', () => {
     expect(screen.queryByRole('button', { name: t('book.action.more') })).toBeNull()
   })
 
-  it('send-group: 받는 사람 배송 정보와 기다림 문구, 버튼 없음', async () => {
+  it('send-group: 받는 사람 배송 정보와 [보냈어요]', async () => {
     setup()
     await screen.findByRole('link', { name: '궤도' })
     expect(screen.getByText(t('home.send.to', { to: '모모' }))).toBeInTheDocument()
     expect(await screen.findByText('김모모')).toBeInTheDocument()
-    expect(screen.getByText(t('home.send.wait', { to: '모모', toSubj: withSubject('모모') }))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('book.action.send') })).toBeInTheDocument()
+    expect(screen.queryByText(t('home.send.wait', { to: '모모', toSubj: withSubject('모모') }))).toBeNull()
     expect(screen.getByRole('button', { name: t('home.copyAddress') })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: t('book.action.finish') })).toHaveLength(1) // 읽는 책 칸의 것뿐
   })
@@ -255,6 +257,46 @@ describe('Home', () => {
     expect(headings()).toEqual([t('home.holding.title')])
     expect(screen.getByText(t('home.empty'))).toBeInTheDocument()
     expect(screen.getByText(t('home.emptyBody'))).toBeInTheDocument()
+  })
+
+  it('send-click: [보냈어요]는 그 사람에게 안 보낸 책을 한 번에', async () => {
+    h.markSent.mockReset().mockResolvedValue(undefined)
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(
+        rowsOf(
+          [
+            book({ id: 2, title: '궤도', owner_id: 'tofu', holder_id: 'bori', status: 'READY_TO_PASS', pass_to_id: 'momo' }),
+            book({ id: 8, title: '바다', owner_id: 'tofu', holder_id: 'bori', status: 'READY_TO_PASS', pass_to_id: 'momo' }),
+          ],
+          [req(2, 'momo', 1), req(8, 'momo', 1)],
+        ),
+      ),
+    )
+    setup()
+    const btn = await screen.findByRole('button', { name: t('book.action.send') })
+    act(() => btn.click())
+    await waitFor(() => expect(h.markSent).toHaveBeenCalledWith([2, 8], 'momo'))
+  })
+
+  it('sent-group: 다 보낸 묶음은 버튼·주소 없이 보낸 표시와 끝 안내', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(rowsOf([book({ id: 2, title: '궤도', owner_id: 'tofu', holder_id: 'bori', status: 'IN_TRANSIT', pass_to_id: 'momo' })], [req(2, 'momo', 1)])),
+    )
+    setup()
+    await screen.findByRole('link', { name: '궤도' })
+    expect(screen.queryByRole('button', { name: t('book.action.send') })).toBeNull()
+    expect(screen.getByText(t('home.send.sentLine', { to: '모모', toSubj: withSubject('모모') }))).toBeInTheDocument()
+    expect(screen.getByText(t('home.send.wait', { to: '모모', toSubj: withSubject('모모') }))).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t('home.copyAddress') })).toBeNull()
+  })
+
+  it('receive-sent: 보낸 책을 받을 사람에게는 "보냈대요"', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(rowsOf([book({ id: 1, title: '고래', owner_id: 'kong', holder_id: 'kong', status: 'IN_TRANSIT', pass_to_id: 'bori' })], [req(1, 'bori', 1)])),
+    )
+    setup()
+    await screen.findByRole('link', { name: '고래' })
+    expect(screen.getByText(t('home.receive.sent'))).toBeInTheDocument()
   })
 
   it('load-failed: 불러오기 실패 → 문구와 다시 시도', async () => {

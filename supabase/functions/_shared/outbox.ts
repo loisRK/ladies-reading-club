@@ -6,6 +6,8 @@ export type BookPushKind =
   | 'book_request_canceled'
   | 'book_reclaim'
   | 'book_registered'
+  | 'book_sent'
+  | 'book_sent_many'
 export type OutboxKind = 'member_waiting' | 'member_approved' | BookPushKind
 
 // 상수 시간 비교. 길이가 다르거나 비어 있으면 false.

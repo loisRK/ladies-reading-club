@@ -4,11 +4,11 @@
 import { busyWithSameIsbn } from './transition'
 import type { BookState, Ctx, MemberId } from './types'
 
-export type UiAction = 'finish' | 'receive' | 'reclaim' | 'cancel' | 'request' | 'separate' | 'edit' | 'archive'
+export type UiAction = 'finish' | 'receive' | 'send' | 'reclaim' | 'cancel' | 'request' | 'separate' | 'edit' | 'archive'
 export type ActionsView = {
   primary: UiAction[]
   more: UiAction[]
-  note: 'readDone' | 'toSend' | 'holding' | 'toReturn' | null
+  note: 'readDone' | 'toSend' | 'sent' | 'holding' | 'toReturn' | null
 }
 
 /** ctx를 주면 active가 아닌 멤버에게는 아무 버튼도 주지 않는다. */
@@ -21,7 +21,8 @@ export function availableActions(state: BookState, me: MemberId, ctx?: Pick<Ctx,
   const isOwner = me === owner
   const hasRead = Object.hasOwn(state.readers, me)
   const isReceiver = me === passTo && (status === 'READY_TO_PASS' || status === 'RETURNING' || status === 'IN_TRANSIT')
-  const passingTo = me === passTo && (status === 'READY_TO_PASS' || status === 'IN_TRANSIT')
+  // 신청해서 받을 차례인 사람만 (전달 중인 반납의 주인은 신청 목록에 없어 취소할 것이 없다)
+  const passingTo = me === passTo && (status === 'READY_TO_PASS' || status === 'IN_TRANSIT') && state.queue.includes(me)
   const queued = state.queue.includes(me)
 
   const primary: UiAction[] = []
@@ -29,6 +30,7 @@ export function availableActions(state: BookState, me: MemberId, ctx?: Pick<Ctx,
 
   if (isHolder && status === 'READING' && !hasRead) primary.push('finish')
   if (isReceiver) primary.push('receive')
+  if (isHolder && (status === 'READY_TO_PASS' || status === 'RETURNING')) primary.push('send')
   if (isOwner && status === 'HOLDING') primary.push('reclaim')
 
   // 신청 취소: pass_to는 받기가 주 버튼이라 더보기로, 대기열 사람은 주 버튼
@@ -49,7 +51,8 @@ export function availableActions(state: BookState, me: MemberId, ctx?: Pick<Ctx,
   }
 
   let note: ActionsView['note'] = null
-  if (isHolder && (status === 'READY_TO_PASS' || status === 'IN_TRANSIT')) note = 'toSend'
+  if (isHolder && status === 'READY_TO_PASS') note = 'toSend'
+  else if (isHolder && status === 'IN_TRANSIT') note = 'sent'
   else if (isHolder && status === 'HOLDING') note = 'holding'
   else if (isHolder && status === 'RETURNING') note = 'toReturn'
   else if (hasRead) note = 'readDone'

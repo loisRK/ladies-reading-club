@@ -5,7 +5,7 @@ import type { LibraryBook } from '../domain/library'
 import type { MemberId } from '../domain/types'
 import { t, type MessageKey } from '../i18n'
 import {
-  archiveBook, cancelRequest, finishReading, markReadSeparately, markReceived, reclaimBook, requestBook,
+  archiveBook, cancelRequest, finishReading, markReadSeparately, markReceived, markSent, reclaimBook, requestBook,
 } from '../lib/books'
 import { seoulToday } from '../lib/date'
 import { BookInfoForm } from './BookInfoForm'
@@ -18,6 +18,7 @@ type Step = 'cancel' | 'archive' | 'finish' | 'separate' | 'edit'
 const LABEL: Record<UiAction, MessageKey> = {
   finish: 'book.action.finish',
   receive: 'book.action.receive',
+  send: 'book.action.send',
   reclaim: 'book.action.reclaim',
   cancel: 'book.action.cancel',
   request: 'book.action.request',
@@ -31,6 +32,7 @@ const DONE: Record<Exclude<UiAction, 'archive'>, MessageKey> = {
   cancel: 'book.done.cancel',
   finish: 'book.done.finish',
   receive: 'book.done.receive',
+  send: 'book.done.send',
   reclaim: 'book.done.reclaim',
   separate: 'book.done.separate',
   edit: 'book.done.edit',
@@ -66,6 +68,7 @@ export function BookActions({ book, me, only }: { book: LibraryBook; me: MemberI
     const id = book.id
     if (a === 'request') void run(() => requestBook(id), ownerReadsNow ? 'book.done.startReading' : DONE.request)
     else if (a === 'receive') void run(() => markReceived([id]), DONE.receive)
+    else if (a === 'send' && book.state.book.passTo) void run(() => markSent([id], book.state.book.passTo ?? ''), DONE.send)
     else if (a === 'reclaim') void run(() => reclaimBook(id), DONE.reclaim)
   }
 

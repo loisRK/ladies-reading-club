@@ -43,6 +43,14 @@ const TEXTS: Record<PushKind, Record<PushLocale, Text>> = {
     ko: { title: '교환독서', body: '🏠 {owner}{owner:이} 『{title}』{title:을} 돌려받고 싶대요. 돌려주세요' },
     en: { title: 'Book Relay', body: '🏠 {owner} would like "{title}" back. Please return it' },
   },
+  book_sent: {
+    ko: { title: '교환독서', body: "🚚 {from}{from:이} 『{title}』{title:을} 보냈어요. 받으면 '받았어요'를 눌러 주세요" },
+    en: { title: 'Book Relay', body: '🚚 {from} sent "{title}". Tap "Got it" when it arrives' },
+  },
+  book_sent_many: {
+    ko: { title: '교환독서', body: "🚚 {from}{from:이} 『{title}』 외 {more}권을 보냈어요. 받으면 '받았어요'를 눌러 주세요" },
+    en: { title: 'Book Relay', body: '🚚 {from} sent "{title}" and {more} more. Tap "Got it" when they arrive' },
+  },
   book_registered: {
     ko: { title: '교환독서', body: '📚 새 책 『{title}』{title:이} 등록됐어요' },
     en: { title: 'Book Relay', body: '📚 New book "{title}" was added' },

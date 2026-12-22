@@ -5,7 +5,7 @@ begin;
 -- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
 truncate public.books restart identity cascade;
 
-select plan(82);
+select plan(103);
 
 -- 검사용 임시 함수 (postgres 권한으로 읽음)
 create function pg_temp.nick(p uuid) returns text language sql stable as
@@ -250,6 +250,61 @@ select is(pg_temp.pass_to(100100), '두부', 'deny-pending-receive 그대로: pa
 select is(pg_temp.queue(100100), array['두부']::text[], 'deny-pending-receive 그대로: queue');
 select is(pg_temp.readers(100100), array['보리:CIRCULATION', '모모:CIRCULATION']::text[], 'deny-pending-receive 그대로: readers');
 select is(pg_temp.events(100100), '{}'::text[], 'deny-pending-receive 그대로: events');
+
+-- T11-then-T13
+insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
+  (100110, '9787095466451', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'IN_TRANSIT', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
+insert into public.requests (book_id, member_id, requested_at) values
+  (100110, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds'),
+  (100110, '00000000-0000-0000-0000-00000000b004', timestamptz '2026-11-01 09:00:00+09' + interval '2 seconds');
+insert into public.reads (book_id, member_id, via) values
+  (100110, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
+  (100110, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b003","role":"authenticated"}';
+select lives_ok($$select public.mark_received(array[100110]::bigint[])$$, 'T11-then-T13: 성공');
+reset role;
+select is(pg_temp.status(100110), 'READING', 'T11-then-T13: status');
+select is(pg_temp.holder(100110), '두부', 'T11-then-T13: holder');
+select is(pg_temp.pass_to(100110), null, 'T11-then-T13: passTo');
+select is(pg_temp.queue(100110), array['콩이']::text[], 'T11-then-T13: queue');
+select is(pg_temp.readers(100110), array['보리:CIRCULATION', '모모:CIRCULATION']::text[], 'T11-then-T13: readers');
+select is(pg_temp.events(100110), array['RECEIVE']::text[], 'T11-then-T13: events');
+
+-- T11-return-then-T12
+insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
+  (100120, '9781963043380', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'IN_TRANSIT', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001');
+insert into public.reads (book_id, member_id, via) values
+  (100120, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select lives_ok($$select public.mark_received(array[100120]::bigint[])$$, 'T11-return-then-T12: 성공');
+reset role;
+select is(pg_temp.status(100120), 'AT_HOME', 'T11-return-then-T12: status');
+select is(pg_temp.holder(100120), '보리', 'T11-return-then-T12: holder');
+select is(pg_temp.pass_to(100120), null, 'T11-return-then-T12: passTo');
+select is(pg_temp.queue(100120), '{}'::text[], 'T11-return-then-T12: queue');
+select is(pg_temp.readers(100120), array['모모:CIRCULATION']::text[], 'T11-return-then-T12: readers');
+select is(pg_temp.events(100120), array['RECEIVE']::text[], 'T11-return-then-T12: events');
+
+-- T12b-return-with-queue
+insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
+  (100130, '9782581234132', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'IN_TRANSIT', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001');
+insert into public.requests (book_id, member_id, requested_at) values
+  (100130, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds');
+insert into public.reads (book_id, member_id, via) values
+  (100130, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION'),
+  (100130, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select lives_ok($$select public.mark_received(array[100130]::bigint[])$$, 'T12b-return-with-queue: 성공');
+reset role;
+select is(pg_temp.status(100130), 'READY_TO_PASS', 'T12b-return-with-queue: status');
+select is(pg_temp.holder(100130), '보리', 'T12b-return-with-queue: holder');
+select is(pg_temp.pass_to(100130), '두부', 'T12b-return-with-queue: passTo');
+select is(pg_temp.queue(100130), array['두부']::text[], 'T12b-return-with-queue: queue');
+select is(pg_temp.readers(100130), array['보리:CIRCULATION', '모모:CIRCULATION']::text[], 'T12b-return-with-queue: readers');
+select is(pg_temp.events(100130), array['RECEIVE']::text[], 'T12b-return-with-queue: events');
 
 select * from finish();
 rollback;

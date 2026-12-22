@@ -21,7 +21,7 @@
 |---|---|---|---|
 | `READING` | 보유자가 읽는 중 | null | 📖 {보유자} 읽는 중 |
 | `READY_TO_PASS` | 다 읽음, 다음 사람에게 보낼 차례 | 대기열 1번 (고정) | 📦 {보유자} → {받을 사람} |
-| `IN_TRANSIT` | 보냈음, 받는 사람 확인 대기 (2단계) | 유지 | 🚚 {보유자} → {받을 사람} 전달 중 |
+| `IN_TRANSIT` | 보냈음, 받는 사람 확인 대기 ([보냈어요]는 선택 단계) | 유지 | 🚚 {보유자} → {받을 사람} 전달 중 |
 | `HOLDING` | 다 읽었고 대기자 없음, 마지막 사람이 보관 (**확정**) | null | ☕ {보유자}가 보관 중 (신청 가능) |
 | `RETURNING` | 주인에게 돌려줄 차례 | 주인 | 🏠 {보유자} → {주인} 반납 |
 | `AT_HOME` | 주인이 갖고 있고 대기자 없음 | null | 🗄️ {주인} 책장에 있음 (신청 가능) |
@@ -161,7 +161,8 @@ create table member_shipping (
 create type push_kind     as enum ('member_waiting','member_approved');
 -- 0018: 책 알림 7종 추가 (별도 마이그레이션 — add value는 같은 트랜잭션에서 못 씀)
 --   alter type push_kind add value 'book_coming' | 'book_requested' | 'book_received' | 'book_receiver_changed'
---                                | 'book_request_canceled' | 'book_reclaim' | 'book_registered';
+--                                | 'book_request_canceled' | 'book_reclaim' | 'book_registered'
+--                                | 'book_sent' | 'book_sent_many';   -- 0020
 create type outbox_status as enum ('pending','sent','failed','skipped');
 
 create table push_outbox (
@@ -205,8 +206,9 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | T8b | AT_HOME | `request_book` | **주인** (안 읽음, 보유자=주인) | — | READING | holder 그대로. 대기·전달 없이 바로 읽기 시작 (`read_started_at` 시작점) | REQUEST |
 | T9 | RETURNING | `request_book` | 안 읽은 멤버 | — | READY_TO_PASS | pass_to=신청자 (반납 대신 바로 다음 사람) | REQUEST |
 | T10 | READING / READY_TO_PASS / IN_TRANSIT | `request_book` | 안 읽은 멤버 | — | (그대로) | requests 추가 | REQUEST |
-| T11 | READY_TO_PASS / RETURNING | `mark_sent` (2단계) | 보유자 | — | IN_TRANSIT | pass_to 유지 | SEND |
+| T11 | READY_TO_PASS / RETURNING | `mark_sent` (0021, 여러 권) | 보유자 | — | IN_TRANSIT | pass_to 유지 | SEND |
 | T12 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 받는 사람=owner, **주인의 requests 행 없음**(직접 신청 안 함), 남은 queue 없음. 주인이 읽었든 안 읽었든 (Lois 결정 2026-12-18) | AT_HOME | holder=owner, pass_to=null, reads 추가 없음 (안 읽은 주인은 T8b로 읽기 시작) | RECEIVE |
+| T12b | IN_TRANSIT (보낸 반납) | `mark_received` | pass_to 본인 | 받는 사람=owner, 주인의 requests 행 없음, 그사이 신청한 사람(queue) 있음 | READY_TO_PASS | holder=owner, pass_to=queue 다음 사람 | RECEIVE |
 | T13 | READY_TO_PASS / RETURNING / IN_TRANSIT | `mark_received` | pass_to 본인 | 그 외 (주인이 직접 신청해서 받으면 주인도 여기) | READING | holder=받는 사람, pass_to=null, requests에서 제거 (읽기 시작일은 RECEIVE 이벤트에서 계산) | RECEIVE |
 | T14 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | 남은 queue 있음 | READY_TO_PASS | pass_to=새 queue[0] (양쪽 푸시) | CANCEL |
 | T15 | READY_TO_PASS / IN_TRANSIT | `cancel_request` | pass_to 본인 | queue 없음, holder≠owner | HOLDING | pass_to=null | CANCEL |
@@ -227,6 +229,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 
 **구현에서 정한 규칙 (2026-12-18, 설계 5.1):**
 - pass_to로 정해진 사람의 `requests` 행은 **받을 때(T13)까지 남는다.** 대기 순번·다음 받을 사람 계산은 pass_to를 뺀다. pass_to가 취소하면(T14~16) 그 행을 지우고 재계산.
+- **전달 중인 반납** (0021): RETURNING에서 [보냈어요]를 누르면 IN_TRANSIT이 되고, 받을 사람(주인)의 requests 행이 없는 것으로 반납과 구별한다. 이때 주인은 취소할 것이 없고(`notQueued`), 따로 읽었어요를 눌러도 재계산 없이 반납을 계속 받는다. 그사이 신청하면 T10처럼 대기열에 서고, 주인이 받으면 T12b.
 - RETURNING 중 주인이 따로 읽었어요를 눌러도 pass_to(주인)·반납은 그대로 (재계산은 READY_TO_PASS/IN_TRANSIT일 때만). RETURNING 중 안 읽은 주인이 신청하면 이미 pass_to라 `alreadyQueued`.
 - 보유자는 따로 읽었어요 불가 (`error.isHolder`; [다 읽었어요]를 씀).
 - 모임에서 빼기는 주인이 보유 중일 때만, 빼면 requests 삭제. `update_finished_at`은 ARCHIVED 책에서도 허용(결산 기록).
@@ -279,7 +282,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `save_shipping(p_recipient_name text, p_phone text, p_address text, p_address_detail text) → void` | 1 | 본인 | 배송 정보 upsert. 앞뒤 공백(스페이스·탭·줄바꿈·NBSP·전각 공백) 제거 후 검증, 어긋나면 `error.badShipping` |
 | `clear_shipping() → void` | 1 | 본인 | 본인 배송 정보 삭제 |
 | `admin_member_overview() → table(id, display_name, status, created_at, onboarded_at, installed_at, has_push, push_tested_at)` | 1 | 관리자 | 관리 화면용 멤버 현황 (생성순). **배송 정보는 포함하지 않음.** 관리자 아님 → `error.notAdmin` |
-| `mark_sent(book_id)` | 2 | 보유자 | T11 |
+| `mark_sent(book_ids[])` | 1 | 보유자 | T11. 홈의 받는 사람별 묶음을 한 번에, 하나라도 안 되면 전부 취소 |
 | `force_transfer(book_id, to_id)` | 2 | 관리자 | T20 |
 | `reorder_queue(book_id, member_ids uuid[])` | 2 | 관리자 | REORDER |
 | `undo_event(event_id)` | 2 | actor(5초)/관리자 | T21 |
@@ -317,6 +320,8 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `book_requested` | `REQUEST`이고 `to_id` 있고 `to_id ≠ from_id` | `from_id` | to, title, book_id | `/` |
 | `book_received` | `RECEIVE` | `from_id` | to, title, book_id | `/books/{id}` |
 | `book_reclaim` | `RECLAIM` | `from_id` | owner, title, book_id | `/` |
+| `book_sent` | `SEND` | `to_id` | from, title, book_id | `/` |
+| `book_sent_many` | `SEND` 여러 권 (같은 트랜잭션·같은 받는 사람) | `to_id` | from, title(첫 책), more(나머지 권수), book_id | `/` |
 | `book_registered` | `REGISTER` | 활성 멤버 전원 | title, book_id | `/books/{id}` |
 
 - `from`·`to`·`actor`·`owner`는 각각 `from_id`·`to_id`·`actor_id`·책 `owner_id` 멤버의 `display_name`. `title`은 트리거 순간의 `books.title`. `book_id`는 문자열. 배송 정보 등 개인정보는 넣지 않는다.

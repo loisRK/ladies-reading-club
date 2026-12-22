@@ -6,7 +6,7 @@ import type { MemberId } from './types'
 
 export type EventRow = Database['public']['Tables']['events']['Row']
 
-const KNOWN = ['REGISTER', 'REQUEST', 'RECEIVE', 'FINISH', 'HOLD', 'RECLAIM', 'CANCEL', 'SEPARATE_READ', 'ARCHIVE'] as const
+const KNOWN = ['REGISTER', 'REQUEST', 'RECEIVE', 'FINISH', 'HOLD', 'RECLAIM', 'SEND', 'CANCEL', 'SEPARATE_READ', 'ARCHIVE'] as const
 
 function hasKey(p: EventRow['payload'], k: string): boolean {
   return typeof p === 'object' && p !== null && !Array.isArray(p) && Object.hasOwn(p, k)

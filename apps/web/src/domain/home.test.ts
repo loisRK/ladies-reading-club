@@ -89,9 +89,22 @@ describe('home', () => {
     expect(outgoing.filter((g) => !g.toOwner)).toHaveLength(1)
   })
 
-  it('outgoing-excludes-in-transit: 이미 보낸 책은 보낼 책 칸에 없음', () => {
-    const b = mk({ id: 1, status: 'IN_TRANSIT', owner: 'tofu', holder: 'bori', passTo: 'momo' })
-    expect(homeSections(lib([b]), 'bori').outgoing).toEqual([])
+  it('outgoing-keeps-in-transit: 보낸 책도 받을 때까지 같은 묶음에 남는다 (시안)', () => {
+    const sent = mk({ id: 1, status: 'IN_TRANSIT', owner: 'tofu', holder: 'bori', passTo: 'momo', queue: ['momo'] })
+    const todo = mk({ id: 2, status: 'READY_TO_PASS', owner: 'tofu', holder: 'bori', passTo: 'momo', queue: ['momo'] })
+    const { outgoing } = homeSections(lib([sent, todo]), 'bori')
+    expect(outgoing).toHaveLength(1)
+    expect(ids(outgoing[0]?.books ?? [])).toEqual([1, 2])
+  })
+
+  it('outgoing-return-in-transit: 보낸 반납(신청 행 없는 주인)도 toOwner', () => {
+    const b = mk({ id: 1, status: 'IN_TRANSIT', owner: 'kong', holder: 'bori', passTo: 'kong' })
+    expect(homeSections(lib([b]), 'bori').outgoing[0]?.toOwner).toBe(true)
+  })
+
+  it('todo-sent-group: 다 보낸 묶음은 할 일 개수에서 빠진다', () => {
+    const b = mk({ id: 1, status: 'IN_TRANSIT', owner: 'tofu', holder: 'bori', passTo: 'momo', queue: ['momo'] })
+    expect(todoCount(homeSections(lib([b]), 'bori'))).toBe(0)
   })
 
   it('reading-unread-only: 이미 읽은 책은 제외', () => {

@@ -1,8 +1,9 @@
 import type { Library, LibraryBook } from './library'
+import { isReturnTrip } from './transition'
 import type { BookStatus, MemberId } from './types'
 
 export type IncomingGroup = { from: MemberId; books: LibraryBook[] }
-/** RETURNING(주인에게 돌려보냄)이면 toOwner=true */
+/** 주인에게 돌려보내는 중(RETURNING, 또는 보낸 반납)이면 toOwner=true. 보낸 책(IN_TRANSIT)도 받을 때까지 남는다 */
 export type OutgoingGroup = { to: MemberId; toOwner: boolean; books: LibraryBook[] }
 /** position은 1부터 */
 export type WaitingItem = { book: LibraryBook; position: number }
@@ -52,7 +53,7 @@ function groupBy(books: LibraryBook[], key: (b: LibraryBook) => string): Map<str
 export function homeSections(lib: Pick<Library, 'books'>, me: MemberId): HomeSections {
   const mineHeld = lib.books.filter((b) => b.state.book.holder === me)
   const incomingBooks = lib.books.filter((b) => isIncoming(b, me))
-  const outgoingBooks = mineHeld.filter((b) => b.state.book.passTo !== null && b.state.book.passTo !== me && (b.state.book.status === 'READY_TO_PASS' || b.state.book.status === 'RETURNING'))
+  const outgoingBooks = mineHeld.filter((b) => b.state.book.passTo !== null && b.state.book.passTo !== me && PASSING.includes(b.state.book.status))
 
   const waiting: WaitingItem[] = []
   for (const book of lib.books) {
@@ -63,9 +64,9 @@ export function homeSections(lib: Pick<Library, 'books'>, me: MemberId): HomeSec
 
   return {
     incoming: [...groupBy(incomingBooks, (b) => b.state.book.holder)].map(([from, books]) => ({ from, books })),
-    outgoing: [...groupBy(outgoingBooks, (b) => `${b.state.book.passTo}|${b.state.book.status === 'RETURNING'}`)].map(([, books]) => ({
+    outgoing: [...groupBy(outgoingBooks, (b) => `${b.state.book.passTo}|${isReturnTrip(b.state)}`)].map(([, books]) => ({
       to: books[0]?.state.book.passTo ?? '',
-      toOwner: books[0]?.state.book.status === 'RETURNING',
+      toOwner: books[0] ? isReturnTrip(books[0].state) : false,
       books,
     })),
     reading: mineHeld.filter((b) => b.state.book.status === 'READING' && !Object.hasOwn(b.state.readers, me)),
@@ -75,9 +76,11 @@ export function homeSections(lib: Pick<Library, 'books'>, me: MemberId): HomeSec
   }
 }
 
-/** "오늘 할 일 N개": 받을 묶음(보내는 사람별) + 보낼 묶음(받는 사람별) + 읽는 책 */
+export const isSent = (b: LibraryBook): boolean => b.state.book.status === 'IN_TRANSIT'
+
+/** "오늘 할 일 N개": 받을 묶음(보내는 사람별) + 아직 안 보낸 책이 있는 보낼 묶음 + 읽는 책 */
 export function todoCount(s: HomeSections): number {
-  return s.incoming.length + s.outgoing.length + s.reading.length
+  return s.incoming.length + s.outgoing.filter((g) => g.books.some((b) => !isSent(b))).length + s.reading.length
 }
 
 /** 지금 읽는 책의 다음 차례 (대기열 첫 사람, 보유자 제외). 없으면 null */

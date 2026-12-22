@@ -27,7 +27,7 @@ type ScenarioAction =
   | { type: 'request' | 'cancel' | 'reclaim' | 'archive' }
   | { type: 'finish' | 'separate'; finishedOn?: string }
   | { type: 'updateFinished'; finishedOn: string }
-  | { type: 'receive'; books: string[] }
+  | { type: 'receive' | 'send'; books: string[] }
 type Scenario = {
   id: string
   given: {
@@ -76,13 +76,14 @@ function toState(given: Scenario['given']): BookState | null {
 function toAction(a: ScenarioAction): Action {
   // receive: TS nextState는 한 권만 다룬다. books=["self"]만 여기까지 온다.
   if (a.type === 'receive') return { type: 'receive' }
+  if (a.type === 'send') return { type: 'send' }
   return a
 }
 
 // 여러 권 받기(books 길이 > 1)는 DB 전용 시나리오다. mark_received RPC가 권별로
 // 같은 규칙을 반복하고 "하나라도 실패하면 전부 취소"를 검사하는데, TS nextState는
 // 한 권만 다루므로 vitest에서는 건너뛴다 (pgTAP 생성기가 검사).
-const isDbOnly = (s: Scenario) => s.action.type === 'receive' && s.action.books.length > 1
+const isDbOnly = (s: Scenario) => (s.action.type === 'receive' || s.action.type === 'send') && s.action.books.length > 1
 const tsScenarios = scenarios.filter((s) => !isDbOnly(s))
 
 describe('nextState — 시나리오 표', () => {
@@ -110,6 +111,8 @@ describe('시나리오 표 자체', () => {
   it('필수 시나리오가 모두 있다', () => {
     const required = [
       'T1', 'T2', 'T2b', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T8b', 'T9', 'T10',
+      'T11', 'T11-return', 'T11-multi', 'T12b-return-with-queue', 'deny-cancel-return-in-transit',
+      'deny-send-notHolder', 'deny-pending-send',
       'T12', 'T12-owner-unread', 'T13', 'T14', 'T14-skip-self', 'T15', 'T16', 'T17',
       'T18', 'T18-as-passTo', 'T19', 'T6-then-T12', 'T12-owner-requested', 'isbn-null-not-same',
       'deny-request-alreadyRead', 'deny-request-holder', 'deny-request-alreadyQueued',
