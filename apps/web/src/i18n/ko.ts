@@ -215,6 +215,10 @@ export const ko = {
   'waiting.editShipping': '배송 정보 고치기',
   'waiting.editName': '이름 바꾸기',
 
+  'home.copyAddress': '주소 복사',
+  'home.copied': '복사했어요',
+  'home.copyFailed': '복사하지 못했어요. 길게 눌러 직접 복사해 주세요',
+  'home.noAddress': '{nameSubj} 아직 주소를 안 적었어요. 직접 물어봐 주세요',
   'home.openMe': '나',
   'common.cancel': '취소',
   'common.loading': '불러오는 중이에요',

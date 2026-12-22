@@ -217,6 +217,10 @@ export const en: Record<MessageKey, string> = {
   'waiting.editShipping': 'Edit shipping info',
   'waiting.editName': 'Change name',
 
+  'home.copyAddress': 'Copy address',
+  'home.copied': 'Copied',
+  'home.copyFailed': "Couldn't copy. Press and hold to copy it yourself",
+  'home.noAddress': "{name} hasn't added an address yet. Please ask them directly",
   'home.openMe': 'Me',
   'common.cancel': 'Cancel',
   'common.loading': 'Loading',
