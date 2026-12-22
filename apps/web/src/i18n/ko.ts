@@ -378,6 +378,13 @@ export const ko = {
   'bookInfo.error.author': '저자는 100자까지 적을 수 있어요',
   'bookInfo.error.publisher': '출판사는 100자까지 적을 수 있어요',
   'bookInfo.error.coverUrl': 'https:// 로 시작하는 500자 이하 주소만 넣을 수 있어요',
+  'shelf.view.label': '책장 보기 방식',
+  'shelf.view.cover': '표지로 보기',
+  'shelf.view.spine': '책등으로 보기',
+  'shelf.count': '모임 책 · 모두 {n}권',
+  'me.shelf.title': '내 책장',
+  'me.shelf.count': '올해 {year}권 · 모두 {total}권',
+  'me.shelf.empty': '아직 다 읽은 책이 없어요',
 } as const
 
 export type MessageKey = keyof typeof ko

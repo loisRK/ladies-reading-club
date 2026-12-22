@@ -8,4 +8,6 @@
   --num:'Space Grotesk',var(--font);
   --glow:0 3px 68px rgba(69,42,124,.1);
   --grad:linear-gradient(135deg,#5865f2 0%,#8a4fe0 50%,#ec48bd 100%);
+  --shelf-wood:#6b4a2e; --shelf-wood-dark:#4a321e;
+  --spine-0:#2d4f86; --spine-1:#7d2a4a; --spine-2:#3b5d3a; --spine-3:#4a3a6e; --spine-4:#7a4b2c;
 }

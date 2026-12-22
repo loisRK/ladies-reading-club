@@ -380,4 +380,11 @@ export const en: Record<MessageKey, string> = {
   'bookInfo.error.author': 'Author can be up to 100 characters',
   'bookInfo.error.publisher': 'Publisher can be up to 100 characters',
   'bookInfo.error.coverUrl': 'Only addresses starting with https:// and up to 500 characters are allowed',
+  'shelf.view.label': 'Shelf view',
+  'shelf.view.cover': 'Show covers',
+  'shelf.view.spine': 'Show spines',
+  'shelf.count': 'Club books · {n} in all',
+  'me.shelf.title': 'My shelf',
+  'me.shelf.count': '{year} this year · {total} in all',
+  'me.shelf.empty': "You haven't finished a book yet",
 }

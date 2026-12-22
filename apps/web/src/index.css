@@ -17,6 +17,13 @@
   --color-ink-3: var(--ink-3);
   --color-ink-dark: var(--ink-dark);
   --color-line: var(--line);
+  --color-shelf-wood: var(--shelf-wood);
+  --color-shelf-wood-dark: var(--shelf-wood-dark);
+  --color-spine-0: var(--spine-0);
+  --color-spine-1: var(--spine-1);
+  --color-spine-2: var(--spine-2);
+  --color-spine-3: var(--spine-3);
+  --color-spine-4: var(--spine-4);
   --radius-xs: var(--r-xs);
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
