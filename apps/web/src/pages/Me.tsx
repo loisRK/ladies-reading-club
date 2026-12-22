@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { MyShelf } from '../components/MyShelf'
 import { NameField } from '../components/NameField'
 import { PushControls } from '../components/PushControls'
 import { ShippingForm } from '../components/ShippingForm'
@@ -116,6 +117,7 @@ export function Me() {
   return (
     <main data-testid="me-page" className="flex flex-col gap-4 p-4">
       <PageTitle title={t('me.title')} />
+      <MyShelf />
       {me.data && (
         <Section title={t('name.title')}>
           <NameField initial={me.data.displayName} onSaved={() => undefined} />

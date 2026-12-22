@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildLibrary, type LibraryRows } from '../domain/library'
@@ -50,6 +50,7 @@ function setup() {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   h.fetchMe.mockReset().mockResolvedValue({ id: 'bori', displayName: '보리', role: 'member', status: 'active', onboardedAt: 'x', pushTestedAt: null })
   h.fetchLibrary.mockReset().mockResolvedValue(lib(books))
 })
@@ -58,7 +59,7 @@ describe('Shelf', () => {
   it('칩 5개, 기본은 전체, 최근 등록순 카드', async () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
-    expect(screen.getAllByRole('radio')).toHaveLength(5)
+    expect(within(screen.getByRole('radiogroup', { name: t('shelf.filters') })).getAllByRole('radio')).toHaveLength(5)
     expect(screen.getByRole('radio', { name: t('shelf.filter.all') })).toBeChecked()
     const order = cardLinks().map((l) => l.getAttribute('href'))
     expect(order).toEqual(['/books/2', '/books/3', '/books/1'])
@@ -138,6 +139,59 @@ describe('Shelf', () => {
     expect(qc.getQueryState(qk.library)?.status).toBe('error')
     expect(screen.getByRole('link', { name: /궤도/ })).toBeInTheDocument()
     expect(screen.queryByText(t('shelf.loadFailed'))).toBeNull()
+  })
+
+  it('토글이 제목 줄 안에 있고 처음엔 표지 보기', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    const header = document.querySelector('[data-page-title]') as HTMLElement
+    expect(within(header).getByRole('radiogroup', { name: t('shelf.view.label') })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: t('shelf.view.cover') })).toBeChecked()
+    expect(screen.queryByText(t('shelf.count', { n: 3 }))).toBeNull()
+    expect(within(screen.getByRole('link', { name: /고래/ })).getByText(t('book.status.READING.badge'))).toBeInTheDocument()
+  })
+
+  it('책등 보기: 오래된 책부터, 권수 줄, 배지 없음', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.spine') }))
+    expect(cardLinks().map((l) => l.getAttribute('href'))).toEqual(['/books/1', '/books/3', '/books/2'])
+    expect(screen.getByText(t('shelf.count', { n: 3 }))).toBeInTheDocument()
+    for (const l of cardLinks()) expect(within(l).queryByText(t('book.status.READING.badge'))).toBeNull()
+  })
+
+  it('책등 보기에서 필터·검색하면 책등과 권수가 줄어든다', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.spine') }))
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.mine') }))
+    expect(cardLinks()).toHaveLength(1)
+    expect(screen.getByText(t('shelf.count', { n: 1 }))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.all') }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '고래' } })
+    expect(cardLinks()).toHaveLength(1)
+    expect(screen.getByText(t('shelf.count', { n: 1 }))).toBeInTheDocument()
+  })
+
+  it('책등 보기를 고르면 다시 열어도 책등 보기', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.spine') }))
+    cleanup()
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    expect(screen.getByRole('radio', { name: t('shelf.view.spine') })).toBeChecked()
+    expect(screen.getByText(t('shelf.count', { n: 3 }))).toBeInTheDocument()
+  })
+
+  it('필터 결과가 0권이면 두 보기 모두 안내 문구', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '없는책' } })
+    expect(screen.getByText(t('shelf.emptyFiltered'))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.spine') }))
+    expect(screen.getByText(t('shelf.emptyFiltered'))).toBeInTheDocument()
+    expect(screen.queryByText(t('shelf.count', { n: 0 }))).toBeNull()
   })
 
   it('불러오기 실패하면 [다시 해 보기]', async () => {

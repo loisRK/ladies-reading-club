@@ -7,12 +7,21 @@ import { filterShelf, SHELF_FILTERS, statusBadgeKey, type ShelfFilter } from '..
 import { t } from '../i18n'
 import { useLibrary, useMe } from '../lib/queries'
 import { PageTitle } from '../components/PageTitle'
+import { SpineShelf } from '../components/SpineShelf'
+import { ViewToggle } from '../components/ViewToggle'
+import { clubSpineOrder } from '../domain/spine'
+import { readShelfView, saveShelfView, type ShelfView } from '../lib/shelfView'
 
 export function Shelf() {
   const lib = useLibrary()
   const me = useMe()
   const [filter, setFilter] = useState<ShelfFilter>('all')
   const [query, setQuery] = useState('')
+  const [view, setView] = useState<ShelfView>(() => readShelfView())
+  const changeView = (v: ShelfView) => {
+    setView(v)
+    saveShelfView(v)
+  }
 
   const failed = (lib.isError && !lib.data) || (me.isError && !me.data)
   const books = lib.data?.books
@@ -27,9 +36,12 @@ export function Shelf() {
         <PageTitle
           title={t('shelf.title')}
           action={
-            <Link to="/register" className="flex min-h-11 items-center rounded-pill bg-primary px-4 text-sm font-bold text-on-primary">
-              {t('shelf.add')}
-            </Link>
+            <div className="flex items-center gap-2">
+              <ViewToggle value={view} onChange={changeView} />
+              <Link to="/register" className="flex min-h-11 items-center rounded-pill bg-primary px-4 text-sm font-bold text-on-primary">
+                {t('shelf.add')}
+              </Link>
+            </div>
           }
         />
         <input
@@ -80,6 +92,11 @@ export function Shelf() {
           </div>
         ) : shown.length === 0 ? (
           <Note>{t('shelf.emptyFiltered')}</Note>
+        ) : view === 'spine' ? (
+          <>
+            <p className="text-sm text-ink-2">{t('shelf.count', { n: shown.length })}</p>
+            <SpineShelf books={clubSpineOrder(shown)} />
+          </>
         ) : (
           <ul className="grid grid-cols-2 gap-3">
             {shown.map((b) => (

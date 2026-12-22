@@ -8,6 +8,7 @@ const inBook = (isbn: string | null): LibraryBook => ({
   author: null,
   publisher: null,
   coverUrl: null,
+  pageCount: null,
   createdAt: '2026-12-01T00:00:00Z',
   state: { book: { status: 'AT_HOME', owner: 'bori', holder: 'bori', passTo: null, isbn }, queue: [], readers: {}, otherBooks: [] },
   reads: [],

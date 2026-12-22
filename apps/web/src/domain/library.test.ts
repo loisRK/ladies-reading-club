@@ -45,6 +45,12 @@ describe('buildLibrary', () => {
     expect(lib.byId.get(1)?.state.queue).toEqual(['a', 'b', 'c'])
   })
 
+  it('page-count: books.page_count 가 pageCount 로 간다', () => {
+    const lib = buildLibrary(rows({ books: [book({ id: 1, page_count: 320 }), book({ id: 2 })] }))
+    expect(lib.byId.get(1)?.pageCount).toBe(320)
+    expect(lib.byId.get(2)?.pageCount).toBeNull()
+  })
+
   it('other-books: 같은 ISBN 두 권이 서로의 otherBooks 에 들어가고, 그들의 otherBooks 는 비어 있다', () => {
     const lib = buildLibrary(
       rows({

@@ -1,16 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildLibrary, type LibraryRows } from '../domain/library'
 import { t } from '../i18n'
 
-const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchMyShipping: vi.fn(), clearShipping: vi.fn() }))
+const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchMyShipping: vi.fn(), clearShipping: vi.fn(), fetchLibrary: vi.fn() }))
 vi.mock('../lib/members', async (orig) => ({
   ...(await orig<typeof import('../lib/members')>()),
   fetchMe: h.fetchMe,
   fetchMyShipping: h.fetchMyShipping,
   clearShipping: h.clearShipping,
 }))
+vi.mock('../lib/library', async (orig) => ({ ...(await orig<typeof import('../lib/library')>()), fetchLibrary: h.fetchLibrary }))
 vi.mock('../components/PushControls', () => ({ PushControls: () => <div data-testid="push-controls" /> }))
 vi.mock('../lib/auth', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }))
 
@@ -21,6 +23,24 @@ const shipping = { recipientName: '보리', phone: '010-1234-5678', address: '�
 const me = (role: 'member' | 'admin') => ({
   id: 'u1', displayName: '보리', role, status: 'active', onboardedAt: 'x', pushTestedAt: null,
 })
+
+type B = LibraryRows['books'][number]
+const book = (id: number): B => ({
+  author: null, cover_url: null, created_at: '2026-12-01T00:00:00Z', created_by: 'u1', description: null,
+  enriched_at: null, holder_id: 'u1', isbn: null, kdc_code: null, metadata_raw: null, metadata_source: null,
+  owner_id: 'u1', page_count: null, pass_to_id: null, pub_date: null, publisher: null, status: 'AT_HOME',
+  title: `책${id}`, updated_at: '2026-12-01T00:00:00Z', id,
+})
+const read = (bookId: number, member: string, finishedAt: string) =>
+  ({ book_id: bookId, member_id: member, via: 'CIRCULATION', finished_at: finishedAt, finished_at_edited: false }) as LibraryRows['reads'][number]
+const members = [
+  { id: 'u1', display_name: '보리', status: 'active' as const },
+  { id: 'u2', display_name: '모모', status: 'active' as const },
+]
+const lib = (reads: LibraryRows['reads'], ids = [1, 2, 3]) =>
+  buildLibrary({ books: ids.map(book), requests: [], reads, members })
+const spineHrefs = () =>
+  screen.queryAllByRole('link').map((l) => l.getAttribute('href')).filter((h) => h?.startsWith('/books/'))
 
 function setup() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -39,6 +59,7 @@ beforeEach(() => {
   h.fetchMe.mockReset().mockResolvedValue(me('member'))
   h.fetchMyShipping.mockReset().mockResolvedValue(shipping)
   h.clearShipping.mockReset().mockResolvedValue(undefined)
+  h.fetchLibrary.mockReset().mockResolvedValue(lib([]))
 })
 
 describe('Me', () => {
@@ -121,5 +142,49 @@ describe('Me', () => {
   it('로그아웃 버튼이 있다', async () => {
     setup()
     expect(await screen.findByRole('button', { name: t('entry.signOut') })).toBeInTheDocument()
+  })
+
+  describe('내 책장', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('제목 바로 아래, 이름 구역보다 위에 있다', async () => {
+      setup()
+      const shelf = await screen.findByRole('heading', { name: t('me.shelf.title') })
+      const name = await screen.findByRole('heading', { name: t('name.title') })
+      const title = screen.getByRole('heading', { level: 1 })
+      expect(title.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(shelf.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('내가 읽은 책만 완독일 오름차순으로, 올해/전체 권수와 함께', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      vi.setSystemTime(new Date('2026-12-22T03:00:00Z'))
+      h.fetchLibrary.mockResolvedValue(
+        lib([
+          read(1, 'u1', '2026-12-10T03:00:00Z'),
+          read(2, 'u1', '2026-03-01T03:00:00Z'),
+          read(3, 'u2', '2026-01-01T03:00:00Z'),
+        ]),
+      )
+      setup()
+      expect(await screen.findByText(t('me.shelf.count', { year: 2, total: 2 }))).toBeInTheDocument()
+      expect(spineHrefs()).toEqual(['/books/2', '/books/1'])
+    })
+
+    it('읽은 책이 없으면 안내와 빈 선반', async () => {
+      setup()
+      expect(await screen.findByText(t('me.shelf.empty'))).toBeInTheDocument()
+      expect(screen.getByText(t('me.shelf.count', { year: 0, total: 0 }))).toBeInTheDocument()
+      expect(screen.getByTestId('shelf-board')).toBeInTheDocument()
+      expect(spineHrefs()).toEqual([])
+    })
+
+    it('책 목록을 못 불러오면 내 책장만 빠지고 나머지는 그대로', async () => {
+      h.fetchLibrary.mockRejectedValue(new Error('x'))
+      setup()
+      expect(await screen.findByLabelText(t('name.label'))).toHaveValue('보리')
+      expect(screen.queryByRole('heading', { name: t('me.shelf.title') })).not.toBeInTheDocument()
+      expect(screen.getByTestId('push-controls')).toBeInTheDocument()
+    })
   })
 })

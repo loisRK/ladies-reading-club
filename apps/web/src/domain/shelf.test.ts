@@ -23,6 +23,7 @@ const mk = (o: Opts): LibraryBook => ({
   author: o.author ?? null,
   publisher: null,
   coverUrl: null,
+  pageCount: null,
   createdAt: '2026-12-01T00:00:00Z',
   state: {
     book: {
