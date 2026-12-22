@@ -1,0 +1,113 @@
+import { assert, assertEquals } from '@std/assert'
+import {
+  cleanAuthor,
+  cleanTitle,
+  type FoundBook,
+  foundFromD4l,
+  foundFromNl,
+  httpsCover,
+  mergeFound,
+} from './book-find.ts'
+
+const fx = async (name: string): Promise<unknown> =>
+  (await import(`./fixtures/${name}`, { with: { type: 'json' } })).default
+
+const book = (o: Partial<FoundBook>): FoundBook => ({
+  isbn13: null,
+  title: 't',
+  author: null,
+  publisher: null,
+  coverUrl: null,
+  pubYear: null,
+  ...o,
+})
+
+Deno.test('clean-title', () => {
+  assertEquals(cleanTitle('주와 연 :청예 장편소설 '), '주와 연')
+  assertEquals(cleanTitle('0 영 ZERO 零'), '0 영 ZERO 零')
+  assertEquals(cleanTitle('가'.repeat(201)).length, 200)
+})
+
+Deno.test('clean-author', () => {
+  assertEquals(cleanAuthor('저자 : 청예'), '청예')
+  assertEquals(cleanAuthor('지은이: 천명관'), '천명관')
+  assertEquals(cleanAuthor('천명관 (지은이)'), '천명관')
+  assertEquals(cleanAuthor('저자 : 시마다 소지 ;역자 : 한희선;'), '시마다 소지, 한희선')
+  assertEquals(
+    cleanAuthor('원작자 : 구스미 마사유키;저자 : 다니구치 지로'),
+    '구스미 마사유키, 다니구치 지로',
+  )
+  assertEquals(cleanAuthor('시마다 소지 지음 ;김소영 옮김'), '시마다 소지, 김소영')
+  assertEquals(cleanAuthor(''), null)
+  assertEquals(cleanAuthor(null), null)
+  assertEquals(cleanAuthor('가'.repeat(101))?.length, 100)
+})
+
+Deno.test('https-cover', () => {
+  assertEquals(httpsCover('http://image.aladin.co.kr/a.jpg'), 'https://image.aladin.co.kr/a.jpg')
+  assertEquals(httpsCover(''), null)
+  assertEquals(httpsCover('ftp://x'), null)
+  assertEquals(httpsCover('https://x/' + 'a'.repeat(500)), null)
+})
+
+Deno.test('d4l-fixture', async () => {
+  const list = foundFromD4l(await fx('real-d4l-title-juwayeon.json'))
+  assert(list.length >= 1)
+  assertEquals(list[0].isbn13, '9791168343887')
+  assertEquals(list[0].title, '주와 연')
+  assertEquals(list[0].author, '청예')
+  assertEquals(list[0].pubYear, '2026')
+  for (const b of list) assert(b.coverUrl === null || b.coverUrl.startsWith('https://'))
+  assertEquals(foundFromD4l(await fx('real-d4l-empty.json')), [])
+})
+
+Deno.test('nl-fixture-drops-ebooks', async () => {
+  const raw = await fx('real-nl-author-cheonmyeonggwan.json')
+  const list = foundFromNl(raw)
+  assert(list.length >= 1)
+  const docs = (raw as { docs: Record<string, string>[] }).docs
+  const ebookIsbns = docs.filter((d) => d.EBOOK_YN === 'Y').map((d) => d.EA_ISBN)
+  assert(ebookIsbns.length >= 1)
+  for (const b of list) {
+    assert(b.isbn13 !== null && /^\d{13}$/.test(b.isbn13))
+    assert(!ebookIsbns.includes(b.isbn13))
+  }
+  assertEquals(foundFromNl(await fx('real-nl-empty.json')), [])
+  const n = foundFromNl(await fx('real-nl-title-new.json'))
+  assertEquals(n[0].author, '시마다 소지, 한희선')
+  assertEquals(n[0].pubYear, '2026')
+})
+
+Deno.test('merge-dedupe-order', () => {
+  const a = book({ isbn13: '9780000000001', title: 'A', coverUrl: 'https://x/a.jpg' })
+  const a2 = book({ isbn13: '9780000000001', title: 'A2', publisher: 'p' })
+  const b = book({ isbn13: '9780000000002', title: 'B' })
+  const out = mergeFound([[a], [a2], [b]])
+  assertEquals(out.length, 2)
+  assertEquals(out[0].coverUrl, 'https://x/a.jpg')
+  assertEquals(out[0].publisher, 'p')
+  assertEquals(out[0].title, 'A')
+  assertEquals(out[1].title, 'B')
+})
+
+Deno.test('merge-isbn10-and-13', () => {
+  const nl = foundFromNl({
+    docs: [{ TITLE: '책', EA_ISBN: '8982819278', EBOOK_YN: 'N', AUTHOR: '가' }],
+  })
+  assertEquals(nl[0].isbn13, '9788982819278')
+  const d4l = book({ isbn13: '9788982819278', coverUrl: 'https://c/x.jpg' })
+  const out = mergeFound([[d4l], nl])
+  assertEquals(out.length, 1)
+  assertEquals(out[0].coverUrl, 'https://c/x.jpg')
+})
+
+Deno.test('merge-limit', () => {
+  const many = Array.from({ length: 40 }, (_, i) =>
+    book({ isbn13: String(9780000000000 + i), title: `b${i}` }))
+  assertEquals(mergeFound([many]).length, 30)
+})
+
+Deno.test('merge-null-isbn-kept', () => {
+  const out = mergeFound([[book({ title: 'x' }), book({ title: 'x' })]])
+  assertEquals(out.length, 2)
+})
