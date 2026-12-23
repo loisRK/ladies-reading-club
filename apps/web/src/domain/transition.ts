@@ -38,6 +38,8 @@ export function nextState(state: BookState | null, actor: MemberId, action: Acti
       return updateFinished(state, actor, action.finishedOn, ctx)
     case 'archive':
       return archive(state, actor)
+    case 'setHolder':
+      return setHolder(state, actor, action.holder, action.holderDone, ctx)
   }
 }
 
@@ -46,6 +48,16 @@ function register(state: BookState | null, action: Extract<Action, { type: 'regi
   if (state !== null) return fail('error.badState')
   if (!ctx.isActive(action.owner)) return fail('error.ownerNotActive')
   const owner = action.owner
+  const readers: BookState['readers'] = action.mode === 'ALREADY_READ' ? { [owner]: 'CIRCULATION' } : {}
+  const other = action.holder !== undefined && action.holder !== owner ? action.holder : null
+  if (other !== null) {
+    // 다른 멤버가 갖고 있는 책: 그 사람이 다 읽었으면 보관 중, 아니면 읽는 중
+    if (action.mode === 'READ_NOW') return fail('error.badState')
+    if (!ctx.isActive(other)) return fail('error.badHolder')
+    const done = action.holderDone === true
+    const book: BookCore = { status: done ? 'HOLDING' : 'READING', owner, holder: other, passTo: null, isbn: action.isbn }
+    return ok({ book, queue: [], readers: done ? { ...readers, [other]: 'CIRCULATION' } : readers, otherBooks: [] }, ['REGISTER'])
+  }
   const book: BookCore = {
     status: action.mode === 'READ_NOW' ? 'READING' : 'AT_HOME',
     owner,
@@ -53,7 +65,6 @@ function register(state: BookState | null, action: Extract<Action, { type: 'regi
     passTo: null,
     isbn: action.isbn,
   }
-  const readers: BookState['readers'] = action.mode === 'ALREADY_READ' ? { [owner]: 'CIRCULATION' } : {}
   return ok({ book, queue: [], readers, otherBooks: [] }, ['REGISTER'])
 }
 
@@ -207,10 +218,33 @@ function updateFinished(state: BookState, actor: MemberId, finishedOn: string, c
 
 // T19: 주인이 책을 갖고 있을 때만 (AT_HOME, 또는 주인이 보유한 READING). 대기열은 지운다.
 function archive(state: BookState, actor: MemberId): Outcome {
-  const { status, owner, holder } = state.book
+  const { status, owner } = state.book
   if (status === 'ARCHIVED') return fail('error.archived')
   if (actor !== owner) return fail('error.notOwner')
-  const ownerHasIt = status === 'AT_HOME' || (status === 'READING' && holder === owner)
-  if (!ownerHasIt) return fail('error.badState')
+  // 배송 중(전달·반납)이 아니면 언제든 (신청은 함께 취소)
+  if (status === 'IN_TRANSIT' || status === 'RETURNING') return fail('error.badState')
   return ok({ ...withBook(state, { status: 'ARCHIVED', passTo: null }), queue: [] }, ['ARCHIVE'])
+}
+
+/**
+ * 주인이 지금 가진 사람을 바로잡는다. 배송 중이면 못 함, 받을 차례인 사람(passTo)으로는 못 바꿈.
+ * 새로 가진 사람이 다 읽었으면(이미 읽은 기록이 있어도) 대기열 첫 사람에게 보낼 차례, 없으면 보관(주인이면 책장).
+ * 아직 읽는 중이면 READING (대기열은 그대로, 그 사람의 신청은 지움).
+ */
+function setHolder(state: BookState, actor: MemberId, holder: MemberId, holderDone: boolean, ctx: Ctx): Outcome {
+  const { status, owner, passTo } = state.book
+  if (status === 'ARCHIVED') return fail('error.archived')
+  if (actor !== owner) return fail('error.notOwner')
+  if (status === 'IN_TRANSIT' || status === 'RETURNING') return fail('error.badState')
+  if (!ctx.isActive(holder)) return fail('error.badHolder')
+  if (holder === passTo) return fail('error.badState')
+
+  const done = holderDone || hasRead(state, holder)
+  const readers: BookState['readers'] = done && !hasRead(state, holder) ? { ...state.readers, [holder]: 'CIRCULATION' } : state.readers
+  const queue = without(state.queue, holder)
+  const base: BookState = { ...state, readers, queue }
+  if (!done) return ok(withBook(base, { holder, status: 'READING', passTo: null }), ['FORCE_TRANSFER'])
+  const next = queue[0] ?? null
+  if (next !== null) return ok(withBook(base, { holder, status: 'READY_TO_PASS', passTo: next }), ['FORCE_TRANSFER'])
+  return ok(withBook(base, { holder, status: holder === owner ? 'AT_HOME' : 'HOLDING', passTo: null }), ['FORCE_TRANSFER'])
 }

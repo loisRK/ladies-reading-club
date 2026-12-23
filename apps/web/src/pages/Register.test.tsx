@@ -272,6 +272,24 @@ describe('Register', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/books/42|{"notice":"register.done"}')
   })
 
+  it('holder-other: 이미 읽었어요 + 지금 가진 사람 모모(다 읽음)로 등록', async () => {
+    await toConfirm()
+    fireEvent.click(screen.getByRole('radio', { name: t('register.mode.ALREADY_READ.self') }))
+    const g = screen.getByRole('radiogroup', { name: t('holder.label') })
+    expect(within(g).getByRole('radio', { name: t('register.ownerMe') })).toBeChecked()
+    fireEvent.click(within(g).getByRole('radio', { name: '모모' }))
+    fireEvent.click(screen.getByRole('radio', { name: t('holder.done') }))
+    fireEvent.click(submit())
+    await wait(0)
+    expect(h.registerBook).toHaveBeenCalledWith(expect.objectContaining({ title: '고래' }), 'bori', 'ALREADY_READ', { holder: 'momo', done: true })
+  })
+
+  it('holder-hidden-read-now: 지금 읽을래요면 가진 사람 칸 없음', async () => {
+    await toConfirm()
+    fireEvent.click(screen.getByRole('radio', { name: t('register.mode.READ_NOW.self') }))
+    expect(screen.queryByRole('radiogroup', { name: t('holder.label') })).toBeNull()
+  })
+
   it('double-tap-registers-once: 연타해도 한 번', async () => {
     h.registerBook.mockImplementation(() => new Promise((res) => setTimeout(() => res(42), 100)))
     await toConfirm()

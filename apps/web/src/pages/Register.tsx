@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { BookCover } from '../components/BookCover'
 import { FoundRow } from '../components/FoundRow'
+import { HolderPicker, type HolderValue } from '../components/HolderPicker'
 import { BookInfoFields, type BookInfoValues } from '../components/BookInfoFields'
 import { BackIconButton as BackButton } from '../components/BackIconButton'
 import { SearchField } from '../components/SearchField'
@@ -40,6 +41,8 @@ function Confirm({ info, coverUrl, onBack }: { info: RegisterInfoInput; coverUrl
   const me = useMe()
   const [owner, setOwner] = useState<string | null>(null)
   const [mode, setMode] = useState<RegisterMode | null>(null)
+  // 지금 가진 사람: null 이면 주인 (주인을 바꾸면 따라감)
+  const [holder, setHolder] = useState<HolderValue | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   // state 만으로는 같은 틱의 두 번째 클릭을 못 막는다.
@@ -49,6 +52,9 @@ function Confirm({ info, coverUrl, onBack }: { info: RegisterInfoInput; coverUrl
   const ownerId = owner ?? me.data?.id ?? null
   const ownerName = members.find((m) => m.id === ownerId)?.name ?? ''
   const isMe = ownerId === me.data?.id
+  const holderValue: HolderValue = holder ?? { holder: ownerId ?? '', done: true }
+  const showHolder = mode !== null && mode !== 'READ_NOW'
+  const holderOther = showHolder && ownerId !== null && holderValue.holder !== ownerId ? holderValue : null
 
   async function submit() {
     if (locked.current || !ownerId || !mode) return
@@ -58,7 +64,7 @@ function Confirm({ info, coverUrl, onBack }: { info: RegisterInfoInput; coverUrl
     try {
       let id: number
       try {
-        id = await registerBook(info, ownerId, mode)
+        id = holderOther ? await registerBook(info, ownerId, mode, holderOther) : await registerBook(info, ownerId, mode)
       } catch (e) {
         setFailure(t(e instanceof RpcError ? e.key : 'error.unknown'))
         return
@@ -100,7 +106,10 @@ function Confirm({ info, coverUrl, onBack }: { info: RegisterInfoInput; coverUrl
                   type="radio"
                   name="owner"
                   checked={on}
-                  onChange={() => setOwner(m.id)}
+                  onChange={() => {
+                    setOwner(m.id)
+                    setHolder(null)
+                  }}
                   aria-label={m.id === me.data?.id ? t('register.ownerMe') : m.name}
                 />
                 {m.id === me.data?.id ? t('register.ownerMe') : m.name}
@@ -127,6 +136,16 @@ function Confirm({ info, coverUrl, onBack }: { info: RegisterInfoInput; coverUrl
           )
         })}
       </div>
+
+      {showHolder && (
+        <HolderPicker
+          members={members}
+          meId={me.data?.id ?? null}
+          value={holderValue}
+          onChange={setHolder}
+          askDone={holderOther !== null}
+        />
+      )}
 
       {failure && <Note>{failure}</Note>}
       <button type="button" className={`mt-2 ${greenButton}`} onClick={() => void submit()} disabled={!mode || !ownerId || busy}>

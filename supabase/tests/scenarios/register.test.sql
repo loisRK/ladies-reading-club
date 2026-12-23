@@ -5,7 +5,7 @@ begin;
 -- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
 truncate public.books restart identity cascade;
 
-select plan(40);
+select plan(71);
 
 -- 검사용 임시 함수 (postgres 권한으로 읽음)
 create function pg_temp.nick(p uuid) returns text language sql stable as
@@ -108,6 +108,62 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b005","r
 select throws_ok($$select set_config('scn.book', public.register_book('9780907522367', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b005', 'READ_NOW')::text, true)$$, 'P0001', 'error.notActiveMember', 'deny-pending-register: error.notActiveMember');
 reset role;
 select is((select count(*) from public.books where id < 100000), 4::bigint, 'deny-pending-register: 책이 생기지 않음');
+
+-- R-holder-done
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select lives_ok($$select set_config('scn.book', public.register_book('9784952436548', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'ALREADY_READ', '00000000-0000-0000-0000-00000000b002'::uuid, true)::text, true)$$, 'R-holder-done: 성공');
+reset role;
+select is(pg_temp.status(nullif(current_setting('scn.book', true), '')::bigint), 'HOLDING', 'R-holder-done: status');
+select is(pg_temp.owner(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'R-holder-done: owner');
+select is(pg_temp.holder(nullif(current_setting('scn.book', true), '')::bigint), '모모', 'R-holder-done: holder');
+select is(pg_temp.pass_to(nullif(current_setting('scn.book', true), '')::bigint), null, 'R-holder-done: passTo');
+select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), '9784952436548', 'R-holder-done: isbn');
+select is(pg_temp.queue(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'R-holder-done: queue');
+select is(pg_temp.readers(nullif(current_setting('scn.book', true), '')::bigint), array['보리:CIRCULATION', '모모:CIRCULATION']::text[], 'R-holder-done: readers');
+select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint), array['REGISTER']::text[], 'R-holder-done: events');
+
+-- R-holder-reading
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select lives_ok($$select set_config('scn.book', public.register_book('9780587603872', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'LEND_FIRST', '00000000-0000-0000-0000-00000000b002'::uuid, false)::text, true)$$, 'R-holder-reading: 성공');
+reset role;
+select is(pg_temp.status(nullif(current_setting('scn.book', true), '')::bigint), 'READING', 'R-holder-reading: status');
+select is(pg_temp.owner(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'R-holder-reading: owner');
+select is(pg_temp.holder(nullif(current_setting('scn.book', true), '')::bigint), '모모', 'R-holder-reading: holder');
+select is(pg_temp.pass_to(nullif(current_setting('scn.book', true), '')::bigint), null, 'R-holder-reading: passTo');
+select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), '9780587603872', 'R-holder-reading: isbn');
+select is(pg_temp.queue(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'R-holder-reading: queue');
+select is(pg_temp.readers(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'R-holder-reading: readers');
+select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint), array['REGISTER']::text[], 'R-holder-reading: events');
+
+-- R-holder-self
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select lives_ok($$select set_config('scn.book', public.register_book('9787213040331', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'ALREADY_READ', '00000000-0000-0000-0000-00000000b001'::uuid, true)::text, true)$$, 'R-holder-self: 성공');
+reset role;
+select is(pg_temp.status(nullif(current_setting('scn.book', true), '')::bigint), 'AT_HOME', 'R-holder-self: status');
+select is(pg_temp.owner(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'R-holder-self: owner');
+select is(pg_temp.holder(nullif(current_setting('scn.book', true), '')::bigint), '보리', 'R-holder-self: holder');
+select is(pg_temp.pass_to(nullif(current_setting('scn.book', true), '')::bigint), null, 'R-holder-self: passTo');
+select is(pg_temp.isbn(nullif(current_setting('scn.book', true), '')::bigint), '9787213040331', 'R-holder-self: isbn');
+select is(pg_temp.queue(nullif(current_setting('scn.book', true), '')::bigint), '{}'::text[], 'R-holder-self: queue');
+select is(pg_temp.readers(nullif(current_setting('scn.book', true), '')::bigint), array['보리:CIRCULATION']::text[], 'R-holder-self: readers');
+select is(pg_temp.events(nullif(current_setting('scn.book', true), '')::bigint), array['REGISTER']::text[], 'R-holder-self: events');
+
+-- deny-register-holder-read-now
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select throws_ok($$select set_config('scn.book', public.register_book('9785251362046', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'READ_NOW', '00000000-0000-0000-0000-00000000b002'::uuid, false)::text, true)$$, 'P0001', 'error.badState', 'deny-register-holder-read-now: error.badState');
+reset role;
+select is((select count(*) from public.books where id < 100000), 7::bigint, 'deny-register-holder-read-now: 책이 생기지 않음');
+
+-- deny-register-holder-pending
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select throws_ok($$select set_config('scn.book', public.register_book('9787920624074', '봄날의 책', null, null, null, '00000000-0000-0000-0000-00000000b001', 'ALREADY_READ', '00000000-0000-0000-0000-00000000b005'::uuid, true)::text, true)$$, 'P0001', 'error.badHolder', 'deny-register-holder-pending: error.badHolder');
+reset role;
+select is((select count(*) from public.books where id < 100000), 7::bigint, 'deny-register-holder-pending: 책이 생기지 않음');
 
 select * from finish();
 rollback;

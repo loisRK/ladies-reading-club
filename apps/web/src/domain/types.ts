@@ -32,7 +32,8 @@ export type Ctx = {
 }
 
 export type Action =
-  | { type: 'register'; owner: MemberId; mode: RegisterMode; isbn: string | null; title: string }
+  /** holder: 지금 가진 멤버(없거나 주인이면 주인). holderDone: 그 사람이 다 읽었는지 */
+  | { type: 'register'; owner: MemberId; mode: RegisterMode; isbn: string | null; title: string; holder?: MemberId; holderDone?: boolean }
   | { type: 'request' }
   | { type: 'cancel' }
   | { type: 'finish'; finishedOn?: string }
@@ -44,6 +45,8 @@ export type Action =
   | { type: 'separate'; finishedOn?: string }
   | { type: 'updateFinished'; finishedOn: string }
   | { type: 'archive' }
+  /** 주인이 지금 가진 사람을 바로잡는다 (배송 중이 아닐 때) */
+  | { type: 'setHolder'; holder: MemberId; holderDone: boolean }
 
 export const FAIL_KEYS = [
   'error.notActiveMember',
@@ -65,6 +68,7 @@ export const FAIL_KEYS = [
   'error.badBookInfo',
   'error.notAdmin',
   'error.hasIsbn',
+  'error.badHolder',
 ] as const satisfies readonly MessageKey[]
 
 export type FailKey = (typeof FAIL_KEYS)[number]
@@ -81,6 +85,7 @@ export type EventType =
   | 'SEPARATE_READ'
   | 'EDIT'
   | 'ARCHIVE'
+  | 'FORCE_TRANSFER'
 
 export type Outcome =
   | { ok: true; state: BookState; events: EventType[] }

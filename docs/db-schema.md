@@ -267,7 +267,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 
 | RPC (실제 시그니처) | 단계 | 호출 가능자 | 전이 |
 |---|---|---|---|
-| `register_book(p_isbn text, p_title text, p_author text, p_publisher text, p_cover_url text, p_owner_id uuid, p_mode register_mode) → bigint` | 1 | active (주인은 다른 active 멤버도 가능, 등록자=created_by) | T1, T2, T2b. `p_mode` null·`p_title` null/빈칸(공백 제거 후) → `error.badState`. 값 규칙(앞뒤 공백 제거 후): 제목 1~200자, 저자·출판사 100자 이하(빈칸은 null), 표지 null 또는 `https://`로 시작·500자 이하, ISBN null 또는 숫자 13자리. 어긋나면 `error.badBookInfo` (길이는 코드 포인트 기준) |
+| `register_book(p_isbn text, p_title text, p_author text, p_publisher text, p_cover_url text, p_owner_id uuid, p_mode register_mode) → bigint` | 1 | active (주인은 다른 active 멤버도 가능, 등록자=created_by) | T1, T2, T2b. `p_mode` null·`p_title` null/빈칸(공백 제거 후) → `error.badState`. 값 규칙(앞뒤 공백 제거 후): 제목 1~200자, 저자·출판사 100자 이하(빈칸은 null), 표지 null 또는 `https://`로 시작·500자 이하, ISBN null 또는 숫자 13자리. 어긋나면 `error.badBookInfo` (길이는 코드 포인트 기준)  **(0023)** `p_holder_id uuid default null, p_holder_done boolean default false` 추가: 주인 말고 다른 멤버가 지금 가졌으면 그 멤버가 보유자 — 다 읽음 → HOLDING(+그 사람 reads), 읽는 중 → READING. READ_NOW와 함께면 `error.badState`, 그 멤버가 active 아니면 `error.badHolder`. |
 | `request_book(p_book_id bigint)` | 1 | 안 읽은 active | T7~T10, T8b |
 | `cancel_request(p_book_id bigint)` | 1 | 본인 | T14~T17 |
 | `finish_reading(p_book_id bigint, p_finished_on date default null)` | 1 | 보유자 | T3~T5 |
@@ -277,7 +277,8 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `update_book_info(p_book_id bigint, p_title text, p_author text, p_publisher text, p_cover_url text)` | 1 | 주인 | 제목·저자·출판사·표지 수정 (isbn·kdc는 못 고침). 앞뒤 공백 제거 후 검증: 제목 1~200자, 저자·출판사 100자 이하, 표지는 `https://`로 시작·500자 이하 (빈칸은 null). 어긋나면 `error.badBookInfo`, ARCHIVED → `error.archived`, 주인 아님 → `error.notOwner`. 바뀐 칸이 없으면 UPDATE·이벤트 없이 끝, 있으면 이벤트 EDIT (`changes: {칸: {before, after}}`) |
 | `fill_book_info(p_book_id bigint, p_isbn text, p_publisher text, p_cover_url text)` | 1 | 주인 | 직접 입력해서 ISBN 없는 책에 검색 결과의 ISBN·출판사·표지를 채움 (2026-12-23). 제목·저자는 그대로, 빈 출판사·표지는 원래 값 유지. ISBN 13자리 숫자 필수, 표지 `https://`·500자 이하 → 어긋나면 `error.badBookInfo`. 이미 ISBN 있음 → `error.hasIsbn`, ARCHIVED → `error.archived`, 주인 아님 → `error.notOwner`. 이벤트 EDIT (`changes.isbn` 포함) |
 | `update_finished_at(p_book_id bigint, p_finished_on date)` | 1 | 본인 reads 행 | finished_at_edited=true, 이벤트 EDIT. 날짜 null → `error.badState` |
-| `archive_book(p_book_id bigint)` | 1 | 주인 | T19 |
+| `archive_book(p_book_id bigint)` | 1 | 주인 | T19. 화면 이름은 **책 삭제**(숨기기, 기록은 남음). **(0023)** 배송 중(IN_TRANSIT·RETURNING)만 아니면 언제든, 신청은 함께 지움 |
+| `set_book_holder(p_book_id bigint, p_holder_id uuid, p_holder_done boolean)` | 1 | 주인 | **(0023)** 지금 가진 사람 바로잡기. 배송 중이면 `error.badState`, 받을 차례인 사람(pass_to)으로는 `error.badState`, active 아니면 `error.badHolder`. 새 보유자가 다 읽었으면(이미 읽은 기록 포함) 대기열 첫 사람에게 보낼 차례(READY_TO_PASS)·없으면 HOLDING(주인이면 AT_HOME), 읽는 중이면 READING(pass_to 없음, 대기열 유지). 새 보유자의 신청은 지움. 이벤트 FORCE_TRANSFER(from 전 보유자, to 새 보유자) → 보낼 차례면 새 보유자에게 `book_requested` 알림 |
 | `finish_onboarding()` | 1 | 본인 (pending·active) | `onboarded_at` 기록. 이미 했으면 그냥 끝(멱등). 본인이 pending이면 active 관리자 전원에게 `member_waiting` 알림. 그 외 status → `error.notActiveMember` |
 | `approve_member(p_member_id uuid)` | 1 | 관리자 | pending → active, 이벤트 MEMBER_APPROVED, 본인에게 `member_approved` 알림. 관리자 아님 → `error.notAdmin`, 없는 멤버 → `error.notFound`, pending 아님 → `error.badState` |
 | `save_shipping(p_recipient_name text, p_phone text, p_address text, p_address_detail text) → void` | 1 | 본인 | 배송 정보 upsert. 앞뒤 공백(스페이스·탭·줄바꿈·NBSP·전각 공백) 제거 후 검증, 어긋나면 `error.badShipping` |

@@ -5,7 +5,7 @@ begin;
 -- 시드(supabase/seed.sql)의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
 truncate public.books restart identity cascade;
 
-select plan(49);
+select plan(56);
 
 -- 검사용 임시 함수 (postgres 권한으로 읽음)
 create function pg_temp.nick(p uuid) returns text language sql stable as
@@ -88,39 +88,41 @@ select is(pg_temp.queue(100030), '{}'::text[], 'deny-archive-notOwner 그대로:
 select is(pg_temp.readers(100030), array['보리:CIRCULATION']::text[], 'deny-archive-notOwner 그대로: readers');
 select is(pg_temp.events(100030), '{}'::text[], 'deny-archive-notOwner 그대로: events');
 
--- deny-archive-notWithOwner
+-- T19-friend-has-it
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100040, '9783437071268', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+  (100040, '9780078733711', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'READING', null, '00000000-0000-0000-0000-00000000b001');
+insert into public.requests (book_id, member_id, requested_at) values
+  (100040, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds');
 insert into public.reads (book_id, member_id, via) values
   (100040, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
-select throws_ok($$select public.archive_book(100040)$$, 'P0001', 'error.badState', 'deny-archive-notWithOwner: error.badState');
+select lives_ok($$select public.archive_book(100040)$$, 'T19-friend-has-it: 성공');
 reset role;
-select is(pg_temp.status(100040), 'READING', 'deny-archive-notWithOwner 그대로: status');
-select is(pg_temp.holder(100040), '모모', 'deny-archive-notWithOwner 그대로: holder');
-select is(pg_temp.pass_to(100040), null, 'deny-archive-notWithOwner 그대로: passTo');
-select is(pg_temp.queue(100040), '{}'::text[], 'deny-archive-notWithOwner 그대로: queue');
-select is(pg_temp.readers(100040), array['보리:CIRCULATION']::text[], 'deny-archive-notWithOwner 그대로: readers');
-select is(pg_temp.events(100040), '{}'::text[], 'deny-archive-notWithOwner 그대로: events');
+select is(pg_temp.status(100040), 'ARCHIVED', 'T19-friend-has-it: status');
+select is(pg_temp.holder(100040), '모모', 'T19-friend-has-it: holder');
+select is(pg_temp.pass_to(100040), null, 'T19-friend-has-it: passTo');
+select is(pg_temp.queue(100040), '{}'::text[], 'T19-friend-has-it: queue');
+select is(pg_temp.readers(100040), array['보리:CIRCULATION']::text[], 'T19-friend-has-it: readers');
+select is(pg_temp.events(100040), array['ARCHIVE']::text[], 'T19-friend-has-it: events');
 
--- deny-archive-passing
+-- T19-passing
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
-  (100050, '9788149930569', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
+  (100050, '9785088230524', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b001', 'READY_TO_PASS', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
 insert into public.requests (book_id, member_id, requested_at) values
   (100050, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds');
 insert into public.reads (book_id, member_id, via) values
   (100050, '00000000-0000-0000-0000-00000000b001', 'CIRCULATION');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
-select throws_ok($$select public.archive_book(100050)$$, 'P0001', 'error.badState', 'deny-archive-passing: error.badState');
+select lives_ok($$select public.archive_book(100050)$$, 'T19-passing: 성공');
 reset role;
-select is(pg_temp.status(100050), 'READY_TO_PASS', 'deny-archive-passing 그대로: status');
-select is(pg_temp.holder(100050), '보리', 'deny-archive-passing 그대로: holder');
-select is(pg_temp.pass_to(100050), '두부', 'deny-archive-passing 그대로: passTo');
-select is(pg_temp.queue(100050), array['두부']::text[], 'deny-archive-passing 그대로: queue');
-select is(pg_temp.readers(100050), array['보리:CIRCULATION']::text[], 'deny-archive-passing 그대로: readers');
-select is(pg_temp.events(100050), '{}'::text[], 'deny-archive-passing 그대로: events');
+select is(pg_temp.status(100050), 'ARCHIVED', 'T19-passing: status');
+select is(pg_temp.holder(100050), '보리', 'T19-passing: holder');
+select is(pg_temp.pass_to(100050), null, 'T19-passing: passTo');
+select is(pg_temp.queue(100050), '{}'::text[], 'T19-passing: queue');
+select is(pg_temp.readers(100050), array['보리:CIRCULATION']::text[], 'T19-passing: readers');
+select is(pg_temp.events(100050), array['ARCHIVE']::text[], 'T19-passing: events');
 
 -- deny-archive-archived
 insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
@@ -153,6 +155,24 @@ select is(pg_temp.pass_to(100070), null, 'deny-pending-archive 그대로: passTo
 select is(pg_temp.queue(100070), '{}'::text[], 'deny-pending-archive 그대로: queue');
 select is(pg_temp.readers(100070), array['보리:CIRCULATION']::text[], 'deny-pending-archive 그대로: readers');
 select is(pg_temp.events(100070), '{}'::text[], 'deny-pending-archive 그대로: events');
+
+-- deny-archive-in-transit
+insert into public.books (id, isbn, title, owner_id, holder_id, status, pass_to_id, created_by) overriding system value values
+  (100080, '9789030286850', '가상책', '00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000b002', 'IN_TRANSIT', '00000000-0000-0000-0000-00000000b003', '00000000-0000-0000-0000-00000000b001');
+insert into public.requests (book_id, member_id, requested_at) values
+  (100080, '00000000-0000-0000-0000-00000000b003', timestamptz '2026-11-01 09:00:00+09' + interval '1 seconds');
+insert into public.reads (book_id, member_id, via) values
+  (100080, '00000000-0000-0000-0000-00000000b002', 'CIRCULATION');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000b001","role":"authenticated"}';
+select throws_ok($$select public.archive_book(100080)$$, 'P0001', 'error.badState', 'deny-archive-in-transit: error.badState');
+reset role;
+select is(pg_temp.status(100080), 'IN_TRANSIT', 'deny-archive-in-transit 그대로: status');
+select is(pg_temp.holder(100080), '모모', 'deny-archive-in-transit 그대로: holder');
+select is(pg_temp.pass_to(100080), '두부', 'deny-archive-in-transit 그대로: passTo');
+select is(pg_temp.queue(100080), array['두부']::text[], 'deny-archive-in-transit 그대로: queue');
+select is(pg_temp.readers(100080), array['모모:CIRCULATION']::text[], 'deny-archive-in-transit 그대로: readers');
+select is(pg_temp.events(100080), '{}'::text[], 'deny-archive-in-transit 그대로: events');
 
 select * from finish();
 rollback;
