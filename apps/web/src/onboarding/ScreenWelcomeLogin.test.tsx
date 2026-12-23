@@ -16,7 +16,7 @@ beforeEach(() => {
 describe('ScreenWelcomeLogin', () => {
   it('환영 문구와 3줄 설명, Google 버튼을 보여 준다', () => {
     render(<ScreenWelcomeLogin />)
-    expect(screen.getByRole('heading', { name: t('welcome.title') })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: (n) => n.replace(/\s+/g, ' ') === t('welcome.title').replace(/\n/g, ' ') })).toBeInTheDocument()
     for (const k of ['welcome.point1', 'welcome.point2', 'welcome.point3'] as const) {
       expect(screen.getByText(t(k))).toBeInTheDocument()
     }

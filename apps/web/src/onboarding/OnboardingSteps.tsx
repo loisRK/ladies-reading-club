@@ -3,10 +3,11 @@ import { useRef, useState } from 'react'
 import { NameField } from '../components/NameField'
 import { PushControls } from '../components/PushControls'
 import { ShippingForm } from '../components/ShippingForm'
-import { Button, Note, Section } from '../components/ui'
+import { Button, Note } from '../components/ui'
 import { t } from '../i18n'
 import { finishOnboarding } from '../lib/members'
 import { qk, useMe, useMyShipping } from '../lib/queries'
+import { BigTitle, ProgressDots, TOTAL_STEPS } from './ui'
 
 type Step = 'name' | 'push' | 'shipping'
 const STEPS: Step[] = ['name', 'push', 'shipping']
@@ -42,28 +43,41 @@ export function OnboardingSteps() {
   const index = STEPS.indexOf(step) + 1
 
   return (
-    <main data-testid="onboarding-screen" className="mx-auto flex min-h-screen max-w-md flex-col gap-4 p-4">
-      <p className="text-sm text-ink-2">{t('onboarding.step', { n: index, total: STEPS.length })}</p>
+    <main data-testid="onboarding-screen" className="mx-auto flex min-h-screen max-w-md flex-col gap-5 p-5 pt-6">
+      {/* 로그인이 1번째라 이름부터 2번째 */}
+      <ProgressDots n={index + 1} total={TOTAL_STEPS} />
       {step === 'name' && (
-        <Section title={t('name.title')}>
-          <p>{t('name.prompt')}</p>
+        <section aria-label={t('name.title')} className="flex flex-col gap-4">
+          <BigTitle size="lg">{t('name.prompt')}</BigTitle>
+          <p className="text-ink-2">{t('onboarding.nameHint')}</p>
           {me.data ? (
             <NameField initial={me.data.displayName} onSaved={next} />
           ) : (
             <Note>{t('home.preparing')}</Note>
           )}
-        </Section>
+          <p className="text-xs text-ink-3">{t('onboarding.nameLater')}</p>
+        </section>
       )}
       {step === 'push' && (
-        <Section title={t('push.title')}>
-          <p>{t('push.prompt')}</p>
+        <section aria-label={t('push.title')} className="flex flex-col gap-4">
+          <h2 className="sr-only">{t('push.title')}</h2>
+          <p aria-hidden="true" className="mt-4 text-center text-[84px] leading-none motion-safe:animate-bounce">🔔</p>
+          <BigTitle size="lg" className="text-center">{t('push.prompt')}</BigTitle>
+          <div aria-hidden="true" className="flex items-center gap-2.5 rounded-[20px] bg-ink px-3.5 py-3 text-ink-dark">
+            <span className="grid size-[38px] shrink-0 place-items-center rounded-[9px] bg-[image:var(--grad)]">📚</span>
+            <span className="flex flex-col text-sm">
+              <b>{t('app.name')}</b>
+              {t('onboarding.pushSample')}
+            </span>
+          </div>
           <PushControls />
           <Button onClick={next}>{t('common.next')}</Button>
-        </Section>
+        </section>
       )}
       {step === 'shipping' && (
-        <Section title={t('shipping.title')}>
-          <p>{t('shipping.intro')}</p>
+        <section aria-label={t('shipping.title')} className="flex flex-col gap-4">
+          <BigTitle size="lg">{t('shipping.title')}</BigTitle>
+          <p className="text-ink-2">{t('shipping.intro')}</p>
           {shipping.isError ? (
             <Button onClick={() => void shipping.refetch()}>{t('common.retry')}</Button>
           ) : shipping.isPending ? (
@@ -79,7 +93,7 @@ export function OnboardingSteps() {
           )}
           {finishing && <Note>{t('common.saving')}</Note>}
           {failed && <Note>{t('onboarding.finishFailed')}</Note>}
-        </Section>
+        </section>
       )}
     </main>
   )

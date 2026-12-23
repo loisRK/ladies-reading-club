@@ -8,6 +8,7 @@ import {
   FigureShareMenu,
   FigureShareToolbar,
 } from './figures'
+import { Accordion, AppIcon, BigTitle, StepRow } from './ui'
 
 type Props = {
   shareStyle: 'toolbar' | 'menu'
@@ -26,31 +27,28 @@ export function ScreenAddToHome({ shareStyle, oldIos, onSkip }: Props) {
     { text: t('install.b.step4'), figure: <FigureHomeIcon /> },
   ]
   return (
-    <main data-testid="install-screen" data-screen="B" className="flex min-h-screen flex-col gap-4 p-4 pb-32">
-      <img src="/icon-180.png" alt={t('install.fig.iconAlt')} className="size-20 self-center rounded-lg" />
-      <h1 className="text-center text-2xl font-bold">{t('install.b.title')}</h1>
-      <p className="text-center text-ink-2">{t('install.b.desc')}</p>
+    <main data-testid="install-screen" data-screen="B" className="flex min-h-screen flex-col gap-4 p-5 pt-6 pb-32">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <AppIcon />
+        <BigTitle size="lg" className="mt-2">{t('install.b.title')}</BigTitle>
+        <p className="text-ink-2">{t('install.b.desc')}</p>
+      </div>
       {oldIos && <Note>{t('install.oldIos')}</Note>}
 
       <ol className="flex flex-col gap-4">
         {steps.map((s, i) => (
-          <li key={i} className="flex flex-col gap-2 rounded-lg bg-indigo p-4">
-            <p className="flex gap-2 font-bold">
-              <span aria-hidden="true">{i + 1}.</span>
-              <span>{s.text}</span>
-            </p>
-            {s.figure}
-          </li>
+          <StepRow key={i} n={i + 1} figure={s.figure}>
+            {s.text}
+          </StepRow>
         ))}
       </ol>
 
-      <details className="text-sm text-ink-2">
-        <summary className="flex min-h-11 cursor-pointer items-center">{t('install.b.help')}</summary>
-        <p className="pb-2">{t('install.b.helpScroll')}</p>
-        <p className="pb-3">{t('install.b.helpMenu')}</p>
-      </details>
+      <Accordion summary={t('install.b.help')}>
+        <p className="flex gap-1.5"><span aria-hidden="true">·</span><span>{t('install.b.helpScroll')}</span></p>
+        <p className="flex gap-1.5"><span aria-hidden="true">·</span><span>{t('install.b.helpMenu')}</span></p>
+      </Accordion>
 
-      <button type="button" onClick={onSkip} className="min-h-11 self-center px-4 text-sm text-ink-3 underline">
+      <button type="button" onClick={onSkip} className="min-h-11 self-center px-4 text-sm font-semibold text-ink-3">
         {t('install.b.skip')}
       </button>
 

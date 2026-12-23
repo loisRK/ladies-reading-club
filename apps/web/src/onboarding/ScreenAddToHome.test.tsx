@@ -6,7 +6,7 @@ import { ScreenAddToHome } from './ScreenAddToHome'
 describe('ScreenAddToHome — 화면 B', () => {
   it('제목과 4단계 안내, 로그인 버튼은 없다', () => {
     render(<ScreenAddToHome shareStyle="toolbar" oldIos={false} onSkip={() => {}} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('install.b.title'))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('install.b.title').replace(/\n/g, ' '))
     for (const k of ['install.b.step2', 'install.b.step3', 'install.b.step4'] as const) {
       expect(screen.getByText(t(k))).toBeInTheDocument()
     }
