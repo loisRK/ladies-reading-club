@@ -5,27 +5,17 @@ import { OfflineBanner } from '../components/OfflineBanner'
 import { Button, Note } from '../components/ui'
 import { BookActions } from '../components/BookActions'
 import type { LibraryBook } from '../domain/library'
-import { CARD_ACTIONS, cardNote, filterShelf, SHELF_FILTERS, statusBadgeKey, type ShelfFilter } from '../domain/shelf'
-import type { BookStatus, MemberId } from '../domain/types'
+import { CARD_ACTIONS, cardNote, filterShelf, SHELF_FILTERS, type ShelfFilter } from '../domain/shelf'
+import type { MemberId } from '../domain/types'
 import { withSubject } from '../i18n/particle'
 import { t } from '../i18n'
 import { useLibrary, useMe } from '../lib/queries'
 import { PageTitle } from '../components/PageTitle'
 import { SpineShelf } from '../components/SpineShelf'
+import { StatusBadge } from '../components/StatusBadge'
 import { ViewToggle } from '../components/ViewToggle'
 import { clubSpineOrder } from '../domain/spine'
 import { readShelfView, saveShelfView, type ShelfView } from '../lib/shelfView'
-
-// 상태 점 색 (시안 .badge i)
-const DOT: Record<BookStatus, string> = {
-  READING: 'bg-primary',
-  READY_TO_PASS: 'bg-magenta',
-  IN_TRANSIT: 'bg-magenta',
-  RETURNING: 'bg-magenta',
-  HOLDING: 'bg-link',
-  AT_HOME: 'bg-link',
-  ARCHIVED: 'bg-ink-3',
-}
 
 function ShelfCard({ book, me, name }: { book: LibraryBook; me: MemberId; name: (m: MemberId) => string }) {
   const { status, owner } = book.state.book
@@ -40,10 +30,7 @@ function ShelfCard({ book, me, name }: { book: LibraryBook; me: MemberId; name: 
         <span className="-mt-1 truncate text-xs text-ink-2">
           {owner === me ? t('book.ownerMine') : t('book.owner', { name: name(owner) })}
         </span>
-        <span className="inline-flex items-center gap-1.5 self-start rounded-lg bg-indigo-2 px-2.5 py-1 text-[13px] font-semibold">
-          <i aria-hidden="true" className={`size-[7px] rounded-full ${DOT[status]}`} />
-          {t(statusBadgeKey(status))}
-        </span>
+        <StatusBadge status={status} />
       </Link>
       <div className="mt-auto">
         {note ? (

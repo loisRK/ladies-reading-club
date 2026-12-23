@@ -111,12 +111,12 @@ describe('BookDetail', () => {
     setup('/books/1')
     await screen.findByText(t('book.ownerMine'))
     const items = within(screen.getByRole('list', { name: t('book.journey') })).getAllByRole('listitem').map((li) => li.textContent)
-    expect(items).toEqual([
-      `🏠 ${t('book.journey.owner', { name: '보리' })}`,
-      '모모',
-      t('book.journey.reading', { name: '콩이' }),
-      t('book.journey.waiting', { names: '보리' }),
-    ])
+    // 칩: 보리 (주인) → 모모 → 콩이 · 지금 → 보리 (주인) · 대기 1  (얼굴 글자 포함)
+    expect(items).toHaveLength(4)
+    expect(items[0]).toContain(`보리${t('book.chip.owner')}`)
+    expect(items[1]).toContain('모모')
+    expect(items[2]).toContain(`콩이 · ${t('book.chip.now')}`)
+    expect(items[3]).toContain(`보리${t('book.chip.owner')} · ${t('book.chip.wait', { n: 1 })}`)
   })
 
   it('완독자 목록: 따로 읽은 사람 표시', async () => {
@@ -137,7 +137,7 @@ describe('BookDetail', () => {
     await screen.findByText(t('book.ownerMine'))
     expect(screen.queryByText(t('event.FINISH', { actor: '모모' }))).toBeNull()
     expect(h.fetchBookEvents).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: t('book.log.show') }))
+    fireEvent.click(screen.getByRole('button', { name: t('book.log') }))
     expect(await screen.findByText(t('event.FINISH', { actor: '모모' }))).toBeInTheDocument()
     expect(screen.getByText(/12\/3/)).toBeInTheDocument()
   })
