@@ -92,3 +92,11 @@ html {
     height: var(--top-inset);
   }
 }
+
+/* 가로로 미는 줄(분류 칩·책등 선반): 아이폰에서 스크롤바가 버튼·선반 위에 겹쳐 보이지 않게 숨긴다. 밀기는 그대로. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

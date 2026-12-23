@@ -16,7 +16,7 @@ export function SpineShelf({ books, scale = 1, empty }: { books: LibraryBook[]; 
   return (
     <div>
       {books.length === 0 && empty}
-      <div ref={scrollRef} data-testid="spine-scroll" className="overflow-x-auto pt-1">
+      <div ref={scrollRef} data-testid="spine-scroll" className="no-scrollbar overflow-x-auto pt-1">
         <div className="w-max min-w-full">
           <ul className="flex items-end gap-0.5 px-3">
             {books.map((b) => (

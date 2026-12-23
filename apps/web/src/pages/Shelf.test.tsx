@@ -60,6 +60,7 @@ describe('Shelf', () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
     expect(within(screen.getByRole('radiogroup', { name: t('shelf.filters') })).getAllByRole('radio')).toHaveLength(5)
+    expect(screen.getByRole('radiogroup', { name: t('shelf.filters') }).className).toContain('no-scrollbar')
     expect(screen.getByRole('radio', { name: t('shelf.filter.all') })).toBeChecked()
     const order = cardLinks().map((l) => l.getAttribute('href'))
     expect(order).toEqual(['/books/2', '/books/3', '/books/1'])
