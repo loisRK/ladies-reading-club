@@ -473,6 +473,9 @@ isOneToOne: false
 "clear_shipping":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"fill_book_info":
+{ Args: { "p_book_id": number,"p_cover_url": string,"p_isbn": string,"p_publisher": string }; Returns: undefined
+                           },
 "finish_onboarding":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
