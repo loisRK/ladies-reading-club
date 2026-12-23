@@ -66,6 +66,13 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('Register', () => {
+  it('v11-head: 제목 아래 안내 한 줄과 동그란 뒤로 버튼', () => {
+    setup()
+    expect(screen.getByText(t('register.lead'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t('book.back') })).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: t('register.searchLabel') })).toBeInTheDocument()
+  })
+
   it('debounced-search: 400ms 뒤에 한 번만 찾는다', async () => {
     setup()
     type('고래')

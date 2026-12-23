@@ -11,6 +11,7 @@ import { withSubject } from '../i18n/particle'
 import { t } from '../i18n'
 import { useLibrary, useMe } from '../lib/queries'
 import { PageTitle } from '../components/PageTitle'
+import { SearchField } from '../components/SearchField'
 import { SpineShelf } from '../components/SpineShelf'
 import { StatusBadge } from '../components/StatusBadge'
 import { ViewToggle } from '../components/ViewToggle'
@@ -82,20 +83,7 @@ export function Shelf() {
           }
         />
         {ready && <p className="-mt-2 text-sm text-ink-2">{t('shelf.total', { n: books.length })}</p>}
-        <label className="flex h-[50px] items-center gap-2.5 rounded-lg bg-indigo px-4">
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="shrink-0 text-ink-3">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('shelf.search')}
-            aria-label={t('shelf.search')}
-            className="min-w-0 grow bg-transparent text-base outline-none placeholder:text-ink-3"
-          />
-        </label>
+        <SearchField value={query} onChange={setQuery} placeholder={t('shelf.search')} label={t('shelf.search')} />
         <div role="radiogroup" aria-label={t('shelf.filters')} className="-mx-4 flex gap-2 overflow-x-auto px-4">
           {SHELF_FILTERS.map((f) => (
             <button
