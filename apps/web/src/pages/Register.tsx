@@ -2,12 +2,13 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { BookCover } from '../components/BookCover'
+import { FoundRow } from '../components/FoundRow'
 import { BookInfoFields, type BookInfoValues } from '../components/BookInfoFields'
 import { BackIconButton as BackButton } from '../components/BackIconButton'
 import { SearchField } from '../components/SearchField'
 import { Note } from '../components/ui'
 import { normalizeBookInfo, validateBookInfo, type BookInfoInput, type RegisterInfoInput } from '../domain/bookInfo'
-import { fromFound, fromManual, inClub, type FoundBook } from '../domain/register'
+import { fromFound, fromManual, type FoundBook } from '../domain/register'
 import type { RegisterMode } from '../domain/types'
 import { t } from '../i18n'
 import { withSubject } from '../i18n/particle'
@@ -207,22 +208,7 @@ export function Register() {
         <ul className="flex flex-col gap-2">
           {results.map((f, i) => (
             <li key={`${f.isbn13 ?? 'x'}-${i}`}>
-              <button
-                type="button"
-                onClick={() => pick(f)}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg bg-indigo px-3.5 py-3 text-left"
-              >
-                <span className="w-11 shrink-0">
-                  <BookCover title={f.title} coverUrl={f.coverUrl} size="card" />
-                </span>
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="line-clamp-2 font-extrabold">{f.title}</span>
-                  {(f.author || f.publisher || f.pubYear) && (
-                    <span className="text-xs text-ink-2">{[f.author, f.publisher, f.pubYear].filter(Boolean).join(' · ')}</span>
-                  )}
-                  {inClub(books, f.isbn13) && <span className="mt-0.5 text-xs font-semibold text-magenta">{t('register.inClub')}</span>}
-                </span>
-              </button>
+              <FoundRow f={f} books={books} onPick={() => pick(f)} />
             </li>
           ))}
         </ul>

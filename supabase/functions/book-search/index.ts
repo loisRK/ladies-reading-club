@@ -63,15 +63,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const nlKey = Deno.env.get('NL_KEY')
     if (!d4lKey || !nlKey) return json(500, { error: 'server_misconfigured' })
     const q = parsed.query
-    const results = await findBooks(async (source, by) => {
+    const results = await findBooks(q, async (source, params) => {
       const u = source === 'd4l' ? new URL(`${D4L}/srchBooks`) : new URL(NL)
-      u.search = (source === 'd4l'
-        ? new URLSearchParams({
-          authKey: d4lKey, format: 'json', [by]: q, pageNo: '1', pageSize: '10',
-        })
-        : new URLSearchParams({
-          cert_key: nlKey, result_style: 'json', page_no: '1', page_size: '10', [by]: q,
-        })).toString()
+      const sp = source === 'd4l'
+        ? new URLSearchParams({ authKey: d4lKey, format: 'json', pageNo: '1', pageSize: '10' })
+        : new URLSearchParams({ cert_key: nlKey, result_style: 'json', page_no: '1', page_size: '10' })
+      if (params.title) sp.set('title', params.title)
+      if (params.author) sp.set('author', params.author)
+      u.search = sp.toString()
       const r = await getJson(u)
       if (!r.ok) return null
       const err = source === 'd4l' ? detectUpstreamError(r.raw) : detectNlError(r.raw)

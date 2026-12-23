@@ -37,6 +37,18 @@ export function updateBookInfo(id: number, i: BookInfoInput): Promise<void> {
   )
 }
 
+/** 직접 입력한 책에 검색 결과의 ISBN·출판사·표지를 채운다 (주인만, ISBN 없는 책만). */
+export const fillBookInfo = (id: number, f: { isbn13: string; publisher: string | null; coverUrl: string | null }): Promise<void> =>
+  run(() =>
+    callRpc('fill_book_info', {
+      p_book_id: id,
+      p_isbn: f.isbn13,
+      // gen types 는 null 을 적지 않지만 SQL 은 null 을 받는다.
+      p_publisher: f.publisher as string,
+      p_cover_url: f.coverUrl as string,
+    }),
+  )
+
 export function registerBook(i: RegisterInfoInput, owner: string, mode: RegisterMode): Promise<number> {
   const n = normalizeRegisterInfo(i)
   // gen types 는 null 을 적지 않지만 SQL 은 null 을 받는다.

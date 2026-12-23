@@ -137,15 +137,39 @@ export function mergeFound(lists: FoundBook[][], limit = 30): FoundBook[] {
   return out.slice(0, limit)
 }
 
-export type FindFetch = (source: 'd4l' | 'nl', by: 'title' | 'author') => Promise<unknown | null>
+export type FindParams = { title?: string; author?: string }
+export type FindLabel = 'title' | 'author' | 'split1' | 'split2'
+export type FindFetch = (source: 'd4l' | 'nl', params: FindParams, label: FindLabel) => Promise<unknown | null>
+type Step = { source: 'd4l' | 'nl'; label: FindLabel; params: FindParams }
 
-/** 네 곳(정보나루·국중도 × 제목·저자)을 함께 검색해 합친다. 네 곳 다 실패하면 null. */
-export async function findBooks(fetchJson: FindFetch): Promise<FoundBook[] | null> {
-  const plan = [['d4l', 'title'], ['nl', 'title'], ['d4l', 'author'], ['nl', 'author']] as const
-  const raws = await Promise.all(plan.map(([s, by]) => fetchJson(s, by)))
+/**
+ * 검색 계획. 기본 4번(정보나루·국중도 × 제목·저자).
+ * 두 단어 이상이면 "고래 천명관"처럼 제목·저자를 섞어 친 경우를 위해 나눠 찾기 4번을 앞에 더한다:
+ * split1 = 앞부분 제목 + 끝 단어 저자, split2 = 첫 단어 저자 + 나머지 제목.
+ */
+export function findPlan(query: string): Step[] {
+  const q = query.trim().replace(/\s+/g, ' ')
+  const words = q.split(' ')
+  const both = (label: FindLabel, params: FindParams): Step[] => [
+    { source: 'd4l', label, params },
+    { source: 'nl', label, params },
+  ]
+  const base = [...both('title', { title: q }), ...both('author', { author: q })]
+  if (words.length < 2) return base
+  return [
+    ...both('split1', { title: words.slice(0, -1).join(' '), author: words[words.length - 1] }),
+    ...both('split2', { author: words[0], title: words.slice(1).join(' ') }),
+    ...base,
+  ]
+}
+
+/** 계획대로 함께 검색해 합친다. 모두 실패하면 null. */
+export async function findBooks(query: string, fetchJson: FindFetch): Promise<FoundBook[] | null> {
+  const plan = findPlan(query)
+  const raws = await Promise.all(plan.map((p) => fetchJson(p.source, p.params, p.label)))
   if (raws.every((r) => r === null)) return null
   const lists = raws.map((raw, i) =>
-    raw === null ? [] : plan[i][0] === 'd4l' ? foundFromD4l(raw) : foundFromNl(raw)
+    raw === null ? [] : plan[i].source === 'd4l' ? foundFromD4l(raw) : foundFromNl(raw)
   )
   return mergeFound(lists)
 }

@@ -4,6 +4,9 @@ import {
   cleanTitle,
   type FoundBook,
   findBooks,
+  findPlan,
+  type FindLabel,
+  type FindParams,
   foundFromD4l,
   foundFromNl,
   httpsCover,
@@ -134,9 +137,9 @@ const fetchFrom = (
   map: Record<string, unknown | null>,
   calls: string[] = [],
 ) =>
-(source: 'd4l' | 'nl', by: 'title' | 'author'): Promise<unknown | null> => {
-  calls.push(`${source}:${by}`)
-  return Promise.resolve(map[`${source}:${by}`] ?? null)
+(source: 'd4l' | 'nl', _params: FindParams, label: FindLabel): Promise<unknown | null> => {
+  calls.push(`${source}:${label}`)
+  return Promise.resolve(map[`${source}:${label}`] ?? null)
 }
 
 const realMap = async () => ({
@@ -148,31 +151,65 @@ const realMap = async () => ({
 
 Deno.test('merge-order: 정보나루 제목 결과가 먼저', async () => {
   const map = await realMap()
-  const res = await findBooks(fetchFrom(map))
+  const res = await findBooks('주와 연', fetchFrom(map))
   assert(res && res.length > 0)
   assertEquals(res[0].isbn13, foundFromD4l(map['d4l:title'])[0].isbn13)
 })
 
 Deno.test('partial-failure-keeps-results: 정보나루 둘 다 실패해도 국중도 결과', async () => {
   const map = await realMap()
-  const res = await findBooks(fetchFrom({ ...map, 'd4l:title': null, 'd4l:author': null }))
+  const res = await findBooks('주와 연', fetchFrom({ ...map, 'd4l:title': null, 'd4l:author': null }))
   assert(res !== null && res.length > 0)
   assertEquals(res[0].isbn13, foundFromNl(map['nl:title'])[0].isbn13)
 })
 
 Deno.test('all-failed-502: 넷 다 실패면 null', async () => {
-  assertEquals(await findBooks(fetchFrom({})), null)
+  assertEquals(await findBooks('주와 연', fetchFrom({})), null)
 })
 
 Deno.test('empty-is-not-failure: 넷 다 0건이면 []', async () => {
   const e = await fx('real-d4l-empty.json')
   const n = await fx('real-nl-empty.json')
-  const res = await findBooks(fetchFrom({ 'd4l:title': e, 'nl:title': n, 'd4l:author': e, 'nl:author': n }))
+  const res = await findBooks('주와 연', fetchFrom({ 'd4l:title': e, 'nl:title': n, 'd4l:author': e, 'nl:author': n }))
   assertEquals(res, [])
 })
 
 Deno.test('calls-four: 정확히 네 번, 조합 네 가지', async () => {
   const calls: string[] = []
-  await findBooks(fetchFrom({}, calls))
+  await findBooks('고래', fetchFrom({}, calls))
   assertEquals(calls.slice().sort(), ['d4l:author', 'd4l:title', 'nl:author', 'nl:title'])
+})
+
+Deno.test('split-plan: 한 단어면 4번, 두 단어 이상이면 나눠 찾기 4번 더', () => {
+  assertEquals(findPlan('고래').map((p) => p.label), ['title', 'title', 'author', 'author'])
+  const plan = findPlan('  고래   천명관 ')
+  assertEquals(plan.length, 8)
+  // 나눠 찾기가 먼저: 앞=제목·끝=저자, 첫=저자·나머지=제목
+  assertEquals(plan.slice(0, 4).map((p) => [p.source, p.label, p.params]), [
+    ['d4l', 'split1', { title: '고래', author: '천명관' }],
+    ['nl', 'split1', { title: '고래', author: '천명관' }],
+    ['d4l', 'split2', { author: '고래', title: '천명관' }],
+    ['nl', 'split2', { author: '고래', title: '천명관' }],
+  ])
+  assertEquals(plan.slice(4).map((p) => [p.source, p.label, p.params]), [
+    ['d4l', 'title', { title: '고래 천명관' }],
+    ['nl', 'title', { title: '고래 천명관' }],
+    ['d4l', 'author', { author: '고래 천명관' }],
+    ['nl', 'author', { author: '고래 천명관' }],
+  ])
+  assertEquals(findPlan('주와 연 청예')[0].params, { title: '주와 연', author: '청예' })
+  assertEquals(findPlan('천명관 고래')[2].params, { author: '천명관', title: '고래' })
+})
+
+Deno.test('split-first: 나눠 찾은 결과가 목록 맨 위', async () => {
+  const map = await realMap()
+  const res = await findBooks('주와 연 청예', fetchFrom({ 'd4l:split1': map['d4l:author'], 'nl:title': map['nl:title'] }))
+  assert(res && res.length > 0)
+  assertEquals(res[0].isbn13, foundFromD4l(map['d4l:author'])[0].isbn13)
+})
+
+Deno.test('calls-eight: 두 단어면 정확히 여덟 번', async () => {
+  const calls: string[] = []
+  await findBooks('고래 천명관', fetchFrom({}, calls))
+  assertEquals(calls.length, 8)
 })

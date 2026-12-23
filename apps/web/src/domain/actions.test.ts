@@ -84,6 +84,11 @@ describe('availableActions 표 (db-schema 5장 + 스펙)', () => {
   it('이미 읽은 멤버 → 버튼 없음, readDone', () => {
     expect(act(mk('AT_HOME', { readers: ['보리', '모모'] }), '모모')).toMatchObject({ primary: [], more: [], note: 'readDone' })
   })
+  it('직접 입력해서 ISBN 없는 책: 주인 more에 findInfo (edit 바로 뒤), 남은 없음', () => {
+    expect(act(mk('READING', { isbn: null }), '보리').more).toEqual(['edit', 'findInfo', 'archive'])
+    expect(act(mk('READING', { isbn: null, holder: '모모', owner: '보리' }), '모모').more).not.toContain('findInfo')
+    expect(act(mk('ARCHIVED', { isbn: null }), '보리').more).toEqual([])
+  })
   it('주인이 안 갖고 있으면 archive 없음, edit만', () => {
     const v = act(mk('READING', { holder: '모모', readers: ['보리'] }), '보리')
     expect(v.more).toEqual(['edit'])
@@ -115,7 +120,7 @@ describe('버튼과 nextState 일치', () => {
     for (const me of members) {
       const v = availableActions(state, me, ctx)
       for (const a of [...v.primary, ...v.more] as UiAction[]) {
-        if (a === 'edit') continue
+        if (a === 'edit' || a === 'findInfo') continue
         const out = nextState(state, me, { type: a }, ctx)
         expect(out.ok, `${sc.id} ${me} ${a}`).toBe(true)
       }

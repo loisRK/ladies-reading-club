@@ -275,6 +275,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `mark_received(p_book_ids bigint[])` | 1 | pass_to 본인 | T12, T13 (여러 권, id 순 잠금, 하나라도 실패하면 전부 취소) |
 | `mark_read_separately(p_book_id bigint, p_finished_on date default null)` | 1 | 안 읽은 active (보유자 제외) | T18 |
 | `update_book_info(p_book_id bigint, p_title text, p_author text, p_publisher text, p_cover_url text)` | 1 | 주인 | 제목·저자·출판사·표지 수정 (isbn·kdc는 못 고침). 앞뒤 공백 제거 후 검증: 제목 1~200자, 저자·출판사 100자 이하, 표지는 `https://`로 시작·500자 이하 (빈칸은 null). 어긋나면 `error.badBookInfo`, ARCHIVED → `error.archived`, 주인 아님 → `error.notOwner`. 바뀐 칸이 없으면 UPDATE·이벤트 없이 끝, 있으면 이벤트 EDIT (`changes: {칸: {before, after}}`) |
+| `fill_book_info(p_book_id bigint, p_isbn text, p_publisher text, p_cover_url text)` | 1 | 주인 | 직접 입력해서 ISBN 없는 책에 검색 결과의 ISBN·출판사·표지를 채움 (2026-12-23). 제목·저자는 그대로, 빈 출판사·표지는 원래 값 유지. ISBN 13자리 숫자 필수, 표지 `https://`·500자 이하 → 어긋나면 `error.badBookInfo`. 이미 ISBN 있음 → `error.hasIsbn`, ARCHIVED → `error.archived`, 주인 아님 → `error.notOwner`. 이벤트 EDIT (`changes.isbn` 포함) |
 | `update_finished_at(p_book_id bigint, p_finished_on date)` | 1 | 본인 reads 행 | finished_at_edited=true, 이벤트 EDIT. 날짜 null → `error.badState` |
 | `archive_book(p_book_id bigint)` | 1 | 주인 | T19 |
 | `finish_onboarding()` | 1 | 본인 (pending·active) | `onboarded_at` 기록. 이미 했으면 그냥 끝(멱등). 본인이 pending이면 active 관리자 전원에게 `member_waiting` 알림. 그 외 status → `error.notActiveMember` |

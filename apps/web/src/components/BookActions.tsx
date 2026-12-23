@@ -9,11 +9,12 @@ import {
 } from '../lib/books'
 import { seoulToday } from '../lib/date'
 import { BookInfoForm } from './BookInfoForm'
+import { FindInfoPanel } from './FindInfoPanel'
 import { useBookAction } from './useBookAction'
 import { Button, Note, inputClass } from './ui'
 
 /** 두 번째 단계가 필요한 버튼. 나머지는 누르면 바로 실행. */
-type Step = 'cancel' | 'archive' | 'finish' | 'separate' | 'edit'
+type Step = 'cancel' | 'archive' | 'finish' | 'separate' | 'edit' | 'findInfo'
 
 const LABEL: Record<UiAction, MessageKey> = {
   finish: 'book.action.finish',
@@ -24,6 +25,7 @@ const LABEL: Record<UiAction, MessageKey> = {
   request: 'book.action.request',
   separate: 'book.action.separate',
   edit: 'book.action.edit',
+  findInfo: 'book.action.findInfo',
   archive: 'book.action.archive',
 }
 
@@ -36,9 +38,11 @@ const DONE: Record<Exclude<UiAction, 'archive'>, MessageKey> = {
   reclaim: 'book.done.reclaim',
   separate: 'book.done.separate',
   edit: 'book.done.edit',
+  findInfo: 'book.done.findInfo',
 }
 
-const isStep = (a: UiAction): a is Step => a === 'cancel' || a === 'archive' || a === 'finish' || a === 'separate' || a === 'edit'
+const isStep = (a: UiAction): a is Step =>
+  a === 'cancel' || a === 'archive' || a === 'finish' || a === 'separate' || a === 'edit' || a === 'findInfo'
 
 export function BookActions({ book, me, only }: { book: LibraryBook; me: MemberId; only?: UiAction[] }) {
   const navigate = useNavigate()
@@ -91,6 +95,13 @@ export function BookActions({ book, me, only }: { book: LibraryBook; me: MemberI
       return <BookInfoForm
           book={book}
           onDone={() => { setStep(null); setMoreOpen(false); announce(DONE.edit) }}
+          onCancel={() => { setStep(null); setMoreOpen(false) }}
+        />
+    }
+    if (s === 'findInfo') {
+      return <FindInfoPanel
+          book={book}
+          onDone={() => { setStep(null); setMoreOpen(false); announce(DONE.findInfo) }}
           onCancel={() => { setStep(null); setMoreOpen(false) }}
         />
     }

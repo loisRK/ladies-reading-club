@@ -4,7 +4,7 @@
 import { busyWithSameIsbn } from './transition'
 import type { BookState, Ctx, MemberId } from './types'
 
-export type UiAction = 'finish' | 'receive' | 'send' | 'reclaim' | 'cancel' | 'request' | 'separate' | 'edit' | 'archive'
+export type UiAction = 'finish' | 'receive' | 'send' | 'reclaim' | 'cancel' | 'request' | 'separate' | 'edit' | 'findInfo' | 'archive'
 export type ActionsView = {
   primary: UiAction[]
   more: UiAction[]
@@ -47,6 +47,8 @@ export function availableActions(state: BookState, me: MemberId, ctx?: Pick<Ctx,
 
   if (isOwner) {
     more.push('edit')
+    // 직접 입력해서 ISBN 없는 책: 검색해서 표지·ISBN·출판사 채우기 (fill_book_info)
+    if (state.book.isbn === null) more.push('findInfo')
     if (status === 'AT_HOME' || (status === 'READING' && isHolder)) more.push('archive')
   }
 

@@ -64,6 +64,7 @@ export const FAIL_KEYS = [
   'error.badShipping',
   'error.badBookInfo',
   'error.notAdmin',
+  'error.hasIsbn',
 ] as const satisfies readonly MessageKey[]
 
 export type FailKey = (typeof FAIL_KEYS)[number]
