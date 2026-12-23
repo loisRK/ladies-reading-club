@@ -27,3 +27,18 @@ export function journey(b: LibraryBook): Journey {
 
   return { owner, readers, now, waiting: b.state.queue.filter((m) => m !== passTo) }
 }
+
+export type ChainChip = { member: MemberId; tag: 'path' | 'now' | 'next' | 'wait'; owner: boolean; n?: number }
+
+/** 시안 v1.1 '책이 지나온 길' 칩: 주인 → 읽은 사람 → 지금 → 받을 차례 → 대기 N */
+export function journeyChain(b: LibraryBook): ChainChip[] {
+  const j = journey(b)
+  const { owner, holder } = b.state.book
+  const chips: ChainChip[] = [owner, ...j.readers].map((member) => ({ member, tag: 'path', owner: member === owner }))
+  const last = chips[chips.length - 1]
+  if (last && last.member === holder) last.tag = 'now'
+  else chips.push({ member: holder, tag: 'now', owner: holder === owner })
+  if (j.now?.kind === 'passing') chips.push({ member: j.now.to, tag: 'next', owner: j.now.to === owner })
+  j.waiting.forEach((member, i) => chips.push({ member, tag: 'wait', owner: member === owner, n: i + 1 }))
+  return chips
+}

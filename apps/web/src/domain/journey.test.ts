@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { journey } from './journey'
+import { journey, journeyChain } from './journey'
 import type { LibraryBook } from './library'
 import type { BookStatus, ReadVia } from './types'
 
@@ -71,5 +71,37 @@ describe('journey', () => {
 
   it('at-home-null-now', () => {
     expect(journey(mk({ status: 'AT_HOME', queue: ['momo'] }))).toMatchObject({ now: null, waiting: ['momo'] })
+  })
+})
+
+describe('journeyChain (시안 v1.1 지나온 길 칩)', () => {
+  it('주인 → 읽은 사람 → 지금 읽는 사람 → 대기 순번', () => {
+    const b = mk({ status: 'READING', holder: 'kong', queue: ['tofu', 'jam'], reads: [['momo', 'CIRCULATION']] })
+    expect(journeyChain(b)).toEqual([
+      { member: 'bori', tag: 'path', owner: true },
+      { member: 'momo', tag: 'path', owner: false },
+      { member: 'kong', tag: 'now', owner: false },
+      { member: 'tofu', tag: 'wait', owner: false, n: 1 },
+      { member: 'jam', tag: 'wait', owner: false, n: 2 },
+    ])
+  })
+  it('보낼 차례: 마지막 읽은 사람이 지금, 받는 사람은 받을 차례 (대기에서 빠짐)', () => {
+    const b = mk({ status: 'READY_TO_PASS', holder: 'momo', passTo: 'tofu', queue: ['tofu'], reads: [['momo', 'CIRCULATION']] })
+    expect(journeyChain(b)).toEqual([
+      { member: 'bori', tag: 'path', owner: true },
+      { member: 'momo', tag: 'now', owner: false },
+      { member: 'tofu', tag: 'next', owner: false },
+    ])
+  })
+  it('주인 책장에 있으면 주인이 지금 (한 번만)', () => {
+    expect(journeyChain(mk({ status: 'AT_HOME' }))).toEqual([{ member: 'bori', tag: 'now', owner: true }])
+  })
+  it('돌아온 책: 마지막에 주인이 다시 지금', () => {
+    const b = mk({ status: 'AT_HOME', holder: 'bori', reads: [['momo', 'CIRCULATION']] })
+    expect(journeyChain(b).map((c) => [c.member, c.tag])).toEqual([['bori', 'path'], ['momo', 'path'], ['bori', 'now']])
+  })
+  it('따로 읽은 사람은 길에 없다', () => {
+    const b = mk({ status: 'HOLDING', holder: 'momo', reads: [['tofu', 'SEPARATE'], ['momo', 'CIRCULATION']] })
+    expect(journeyChain(b).map((c) => c.member)).toEqual(['bori', 'momo'])
   })
 })

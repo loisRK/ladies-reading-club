@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { BookActions } from '../components/BookActions'
+import { Avatar } from '../components/Avatar'
 import { BookCover } from '../components/BookCover'
+import { StatusBadge } from '../components/StatusBadge'
 import { OfflineBanner } from '../components/OfflineBanner'
-import { Button, Note, Section } from '../components/ui'
+import { Button, Note } from '../components/ui'
 import { availableActions } from '../domain/actions'
 import { eventSentence } from '../domain/eventLog'
-import { journey } from '../domain/journey'
+import { journeyChain, type ChainChip } from '../domain/journey'
 import type { LibraryBook } from '../domain/library'
 import { statusLineKey } from '../domain/shelf'
-import type { MemberId } from '../domain/types'
+import type { BookStatus, MemberId } from '../domain/types'
 import { t } from '../i18n'
 import { withSubject } from '../i18n/particle'
 import { formatSeoulMonthDay } from '../lib/date'
@@ -21,8 +23,10 @@ function BackBar() {
   // 처음 연 화면이면 되돌아갈 곳이 없으니 책장으로.
   const back = () => (location.key === 'default' ? navigate('/shelf') : navigate(-1))
   return (
-    <button type="button" onClick={back} aria-label={t('book.back')} className="min-h-11 self-start px-1 text-ink-2">
-      ← {t('book.back')}
+    <button type="button" onClick={back} aria-label={t('book.back')} className="-ml-2 grid size-11 place-items-center self-start rounded-full bg-indigo-2">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
     </button>
   )
 }
@@ -56,7 +60,39 @@ function EventLog({ id, name }: { id: number; name: (m: MemberId) => string }) {
   )
 }
 
-function Detail({ book, me, name }: { book: LibraryBook; me: MemberId; name: (m: MemberId) => string }) {
+// 상태 한 줄 앞 그림 (시안 statusLine)
+const STATUS_EMOJI: Record<BookStatus, string> = {
+  READING: '📖', READY_TO_PASS: '📦', IN_TRANSIT: '🚚', RETURNING: '🏠', HOLDING: '☕', AT_HOME: '🗄️', ARCHIVED: '📦',
+}
+
+type Members = readonly { id: MemberId }[]
+
+function Chip({ m, name, members, className = '', children }: { m: MemberId; name: string; members: Members; className?: string; children?: ReactNode }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-pill py-1.5 pr-2.5 pl-1.5 text-[13px] font-bold ${className}`}>
+      <Avatar id={m} name={name} members={members} size="sm" />
+      {name}
+      {children}
+    </span>
+  )
+}
+
+const CHIP_STYLE: Record<ChainChip['tag'], string> = {
+  path: 'bg-indigo-2',
+  now: 'bg-primary text-on-primary',
+  next: 'outline-2 outline-dashed outline-magenta',
+  wait: 'bg-indigo-2 opacity-55',
+}
+
+function chipLabel(c: ChainChip): string {
+  const parts = [c.owner ? t('book.chip.owner') : '']
+  if (c.tag === 'now') parts.push(` · ${t('book.chip.now')}`)
+  if (c.tag === 'next') parts.push(` · ${t('book.chip.next')}`)
+  if (c.tag === 'wait') parts.push(` · ${t('book.chip.wait', { n: c.n ?? 0 })}`)
+  return parts.join('')
+}
+
+function Detail({ book, me, name, members }: { book: LibraryBook; me: MemberId; name: (m: MemberId) => string; members: Members }) {
   const [logOpen, setLogOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
@@ -68,76 +104,87 @@ function Detail({ book, me, name }: { book: LibraryBook; me: MemberId; name: (m:
     if (notice) navigate(location.pathname, { replace: true, state: null })
   }, [notice, navigate, location.pathname])
   const { status, owner, holder, passTo } = book.state.book
-  const j = journey(book)
+  const chain = journeyChain(book)
   const note = availableActions(book.state, me).note
-  const ownerLabel = (m: MemberId) => (m === owner ? t('book.journey.owner', { name: name(m) }) : name(m))
+  const readCount = members.filter((m) => Object.hasOwn(book.state.readers, m.id)).length
 
   return (
     <main className="flex flex-col gap-4 p-4">
       <BackBar />
       {notice && <Note>{notice}</Note>}
-      <div className="flex flex-col items-center gap-3">
-        <BookCover title={book.title} coverUrl={book.coverUrl} size="large" />
-        <h1 className="text-center text-2xl font-bold">{book.title}</h1>
-        {(book.author || book.publisher) && (
-          <p className="text-center text-sm text-ink-2">{[book.author, book.publisher].filter(Boolean).join(' · ')}</p>
-        )}
+      <div className="flex flex-col items-center text-center">
+        <div className="drop-shadow-[0_24px_40px_color-mix(in_srgb,var(--magenta)_35%,transparent)]">
+          <BookCover title={book.title} coverUrl={book.coverUrl} size="large" />
+        </div>
+        <h1 className="mt-5 text-[32px] leading-tight font-black tracking-tight">{book.title}</h1>
+        <p className="mt-1 text-ink-2">
+          {book.author && <>{book.author} · </>}
+          <span>{owner === me ? t('book.ownerMine') : t('book.owner', { name: name(owner) })}</span>
+        </p>
       </div>
 
-      <p className="rounded-lg bg-indigo-2 p-3 text-center text-xl font-bold">
-        {owner === me ? t('book.ownerMine') : t('book.owner', { name: name(owner) })}
-      </p>
-
-      <div className="flex flex-col gap-1">
-        <p className="font-bold">
-          {t(statusLineKey(status), { holder: name(holder), holderSubj: withSubject(name(holder)), to: passTo ? name(passTo) : '', owner: name(owner) })}
-        </p>
-        {note && <p className="text-sm text-ink-2">{t(`book.note.${note}`)}</p>}
+      <div data-testid="status-line" className="flex items-center gap-3 rounded-[20px] bg-indigo px-[18px] py-4 font-bold">
+        <span aria-hidden="true" className="text-[26px]">{STATUS_EMOJI[status]}</span>
+        <span className="flex grow flex-col">
+          <span>
+            {t(statusLineKey(status), { holder: name(holder), holderSubj: withSubject(name(holder)), to: passTo ? name(passTo) : '', owner: name(owner) })}
+          </span>
+          {note && <span className="text-sm font-normal text-ink-2">{t(`book.note.${note}`)}</span>}
+        </span>
+        <StatusBadge status={status} />
       </div>
 
       <BookActions book={book} me={me} />
 
-      <Section title={t('book.journey')}>
-        <ol aria-label={t('book.journey')} className="flex flex-col gap-1">
-          <li>🏠 {t('book.journey.owner', { name: name(j.owner) })}</li>
-          {j.readers.map((m, i) => (
-            <li key={`${m}-${i}`}>{ownerLabel(m)}</li>
+      <section className="flex flex-col gap-2">
+        <h2 className="mt-2 font-bold">{t('book.journey')}</h2>
+        <ol aria-label={t('book.journey')} className="flex flex-wrap items-center gap-1.5">
+          {chain.map((c, i) => (
+            <li key={`${c.member}-${c.tag}-${i}`} className="flex items-center gap-1.5">
+              {i > 0 && <span aria-hidden="true" className="text-xs text-ink-3">→</span>}
+              <Chip m={c.member} name={name(c.member)} members={members} className={CHIP_STYLE[c.tag]}>
+                {chipLabel(c)}
+              </Chip>
+            </li>
           ))}
-          {j.now?.kind === 'reading' && <li>{t('book.journey.reading', { name: name(j.now.holder) })}</li>}
-          {j.now?.kind === 'passing' && (
-            <li>{t('book.journey.passing', { name: name(j.now.holder), to: name(j.now.to) })}</li>
-          )}
-          {j.now?.kind === 'holding' && <li>{t('book.journey.holding', { name: name(j.now.holder) })}</li>}
-          {j.waiting.length > 0 && <li>{t('book.journey.waiting', { names: j.waiting.map(name).join(', ') })}</li>}
         </ol>
-      </Section>
+      </section>
 
-      <Section title={t('book.readers')}>
+      <section className="flex flex-col gap-2">
+        <h2 className="mt-2 font-bold">
+          {t('book.readers')} <span className="ml-1 text-magenta">{readCount}/{members.length}</span>
+        </h2>
         {book.reads.length === 0 ? (
           <Note>{t('book.readers.none')}</Note>
         ) : (
-          <ul aria-label={t('book.readers')} className="flex flex-col gap-1">
+          <ul aria-label={t('book.readers')} className="flex flex-wrap gap-2.5">
             {book.reads.map((r) => (
               <li key={r.member}>
-                {name(r.member)}
-                {r.via === 'SEPARATE' && <span className="ml-2 text-xs text-ink-3">{t('book.readSeparately')}</span>}
+                <Chip m={r.member} name={name(r.member)} members={members} className="bg-indigo-2">
+                  {r.via === 'SEPARATE' && <span className="ml-1 text-xs font-normal text-ink-3">{t('book.readSeparately')}</span>}
+                </Chip>
               </li>
             ))}
           </ul>
         )}
-      </Section>
+      </section>
 
-      <Section title={t('book.log')}>
+      <section className="mt-2 rounded-lg bg-indigo">
         <button
           type="button"
           aria-expanded={logOpen}
           onClick={() => setLogOpen((o) => !o)}
-          className="min-h-11 self-start text-ink-2 underline"
+          className="flex min-h-11 w-full items-center justify-between px-5 py-4 font-bold"
         >
-          {logOpen ? t('book.log.hide') : t('book.log.show')}
+          {t('book.log')}
+          <span aria-hidden="true" className="text-xl leading-none text-ink-2">{logOpen ? '–' : '+'}</span>
         </button>
-        {logOpen && <EventLog id={book.id} name={name} />}
-      </Section>
+        {logOpen && (
+          <div className="px-5 pb-4 text-ink-2">
+            <EventLog id={book.id} name={name} />
+          </div>
+        )}
+      </section>
     </main>
   )
 }
@@ -172,7 +219,7 @@ export function BookDetail() {
   return (
     <>
       <OfflineBanner />
-      {book ? <Detail book={book} me={me.data.id} name={name} /> : <NotFound />}
+      {book ? <Detail book={book} me={me.data.id} name={name} members={library.activeMembers} /> : <NotFound />}
     </>
   )
 }
