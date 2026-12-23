@@ -1,0 +1,307 @@
+{
+  "response": {
+    "resultNum": 50,
+    "items": [
+      {
+        "item": {
+          "word": "독일",
+          "weight": "6"
+        }
+      },
+      {
+        "item": {
+          "word": "데미안",
+          "weight": "4"
+        }
+      },
+      {
+        "item": {
+          "word": "괴테 서동 시집",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "괴테",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "시인의 집",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "변신 시골의사",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "통과의례",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "서동 시집 연구",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "젊은이",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "괴테 시 전집",
+          "weight": "3"
+        }
+      },
+      {
+        "item": {
+          "word": "노벨문학상",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "전영애",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "민음사",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "바이마르",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "서 동",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "헤르만 헤세",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "싱클레어",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "세계",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "시집",
+          "weight": "2"
+        }
+      },
+      {
+        "item": {
+          "word": "성장",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "서울대학교",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "연구",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "어른",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "성찰",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "언어",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "시대",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "세계대전",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "소년",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "시작",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "수석연구원",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "고통스런",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "시골의사",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "분단",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "다수",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "고전주의",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "고통",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "괴테학회",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "괴테학회장",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "국내",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "군복",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "현실",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "껍질",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "내면",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "대학원",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "독어독문학",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "명작",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "무의식",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "박사학위",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "번역서",
+          "weight": "1"
+        }
+      },
+      {
+        "item": {
+          "word": "변신",
+          "weight": "1"
+        }
+      }
+    ]
+  }
+}

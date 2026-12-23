@@ -1,0 +1,24 @@
+{
+  "response": {
+    "detail": [
+      {
+        "book": {
+          "no": 1,
+          "bookname": "데미안 ",
+          "authors": "지은이: 헤르만 헤세 ;옮긴이: 전영애",
+          "publisher": "민음사",
+          "publication_date": "2006",
+          "publication_year": "2006",
+          "isbn": "8937460440",
+          "isbn13": "9788937460449",
+          "addition_symbol": "04850",
+          "vol": "",
+          "class_no": "853",
+          "class_nm": "문학 > 독일문학 > 소설",
+          "description": "2차 세계대전 중 많은 독일 젊은이들이 전장에 나가면서 군복 주머니 속에 품고 갔던 책. 어른이 되기 위해 보이지 않는 껍질을 깨고 고통스런 현실의 세계로 나서는 젊은이들을 그렸다. 지금까지도 젊은이들에게 '통과의례'처럼 읽히고 있는 명작을 새로 옮겼다.",
+          "bookImageURL": "https://bookthumb-phinf.pstatic.net/cover/000/051/00005186.jpg?type=m1&udate=20160509"
+        }
+      }
+    ]
+  }
+}
