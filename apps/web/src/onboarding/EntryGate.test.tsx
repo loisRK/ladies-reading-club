@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Me } from '../lib/members'
@@ -250,12 +250,35 @@ describe('EntryGate', () => {
     h.onLibrary?.({ table: 'events', bookId: 3 })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['library'] })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['bookEvents', 3] })
-    spy.mockClear()
-    h.onLibrary?.({ table: 'books', bookId: null })
-    expect(spy).toHaveBeenCalledTimes(2)
-    expect(spy).toHaveBeenCalledWith({ queryKey: ['shippingOf'] })
     unmount()
     expect(h.libUnsubscribe).toHaveBeenCalled()
+  })
+
+  it('receive-flash: 배송 정보는 책 목록을 다시 받은 뒤에만 다시 부른다 (먼저 오면 "주소 안 적음"이 잠깐 보임)', async () => {
+    h.session = { loggedIn: true, email: 'a@b.c' }
+    h.me = { data: member(), isPending: false, isError: false, refetch: vi.fn() }
+    const client = new QueryClient()
+    let finishLibrary: () => void = () => {}
+    const spy = vi.spyOn(client, 'invalidateQueries').mockImplementation((f) => {
+      const key = (f as { queryKey?: unknown[] } | undefined)?.queryKey?.[0]
+      return key === 'library' ? new Promise<void>((r) => (finishLibrary = r)) : Promise.resolve()
+    })
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <Routes>
+            <Route element={<EntryGate />}>
+              <Route path="/" element={<div />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    h.onLibrary?.({ table: 'books', bookId: null })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['library'] })
+    expect(spy).not.toHaveBeenCalledWith({ queryKey: ['shippingOf'] })
+    finishLibrary()
+    await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['shippingOf'] }))
   })
 
   it('로그인 전이거나 active 가 아니면 책 표를 구독하지 않는다', () => {

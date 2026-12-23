@@ -57,8 +57,12 @@ export function EntryGate() {
   useEffect(() => {
     if (!loggedIn || !isActive) return
     return subscribeLibrary(({ bookId }) => {
-      void qc.invalidateQueries({ queryKey: qk.library })
-      void qc.invalidateQueries({ queryKey: ['shippingOf'] })
+      // 배송 정보는 책 목록을 다시 받은 뒤에. 동시에 부르면 [받았어요] 직후 보낸 사람 화면에
+      // 빈 배송 정보가 먼저 와서 "주소 안 적음"이 잠깐 보인다.
+      void qc
+        .invalidateQueries({ queryKey: qk.library })
+        .catch(() => undefined)
+        .then(() => qc.invalidateQueries({ queryKey: ['shippingOf'] }))
       if (bookId !== null) void qc.invalidateQueries({ queryKey: qk.bookEvents(bookId) })
     })
   }, [loggedIn, isActive, qc])
