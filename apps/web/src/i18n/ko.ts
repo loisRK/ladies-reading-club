@@ -478,6 +478,7 @@ export const ko = {
   'bookInfo.error.coverUrl': 'https:// 로 시작하는 500자 이하 주소만 넣을 수 있어요',
   'shelf.view.label': '책장 보기 방식',
   'shelf.view.cover': '표지로 보기',
+  'shelf.view.stack': '쌓아서 보기',
   'shelf.view.spine': '책등으로 보기',
   'me.shelf.title': '내 책장',
   'me.shelf.count': '올해 {year}권 · 모두 {total}권',

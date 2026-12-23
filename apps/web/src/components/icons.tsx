@@ -33,3 +33,14 @@ export function SpineViewIcon() {
     </svg>
   )
 }
+
+/** 쌓아서 보기: 눕힌 책 세 권이 조금씩 어긋나게 쌓인 모양 */
+export function StackViewIcon() {
+  return (
+    <svg {...svgProps}>
+      <rect x="4" y="15" width="16" height="4" rx="1" />
+      <rect x="5.5" y="10.5" width="13" height="4" rx="1" />
+      <rect x="3.5" y="6" width="14" height="4" rx="1" />
+    </svg>
+  )
+}

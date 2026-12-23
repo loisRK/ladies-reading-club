@@ -12,10 +12,11 @@ import { t } from '../i18n'
 import { useLibrary, useMe } from '../lib/queries'
 import { PageTitle } from '../components/PageTitle'
 import { SearchField } from '../components/SearchField'
+import { BookStack } from '../components/BookStack'
 import { SpineShelf } from '../components/SpineShelf'
 import { StatusBadge } from '../components/StatusBadge'
 import { ViewToggle } from '../components/ViewToggle'
-import { clubSpineOrder } from '../domain/spine'
+import { clubSpineOrder, stackOrder } from '../domain/spine'
 import { readShelfView, saveShelfView, type ShelfView } from '../lib/shelfView'
 
 function ShelfCard({ book, me, name }: { book: LibraryBook; me: MemberId; name: (m: MemberId) => string }) {
@@ -126,6 +127,8 @@ export function Shelf() {
           <p className="py-10 text-center text-sm text-ink-2">{t('shelf.emptyFiltered')}</p>
         ) : view === 'spine' ? (
           <SpineShelf books={clubSpineOrder(shown)} />
+        ) : view === 'stack' ? (
+          <BookStack books={stackOrder(shown)} />
         ) : (
           <ul className="grid grid-cols-2 gap-3">
             {shown.map((b) => (

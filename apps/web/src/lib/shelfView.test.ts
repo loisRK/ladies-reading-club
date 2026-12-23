@@ -14,6 +14,8 @@ describe('shelfView', () => {
   it('저장한 값을 돌려 준다', () => {
     saveShelfView('spine')
     expect(readShelfView()).toBe('spine')
+    saveShelfView('stack')
+    expect(readShelfView()).toBe('stack')
   })
 
   it('알 수 없는 값이면 표지', () => {
