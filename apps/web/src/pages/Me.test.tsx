@@ -28,7 +28,7 @@ const me = (role: 'member' | 'admin') => ({
 type B = LibraryRows['books'][number]
 const book = (id: number): B => ({
   author: null, cover_url: null, created_at: '2026-12-01T00:00:00Z', created_by: 'u1', description: null,
-  enriched_at: null, holder_id: 'u1', isbn: null, kdc_code: null, metadata_raw: null, metadata_source: null,
+  enrich_attempts: 0, enrich_last_error: null, enrich_tried_at: null, enriched_at: null, holder_id: 'u1', isbn: null, kdc_code: null, metadata_raw: null, metadata_source: null,
   owner_id: 'u1', page_count: null, pass_to_id: null, pub_date: null, publisher: null, status: 'AT_HOME',
   title: `책${id}`, updated_at: '2026-12-01T00:00:00Z', id,
 })

@@ -8,6 +8,9 @@ const book = (over: Partial<B> & { id: number }): B => ({
   created_at: '2026-12-01T00:00:00Z',
   created_by: 'bori',
   description: null,
+  enrich_attempts: 0,
+  enrich_last_error: null,
+  enrich_tried_at: null,
   enriched_at: null,
   holder_id: 'bori',
   isbn: null,
@@ -104,7 +107,7 @@ describe('buildLibrary', () => {
         books: [book({ id: 1, title: 'T', author: 'A', publisher: 'P', cover_url: 'u', status: 'READING', holder_id: 'momo', pass_to_id: 'bori', isbn: '9' })],
       }),
     )
-    expect(lib.byId.get(1)).toMatchObject({ title: 'T', author: 'A', publisher: 'P', coverUrl: 'u' })
+    expect(lib.byId.get(1)).toMatchObject({ title: 'T', author: 'A', publisher: 'P', coverUrl: 'u', kdcCode: null })
     expect(lib.byId.get(1)?.state.book).toEqual({ status: 'READING', owner: 'bori', holder: 'momo', passTo: 'bori', isbn: '9' })
   })
 

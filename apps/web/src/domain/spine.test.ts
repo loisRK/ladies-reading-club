@@ -8,7 +8,7 @@ const mk = (id: number, createdAt: string, reads: ReadInfo[] = []): LibraryBook 
   author: null,
   publisher: null,
   coverUrl: null,
-  pageCount: null,
+  pageCount: null, kdcCode: null,
   createdAt,
   state: { book: { status: 'AT_HOME', owner: 'bori', holder: 'bori', passTo: null, isbn: null }, queue: [], readers: {}, otherBooks: [] },
   reads,

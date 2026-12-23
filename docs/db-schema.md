@@ -63,7 +63,10 @@ create table books (
   kdc_code        text,                    -- 예: 813.7 (정보나루 class_no 또는 국중도 KDC)
   metadata_source text,                    -- 'library' | 'nl' | 'manual'
   metadata_raw    jsonb,                   -- 외부 응답 원본 (정보나루, 국중도 키별로)
-  enriched_at     timestamptz,             -- null이면 재시도 대상
+  enriched_at     timestamptz,             -- null이면 재시도 대상 (KDC가 생겼을 때 채움)
+  enrich_attempts smallint not null default 0, -- (0024) enrich-book 시도 횟수, 30회 상한
+  enrich_tried_at timestamptz,             -- (0024) 마지막 시도
+  enrich_last_error text,                  -- (0024) 마지막 실패 (상태 코드 정도, 개인정보 없음)
   owner_id        uuid not null references members(id),
   holder_id       uuid not null references members(id),
   status          book_status not null,
@@ -273,6 +276,11 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `finish_reading(p_book_id bigint, p_finished_on date default null)` | 1 | 보유자 | T3~T5 |
 | `reclaim_book(p_book_id bigint)` | 1 | 주인 | T6 |
 | `mark_received(p_book_ids bigint[])` | 1 | pass_to 본인 | T12, T13 (여러 권, id 순 잠금, 하나라도 실패하면 전부 취소) |
+| `claim_book_enrichment(p_book_id bigint) → text` | (0024) | service_role (`enrich-book`) | 조건부 UPDATE로 `enrich_attempts+1`·`enrich_tried_at=now()`, ISBN 반환. ISBN 없음·완료·ARCHIVED·30회 이상·30초 안 재시도면 null |
+| `save_book_enrichment(p_book_id bigint, p_kdc text, p_page_count int, p_keywords jsonb, p_raw jsonb, p_source text)` | (0024) | service_role | `kdc_code`·`page_count`는 비어 있을 때만 채움(제목·저자·표지 등은 안 건드림). `book_genres` depth 1(첫 글자)·depth 2(앞 두 글자, 세 자리 이상일 때만)를 `kdc_classes` 이름으로 upsert(이름표에 없으면 건너뜀). `book_keywords(source='library')` upsert(weight 갱신, member 행 그대로). KDC가 있으면 `enriched_at`(이미 있으면 유지), `enrich_last_error` 비움. `p_keywords` = `[{"word","weight"}]`. events 안 남김 |
+| `fail_book_enrichment(p_book_id bigint, p_error text)` | (0024) | service_role | `enrich_last_error = left(p_error, 200)` |
+| `retry_book_enrichment() → int` | (0024) | service_role(크론) | ISBN 있음·미완료·ARCHIVED 아님·시도 30회 미만·마지막 시도 20시간 이상 전인 책마다 `_dispatch_enrich`. 보낸 수 반환. pg_cron `book-enrich-retry` 매일 03:30 UTC |
+| (내부) `_dispatch_enrich(p_book_id bigint)`, 트리거 `books_enrich_dispatch` | (0024) | 없음 | ISBN이 생기는 순간(INSERT 또는 null→값 UPDATE, ARCHIVED·완료 제외) vault `outbox_function_url`의 `/send-push`를 `/enrich-book`으로 바꿔 `net.http_post`(body `{bookId}`, 헤더 `x-outbox-secret`·`Authorization`). 값이 없거나 주소가 안 맞으면 조용히 건너뜀, 실패는 경고만 |
 | `mark_read_separately(p_book_id bigint, p_finished_on date default null)` | 1 | 안 읽은 active (보유자 제외) | T18 |
 | `update_book_info(p_book_id bigint, p_title text, p_author text, p_publisher text, p_cover_url text)` | 1 | 주인 | 제목·저자·출판사·표지 수정 (isbn·kdc는 못 고침). 앞뒤 공백 제거 후 검증: 제목 1~200자, 저자·출판사 100자 이하, 표지는 `https://`로 시작·500자 이하 (빈칸은 null). 어긋나면 `error.badBookInfo`, ARCHIVED → `error.archived`, 주인 아님 → `error.notOwner`. 바뀐 칸이 없으면 UPDATE·이벤트 없이 끝, 있으면 이벤트 EDIT (`changes: {칸: {before, after}}`) |
 | `fill_book_info(p_book_id bigint, p_isbn text, p_publisher text, p_cover_url text)` | 1 | 주인 | 직접 입력해서 ISBN 없는 책에 검색 결과의 ISBN·출판사·표지를 채움 (2026-12-23). 제목·저자는 그대로, 빈 출판사·표지는 원래 값 유지. ISBN 13자리 숫자 필수, 표지 `https://`·500자 이하 → 어긋나면 `error.badBookInfo`. 이미 ISBN 있음 → `error.hasIsbn`, ARCHIVED → `error.archived`, 주인 아님 → `error.notOwner`. 이벤트 EDIT (`changes.isbn` 포함) |
@@ -370,8 +378,8 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 ## 9. 외부 데이터 흐름 (확정 API)
 1. 등록 화면 검색 → Edge Function `book-search` `find` 모드 → 정보나루·국중도를 제목·저자로 동시에 검색해 하나의 목록으로 합침 (키는 서버에만, 응답에 `raw` 없음)
 2. 사용자가 고르면 `register_book` (즉시 완료)
-3. books INSERT → Database Webhook → `enrich-book`: 정보나루 상세(+키워드) → 부족하면 국중도 ISBN 서지로 보완 → `kdc_code`, `book_genres`, `book_keywords(library)`, `enriched_at`
-4. 실패 시 `enriched_at` null 유지 → 하루 한 번 재시도
+3. books에 ISBN이 생기면(INSERT 또는 null→값 UPDATE) 트리거 `books_enrich_dispatch`(0024)가 pg_net으로 `enrich-book` 호출 (Database Webhook 아님) → `claim_book_enrichment` → 외부 호출 → `save_book_enrichment`/`fail_book_enrichment`: 정보나루 상세(+키워드) → 부족하면 국중도 ISBN 서지로 보완 → `kdc_code`, `book_genres`, `book_keywords(library)`, `enriched_at`
+4. 실패 시 `enriched_at` null 유지 → 하루 한 번(03:30 UTC) `retry_book_enrichment`가 재시도, 최대 30회. 쪽수·키워드만 얻고 KDC가 없으면 저장하되 완료로 안 쳐서 계속 재시도
 5. 검색 결과에 없으면 직접 입력 (제목·저자), 장르 "미분류", 주인이 KDC 류를 직접 고를 수 있음
 - 정확한 응답 필드명은 0단계에서 실제 호출로 확인 후 이 절을 갱신.
 

@@ -417,6 +417,8 @@ export const ko = {
   'book.chip.next': '받을 차례',
   'book.chip.wait': '대기 {n}',
   'book.readers': '읽은 사람',
+  'book.genre': '장르',
+  'book.everyoneRead': '🏅 모두 완독',
   'book.readers.none': '아직 없어요',
   'book.readSeparately': '따로 읽음',
   'book.log': '지난 기록',

@@ -89,14 +89,14 @@ isOneToOne: false
                   ]
                 },"books": {
                   Row: {
-                    "author": string | null,"cover_url": string | null,"created_at": string,"created_by": string,"description": string | null,"enriched_at": string | null,"holder_id": string,"id": number,"isbn": string | null,"kdc_code": string | null,"metadata_raw": Json | null,"metadata_source": string | null,"owner_id": string,"page_count": number | null,"pass_to_id": string | null,"pub_date": string | null,"publisher": string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at": string
+                    "author": string | null,"cover_url": string | null,"created_at": string,"created_by": string,"description": string | null,"enrich_attempts": number,"enrich_last_error": string | null,"enrich_tried_at": string | null,"enriched_at": string | null,"holder_id": string,"id": number,"isbn": string | null,"kdc_code": string | null,"metadata_raw": Json | null,"metadata_source": string | null,"owner_id": string,"page_count": number | null,"pass_to_id": string | null,"pub_date": string | null,"publisher": string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"enriched_at"?: string | null,"holder_id": string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id": string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at"?: string
+                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"enrich_attempts"?: number,"enrich_last_error"?: string | null,"enrich_tried_at"?: string | null,"enriched_at"?: string | null,"holder_id": string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id": string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"enriched_at"?: string | null,"holder_id"?: string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id"?: string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status"?: Database["public"]['Enums']["book_status"],"title"?: string,"updated_at"?: string
+                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"enrich_attempts"?: number,"enrich_last_error"?: string | null,"enrich_tried_at"?: string | null,"enriched_at"?: string | null,"holder_id"?: string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id"?: string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status"?: Database["public"]['Enums']["book_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -383,7 +383,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "_dispatch_outbox":
+            "_dispatch_enrich":
+{ Args: { "p_book_id": number }; Returns: undefined
+                           },
+"_dispatch_outbox":
 { Args: { "p_id": number }; Returns: undefined
                            },
 "_enqueue_push":
@@ -399,6 +402,9 @@ isOneToOne: false
 "created_at": string,
 "created_by": string,
 "description": string | null,
+"enrich_attempts": number,
+"enrich_last_error": string | null,
+"enrich_tried_at": string | null,
 "enriched_at": string | null,
 "holder_id": string,
 "id": number,
@@ -450,6 +456,9 @@ isOneToOne: false
 "cancel_request":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
+"claim_book_enrichment":
+{ Args: { "p_book_id": number }; Returns: string
+                           },
 "claim_outbox":
 { Args: { "p_id": number }; Returns: {
               "attempts": number,
@@ -472,6 +481,9 @@ isOneToOne: false
       } },
 "clear_shipping":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"fail_book_enrichment":
+{ Args: { "p_book_id": number,"p_error": string }; Returns: undefined
                            },
 "fill_book_info":
 { Args: { "p_book_id": number,"p_cover_url": string,"p_isbn": string,"p_publisher": string }; Returns: undefined
@@ -515,8 +527,14 @@ isOneToOne: false
 "request_book":
 { Args: { "p_book_id": number }; Returns: undefined
                            },
+"retry_book_enrichment":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "retry_outbox":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"save_book_enrichment":
+{ Args: { "p_book_id": number,"p_kdc": string,"p_keywords": Json,"p_page_count": number,"p_raw": Json,"p_source": string }; Returns: undefined
                            },
 "save_push_subscription":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_user_agent": string }; Returns: number

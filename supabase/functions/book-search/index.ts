@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { CORS, json } from '../_shared/http.ts'
+import { getJson } from '../_shared/fetch-json.ts'
 import { findBooks } from '../_shared/book-find.ts'
 import { parseBookSearchRequest } from '../_shared/book-search-request.ts'
 import {
@@ -15,24 +16,6 @@ import {
 // 문서(data4library.kr/apiUtilization)의 예시 주소가 http 이다.
 const D4L = 'http://data4library.kr/api'
 const NL = 'https://www.nl.go.kr/seoji/SearchApi.do'
-
-type Fetched = { ok: true; raw: unknown } | { ok: false; detail: string }
-
-// URL(키 포함)은 응답·로그에 절대 넣지 않는다.
-async function getJson(url: URL): Promise<Fetched> {
-  let res: Response
-  try {
-    res = await fetch(url, { signal: AbortSignal.timeout(8000) })
-  } catch (e) {
-    return { ok: false, detail: e instanceof DOMException && e.name === 'TimeoutError' ? 'timeout' : 'network' }
-  }
-  if (!res.ok) return { ok: false, detail: `http_${res.status}` }
-  try {
-    return { ok: true, raw: await res.json() }
-  } catch {
-    return { ok: false, detail: 'invalid_json' }
-  }
-}
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === 'OPTIONS') return new Response('ok', { status: 200, headers: CORS })

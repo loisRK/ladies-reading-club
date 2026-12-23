@@ -18,7 +18,7 @@ const mk = (o: Opts): LibraryBook => {
     author: null,
     publisher: null,
     coverUrl: null,
-    pageCount: null,
+    pageCount: null, kdcCode: null,
     createdAt: '2026-12-01T00:00:00Z',
     state: {
       book: { status: o.status, owner: 'bori', holder: o.holder ?? 'bori', passTo: o.passTo ?? null, isbn: null },
