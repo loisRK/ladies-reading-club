@@ -33,7 +33,8 @@ begin
     headers := jsonb_build_object(
                  'Content-Type',    'application/json',
                  'Authorization',   'Bearer ' || v_auth,
-                 'x-outbox-secret', v_secret)
+                 'x-outbox-secret', v_secret),
+    timeout_milliseconds := 20000
   );
 end $$;
 revoke execute on function public._dispatch_enrich(bigint) from public, anon, authenticated;

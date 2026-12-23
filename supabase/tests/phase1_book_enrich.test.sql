@@ -2,7 +2,7 @@
 begin;
 -- 시드의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
 truncate public.books restart identity cascade;
-select plan(42);
+select plan(43);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000e1', 'bori.enrich@example.com', '{"full_name":"보리"}'),
@@ -34,6 +34,8 @@ select is((select (convert_from(body, 'utf8')::jsonb->>'bookId')::bigint from ne
           (select id from public.books where isbn = '9788982819278'), 'body 에 bookId');
 select is((select headers->>'x-outbox-secret' from net.http_request_queue where id > (select m from qm)),
           'test-outbox-secret', '헤더 x-outbox-secret');
+select is((select timeout_milliseconds from net.http_request_queue where id > (select m from qm)),
+          20000, '호출 시간 제한 20초');
 
 -- 5. ISBN null INSERT → 0건
 select pg_temp.mark();

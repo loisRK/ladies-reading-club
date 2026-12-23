@@ -39,17 +39,16 @@ supabase db push --linked --yes
   select jobname, schedule from cron.job where jobname = 'book-enrich-retry';
   ```
   - 트리거 1행, 크론 1행이 나와야 한다. 크론 주기는 `30 3 * * *` (매일 03:30, pg_cron 기준 시각).
-- 이 마이그레이션이 하는 일: `books` 등록 시 수집 트리거(`books_enrich_dispatch`), 수집 결과 저장 함수, 실패 건 재시도 함수 `retry_book_enrichment()`, 재시도 크론(`book-enrich-retry`), 장르 연결 테이블 `book_genres`.
-- 되돌리기 (Lois 확인 후 실행): SQL Editor에서 아래를 순서대로 실행한다. 데이터 테이블은 건드리지 않는다.
+- 이 마이그레이션이 하는 일: `books` 등록 시 수집 트리거(`books_enrich_dispatch`), 수집 결과 저장 함수, 실패 건 재시도 함수 `retry_book_enrichment()`, 재시도 크론(`book-enrich-retry`), `books`에 수집 상태 컬럼 3개. (장르 연결 테이블 `book_genres`는 0005부터 있던 것을 쓴다.)
+- 되돌리기 (Lois 확인 후 실행): **수집만 끈다.** SQL Editor에서 아래를 실행한다. 컬럼·함수는 해롭지 않으니 그대로 둔다.
   ```sql
   select cron.unschedule('book-enrich-retry');
   drop trigger if exists books_enrich_dispatch on public.books;
   ```
-  이후 필요하면 마이그레이션 기록만 되돌린다.
+  필요하면 함수도 내린다 (트리거를 먼저 drop 한 뒤에). 트리거가 남은 채 함수를 내리면 새 책 등록 때 호출이 실패한다.
   ```bash
-  supabase migration repair --status reverted 20261223000005 --linked
+  supabase functions delete enrich-book --linked
   ```
-  트리거를 drop 한 뒤에야 1단계 함수를 되돌린다. 트리거가 남은 채 함수를 내리면 새 책 등록 때 호출이 실패한다.
 
 ## 3. 기존 책 채우기 (Lois 확인 후 실행)
 2단계 이전에 등록된 책은 트리거가 돌지 않았으므로 한 번 채운다. 재시도 함수를 그대로 쓴다.

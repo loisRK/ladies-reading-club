@@ -88,3 +88,14 @@ Deno.test('신간: 정보나루 빈 결과 + 국중도 신간이면 kdc null, �
   assertEquals(calls.saved[0].kdc, null)
   assertEquals(calls.saved[0].pageCount, 420)
 })
+
+Deno.test('claim 뒤 save가 던지면 fail(internal) 한 번 기록하고 다시 던진다', async () => {
+  const { deps, calls } = fake({
+    nl: async () => ({ ok: true, raw: await fx('real-nl-isbn-demian.json') }) as Fetched,
+    save: () => Promise.reject(new Error('boom')),
+  })
+  let thrown = false
+  try { await runEnrichment(3, deps) } catch { thrown = true }
+  assert(thrown)
+  assertEquals(calls.failed, ['internal'])
+})

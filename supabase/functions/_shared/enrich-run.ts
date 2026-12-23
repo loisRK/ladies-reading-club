@@ -39,34 +39,39 @@ export async function runEnrichment(id: number, deps: EnrichDeps): Promise<'skip
   if (!isbn) return 'skipped'
   const isbn13 = isbn.length === 10 ? isbn10to13(isbn) : isbn
 
-  const [detail, kw, nl] = await Promise.all([
-    deps.d4lDetail(isbn13).then((r) => checked(r, detectUpstreamError)),
-    deps.d4lKeywords(isbn13).then((r) => checked(r, detectUpstreamError)),
-    deps.nl(isbn).then((r) => checked(r, detectNlError)),
-  ])
+  try {
+    const [detail, kw, nl] = await Promise.all([
+      deps.d4lDetail(isbn13).then((r) => checked(r, detectUpstreamError)),
+      deps.d4lKeywords(isbn13).then((r) => checked(r, detectUpstreamError)),
+      deps.nl(isbn).then((r) => checked(r, detectNlError)),
+    ])
 
-  if (!detail.ok && !kw.ok && !nl.ok) {
-    await deps.fail(id, [label('d4l', detail), label('kw', kw), label('nl', nl)].join(','))
-    return 'failed'
+    if (!detail.ok && !kw.ok && !nl.ok) {
+      await deps.fail(id, [label('d4l', detail), label('kw', kw), label('nl', nl)].join(','))
+      return 'failed'
+    }
+
+    const merged = mergeEnrichment({
+      d4l: detail.ok ? normalizeDetail(detail.raw) : null,
+      keywords: kw.ok ? normalizeKeywords(kw.raw) : null,
+      nl: nl.ok ? normalizeNl(nl.raw) : null,
+    })
+    const raw: Record<string, unknown> = {}
+    if (detail.ok) raw.d4l_detail = scrubSecrets(detail.raw)
+    if (kw.ok) raw.d4l_keywords = scrubSecrets(kw.raw)
+    if (nl.ok) raw.nl = scrubSecrets(nl.raw)
+
+    await deps.save({
+      id,
+      kdc: merged.kdc,
+      pageCount: merged.pageCount,
+      keywords: merged.keywords,
+      raw,
+      source: merged.source,
+    })
+    return 'saved'
+  } catch (e) {
+    await deps.fail(id, 'internal').catch(() => {})
+    throw e
   }
-
-  const merged = mergeEnrichment({
-    d4l: detail.ok ? normalizeDetail(detail.raw) : null,
-    keywords: kw.ok ? normalizeKeywords(kw.raw) : null,
-    nl: nl.ok ? normalizeNl(nl.raw) : null,
-  })
-  const raw: Record<string, unknown> = {}
-  if (detail.ok) raw.d4l_detail = scrubSecrets(detail.raw)
-  if (kw.ok) raw.d4l_keywords = scrubSecrets(kw.raw)
-  if (nl.ok) raw.nl = scrubSecrets(nl.raw)
-
-  await deps.save({
-    id,
-    kdc: merged.kdc,
-    pageCount: merged.pageCount,
-    keywords: merged.keywords,
-    raw,
-    source: merged.source,
-  })
-  return 'saved'
 }
