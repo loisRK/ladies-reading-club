@@ -375,6 +375,7 @@ export const ko = {
   'shelf.note.mine': '내 책이에요',
   'shelf.total': '모임 책 {n}권',
   'register.title': '책 등록',
+  'register.lead': '제목 몇 글자만 쳐 보세요 (예: "모순", "빛", "바다")',
   'register.hint': '제목이나 저자를 쳐 보세요',
   'register.searchLabel': '제목이나 저자',
   'register.searching': '찾는 중이에요',

@@ -377,6 +377,7 @@ export const en: Record<MessageKey, string> = {
   'shelf.note.mine': 'My book',
   'shelf.total': '{n} books in the club',
   'register.title': 'Add a book',
+  'register.lead': 'Type part of the title (try "모순", "빛", "바다")',
   'register.hint': 'Type a title or author',
   'register.searchLabel': 'Title or author',
   'register.searching': 'Searching…',

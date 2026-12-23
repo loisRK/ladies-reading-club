@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { BookActions } from '../components/BookActions'
 import { Avatar } from '../components/Avatar'
+import { BackIconButton } from '../components/BackIconButton'
 import { BookCover } from '../components/BookCover'
 import { StatusBadge } from '../components/StatusBadge'
 import { OfflineBanner } from '../components/OfflineBanner'
@@ -23,11 +24,7 @@ function BackBar() {
   // 처음 연 화면이면 되돌아갈 곳이 없으니 책장으로.
   const back = () => (location.key === 'default' ? navigate('/shelf') : navigate(-1))
   return (
-    <button type="button" onClick={back} aria-label={t('book.back')} className="-ml-2 grid size-11 place-items-center self-start rounded-full bg-indigo-2">
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
-    </button>
+    <BackIconButton onClick={back} />
   )
 }
 
