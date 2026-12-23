@@ -22,10 +22,10 @@ describe('availableActions 표 (db-schema 5장 + 스펙)', () => {
   it('보유자 READING → 다 읽었어요', () => {
     expect(act(mk('READING', { holder: '모모', readers: ['보리'] }), '모모').primary).toEqual(['finish'])
   })
-  it('주인이 READ_NOW로 읽는 중 → finish, more에 edit·archive', () => {
+  it('주인이 READ_NOW로 읽는 중 → finish, more에 edit (삭제는 정보 수정 안에)', () => {
     const v = act(mk('READING'), '보리')
     expect(v.primary).toEqual(['finish'])
-    expect(v.more).toEqual(['edit', 'archive'])
+    expect(v.more).toEqual(['edit'])
   })
   it('보유자 READY_TO_PASS → [보냈어요] + 안내 toSend', () => {
     const v = act(mk('READY_TO_PASS', { holder: '모모', passTo: '두부', queue: ['두부'], readers: ['모모'] }), '모모')
@@ -79,13 +79,13 @@ describe('availableActions 표 (db-schema 5장 + 스펙)', () => {
   it('LEND_FIRST로 AT_HOME인 책의 주인 → request (T8b)', () => {
     const v = act(mk('AT_HOME'), '보리')
     expect(v.primary).toEqual(['request'])
-    expect(v.more).toEqual(['edit', 'archive'])
+    expect(v.more).toEqual(['edit'])
   })
   it('이미 읽은 멤버 → 버튼 없음, readDone', () => {
     expect(act(mk('AT_HOME', { readers: ['보리', '모모'] }), '모모')).toMatchObject({ primary: [], more: [], note: 'readDone' })
   })
   it('직접 입력해서 ISBN 없는 책: 주인 more에 findInfo (edit 바로 뒤), 남은 없음', () => {
-    expect(act(mk('READING', { isbn: null }), '보리').more).toEqual(['edit', 'findInfo', 'archive'])
+    expect(act(mk('READING', { isbn: null }), '보리').more).toEqual(['edit', 'findInfo'])
     expect(act(mk('READING', { isbn: null, holder: '모모', owner: '보리' }), '모모').more).not.toContain('findInfo')
     expect(act(mk('ARCHIVED', { isbn: null }), '보리').more).toEqual([])
   })

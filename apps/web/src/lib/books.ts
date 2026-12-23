@@ -37,6 +37,10 @@ export function updateBookInfo(id: number, i: BookInfoInput): Promise<void> {
   )
 }
 
+/** 주인이 지금 가진 사람을 바로잡는다 (배송 중이 아닐 때). */
+export const setBookHolder = (id: number, holder: string, done: boolean): Promise<void> =>
+  run(() => callRpc('set_book_holder', { p_book_id: id, p_holder_id: holder, p_holder_done: done }))
+
 /** 직접 입력한 책에 검색 결과의 ISBN·출판사·표지를 채운다 (주인만, ISBN 없는 책만). */
 export const fillBookInfo = (id: number, f: { isbn13: string; publisher: string | null; coverUrl: string | null }): Promise<void> =>
   run(() =>
@@ -49,7 +53,13 @@ export const fillBookInfo = (id: number, f: { isbn13: string; publisher: string 
     }),
   )
 
-export function registerBook(i: RegisterInfoInput, owner: string, mode: RegisterMode): Promise<number> {
+/** holder: 주인 말고 다른 멤버가 지금 갖고 있을 때만 (그 사람이 다 읽었는지 함께). */
+export function registerBook(
+  i: RegisterInfoInput,
+  owner: string,
+  mode: RegisterMode,
+  holder?: { holder: string; done: boolean },
+): Promise<number> {
   const n = normalizeRegisterInfo(i)
   // gen types 는 null 을 적지 않지만 SQL 은 null 을 받는다.
   return guard(() =>
@@ -61,6 +71,7 @@ export function registerBook(i: RegisterInfoInput, owner: string, mode: Register
       p_isbn: n.isbn as string,
       p_owner_id: owner,
       p_mode: mode,
+      ...(holder ? { p_holder_id: holder.holder, p_holder_done: holder.done } : {}),
     }),
   )
 }

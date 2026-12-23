@@ -510,7 +510,7 @@ isOneToOne: false
 { Args: { "p_book_id": number }; Returns: undefined
                            },
 "register_book":
-{ Args: { "p_author": string,"p_cover_url": string,"p_isbn": string,"p_mode": Database["public"]['Enums']["register_mode"],"p_owner_id": string,"p_publisher": string,"p_title": string }; Returns: number
+{ Args: { "p_author": string,"p_cover_url": string,"p_holder_done"?: boolean,"p_holder_id"?: string,"p_isbn": string,"p_mode": Database["public"]['Enums']["register_mode"],"p_owner_id": string,"p_publisher": string,"p_title": string }; Returns: number
                            },
 "request_book":
 { Args: { "p_book_id": number }; Returns: undefined
@@ -523,6 +523,9 @@ isOneToOne: false
                            },
 "save_shipping":
 { Args: { "p_address": string,"p_address_detail": string,"p_phone": string,"p_recipient_name": string }; Returns: undefined
+                           },
+"set_book_holder":
+{ Args: { "p_book_id": number,"p_holder_done": boolean,"p_holder_id": string }; Returns: undefined
                            },
 "update_book_info":
 { Args: { "p_author": string,"p_book_id": number,"p_cover_url": string,"p_publisher": string,"p_title": string }; Returns: undefined

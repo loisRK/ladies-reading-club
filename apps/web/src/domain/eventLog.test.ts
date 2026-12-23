@@ -30,6 +30,12 @@ describe('eventSentence', () => {
     expect(s.vars).toEqual({ actor: '두부', from: '모모', to: '두부', actorSubj: '두부가', toSubj: '두부가' })
   })
 
+  it('FORCE_TRANSFER: 가진 사람 바꿈, to 가 새로 가진 사람', () => {
+    const s = eventSentence(ev('FORCE_TRANSFER', { to_id: 'b' }), name)
+    expect(s.key).toBe('event.FORCE_TRANSFER')
+    expect(s.vars.to).toBe('모모')
+  })
+
   it('REGISTER: to 가 주인', () => {
     expect(eventSentence(ev('REGISTER', { to_id: 'b' }), name).vars.to).toBe('모모')
   })

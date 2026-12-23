@@ -12,6 +12,10 @@ const h = vi.hoisted(() => ({
   reclaimBook: vi.fn(), markReadSeparately: vi.fn(), archiveBook: vi.fn(), updateBookInfo: vi.fn(),
 }))
 vi.mock('../lib/books', () => h)
+// 정보 수정 칸(BookInfoForm)이 책 목록·내 정보를 읽는다
+const lm = vi.hoisted(() => ({ fetchLibrary: vi.fn(), fetchMe: vi.fn() }))
+vi.mock('../lib/library', async (orig) => ({ ...(await orig<typeof import('../lib/library')>()), fetchLibrary: lm.fetchLibrary }))
+vi.mock('../lib/members', async (orig) => ({ ...(await orig<typeof import('../lib/members')>()), fetchMe: lm.fetchMe }))
 
 const { BookActions } = await import('./BookActions')
 const { RpcError } = await import('../lib/rpc')
@@ -58,6 +62,8 @@ const click = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 
 beforeEach(() => {
   for (const f of Object.values(h)) f.mockReset().mockResolvedValue(undefined)
+  lm.fetchLibrary.mockReset().mockResolvedValue({ books: [], byId: new Map(), name: () => null, activeMembers: [] })
+  lm.fetchMe.mockReset().mockResolvedValue({ id: 'bori', displayName: '보리', role: 'member', status: 'active', onboardedAt: 'x', pushTestedAt: null })
 })
 
 describe('BookActions', () => {
@@ -131,14 +137,15 @@ describe('BookActions', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: t('book.action.request') })).toBeEnabled())
   })
 
-  it('archive 는 더보기 안, 2단계 확인 뒤 성공하면 /shelf', async () => {
+  it('삭제는 더보기 → 책 정보 수정 안, 2단계 확인 뒤 성공하면 /shelf', async () => {
     setup(book({ id: 1 }), 'bori')
-    expect(screen.queryByRole('button', { name: t('book.action.archive') })).toBeNull()
     click(t('book.action.more'))
-    click(t('book.action.archive'))
+    expect(screen.queryByRole('button', { name: t('book.action.archive') })).toBeNull()
+    click(t('book.action.edit'))
+    click(t('book.delete'))
     expect(h.archiveBook).not.toHaveBeenCalled()
-    expect(screen.getByText(t('book.action.archiveAsk'))).toBeInTheDocument()
-    click(t('book.action.archiveConfirm'))
+    expect(screen.getByText(t('book.deleteAsk'))).toBeInTheDocument()
+    click(t('book.deleteConfirm'))
     await waitFor(() => expect(h.archiveBook).toHaveBeenCalledWith(1))
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/shelf'))
   })

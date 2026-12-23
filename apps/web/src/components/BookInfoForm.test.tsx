@@ -4,28 +4,50 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LibraryBook } from '../domain/library'
 import { t } from '../i18n'
 
-const h = vi.hoisted(() => ({ updateBookInfo: vi.fn() }))
-vi.mock('../lib/books', () => h)
+const h = vi.hoisted(() => ({ updateBookInfo: vi.fn(), setBookHolder: vi.fn(), archiveBook: vi.fn(), fetchLibrary: vi.fn(), fetchMe: vi.fn(), navigate: vi.fn() }))
+vi.mock('../lib/members', async (orig) => ({ ...(await orig<typeof import('../lib/members')>()), fetchMe: h.fetchMe }))
+vi.mock('../lib/books', () => ({ updateBookInfo: h.updateBookInfo, setBookHolder: h.setBookHolder, archiveBook: h.archiveBook }))
+vi.mock('../lib/library', async (orig) => ({ ...(await orig<typeof import('../lib/library')>()), fetchLibrary: h.fetchLibrary }))
+vi.mock('react-router', async (orig) => ({ ...(await orig<typeof import('react-router')>()), useNavigate: () => h.navigate }))
 const { BookInfoForm } = await import('./BookInfoForm')
+const { within } = await import('@testing-library/react')
 
-const lb = {
-  id: 7, title: '궤도', author: '김초엽', publisher: '허블', coverUrl: 'https://x.test/c.jpg',
-  createdAt: '', reads: [], state: {},
-} as unknown as LibraryBook
+type St = LibraryBook['state']
+const mkBook = (state: Partial<St['book']> = {}, extra: Partial<St> = {}): LibraryBook =>
+  ({
+    id: 7, title: '궤도', author: '김초엽', publisher: '허블', coverUrl: 'https://x.test/c.jpg',
+    createdAt: '', reads: [],
+    state: {
+      book: { status: 'AT_HOME', owner: 'bori', holder: 'bori', passTo: null, isbn: null, ...state },
+      queue: [], readers: { bori: 'CIRCULATION' }, otherBooks: [], ...extra,
+    },
+  }) as unknown as LibraryBook
+const lb = mkBook()
 
-function setup() {
+function setup(book: LibraryBook = lb) {
   const onDone = vi.fn()
   const onCancel = vi.fn()
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <BookInfoForm book={lb} onDone={onDone} onCancel={onCancel} />
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <BookInfoForm book={book} onDone={onDone} onCancel={onCancel} />
     </QueryClientProvider>,
   )
   return { onDone, onCancel }
 }
+const holderGroup = () => screen.findByRole('radiogroup', { name: t('holder.label') })
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
-beforeEach(() => h.updateBookInfo.mockReset().mockResolvedValue(undefined))
+beforeEach(() => {
+  h.updateBookInfo.mockReset().mockResolvedValue(undefined)
+  h.setBookHolder.mockReset().mockResolvedValue(undefined)
+  h.archiveBook.mockReset().mockResolvedValue(undefined)
+  h.navigate.mockReset()
+  h.fetchMe.mockReset().mockResolvedValue({ id: 'bori', displayName: '보리', role: 'member', status: 'active', onboardedAt: 'x', pushTestedAt: null })
+  h.fetchLibrary.mockReset().mockResolvedValue({
+    books: [], byId: new Map(), name: () => null,
+    activeMembers: [{ id: 'bori', name: '보리' }, { id: 'momo', name: '모모' }, { id: 'dubu', name: '두부' }],
+  })
+})
 
 describe('BookInfoForm', () => {
   it('기존 값을 채워 보여 준다', () => {
@@ -66,5 +88,49 @@ describe('BookInfoForm', () => {
     expect(h.updateBookInfo).toHaveBeenCalledWith(7, {
       title: '새 제목', author: null, publisher: '허블', coverUrl: 'https://x.test/c.jpg',
     })
+  })
+
+  it('holder-change: 가진 사람을 모모(다 읽음)로 바꾸면 setBookHolder, 정보가 그대로면 updateBookInfo 안 부름', async () => {
+    const { onDone } = setup()
+    const g = await holderGroup()
+    expect(within(g).getByRole('radio', { name: t('register.ownerMe') })).toBeChecked()
+    fireEvent.click(within(g).getByRole('radio', { name: '모모' }))
+    fireEvent.click(screen.getByRole('radio', { name: t('holder.done') }))
+    fireEvent.click(screen.getByRole('button', { name: t('bookInfo.save') }))
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(h.setBookHolder).toHaveBeenCalledWith(7, 'momo', true)
+    expect(h.updateBookInfo).not.toHaveBeenCalled()
+  })
+
+  it('holder-reading: 읽는 중으로 고르면 done=false', async () => {
+    setup()
+    fireEvent.click(within(await holderGroup()).getByRole('radio', { name: '모모' }))
+    fireEvent.click(screen.getByRole('radio', { name: t('holder.reading') }))
+    fireEvent.click(screen.getByRole('button', { name: t('bookInfo.save') }))
+    await waitFor(() => expect(h.setBookHolder).toHaveBeenCalledWith(7, 'momo', false))
+  })
+
+  it('holder-no-passTo: 받을 차례인 사람은 고를 수 없다', async () => {
+    setup(mkBook({ status: 'READY_TO_PASS', passTo: 'dubu' }, { queue: ['dubu'] }))
+    const g = await holderGroup()
+    expect(within(g).queryByRole('radio', { name: '두부' })).toBeNull()
+  })
+
+  it('holder-hidden-in-transit: 배송 중이면 가진 사람·삭제 칸이 없다', async () => {
+    setup(mkBook({ status: 'IN_TRANSIT', holder: 'momo', passTo: 'dubu' }, { queue: ['dubu'] }))
+    await screen.findByLabelText(t('bookInfo.title'))
+    await waitFor(() => expect(h.fetchLibrary).toHaveBeenCalled())
+    expect(screen.queryByRole('radiogroup', { name: t('holder.label') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('book.delete') })).toBeNull()
+  })
+
+  it('delete: 확인 후 archiveBook, 책장으로', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: t('book.delete') }))
+    expect(screen.getByText(t('book.deleteAsk'))).toBeInTheDocument()
+    expect(h.archiveBook).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: t('book.deleteConfirm') }))
+    await waitFor(() => expect(h.archiveBook).toHaveBeenCalledWith(7))
+    expect(h.navigate).toHaveBeenCalledWith('/shelf')
   })
 })

@@ -15,7 +15,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_INPUT = join(ROOT, 'apps/web/src/domain/scenarios/book-transitions.json')
 const DEFAULT_OUT = join(ROOT, 'supabase/tests/scenarios')
 
-const ACTIONS = ['register', 'request', 'cancel', 'finish', 'reclaim', 'send', 'receive', 'separate', 'updateFinished', 'archive']
+const ACTIONS = ['register', 'request', 'cancel', 'finish', 'reclaim', 'send', 'receive', 'separate', 'updateFinished', 'archive', 'setHolder']
 
 /** 가상 닉네임 → 고정 uuid (보리=b001 … 밤톨=b005). */
 const MEMBER_IDS = new Map(
@@ -123,7 +123,7 @@ function callSql(s, ids) {
   const date = (d) => (d === undefined ? '' : `, date ${lit(d)}`)
   switch (action.type) {
     case 'register':
-      return `select set_config('scn.book', public.register_book(${lit(isbnOf(s.id, action.isbn))}, ${lit(action.title)}, null, null, null, ${lit(memberId(action.owner))}, ${lit(action.mode)})::text, true)`
+      return `select set_config('scn.book', public.register_book(${lit(isbnOf(s.id, action.isbn))}, ${lit(action.title)}, null, null, null, ${lit(memberId(action.owner))}, ${lit(action.mode)}${action.holder === undefined ? '' : `, ${lit(memberId(action.holder))}::uuid, ${action.holderDone === true}`})::text, true)`
     case 'request':
       return `select public.request_book(${ids.self})`
     case 'cancel':
@@ -143,6 +143,8 @@ function callSql(s, ids) {
       return `select public.update_finished_at(${ids.self}${date(action.finishedOn)})`
     case 'archive':
       return `select public.archive_book(${ids.self})`
+    case 'setHolder':
+      return `select public.set_book_holder(${ids.self}, ${lit(memberId(action.holder))}::uuid, ${action.holderDone === true})`
     default:
       throw new Error(`모르는 행동: ${action.type}`)
   }
