@@ -89,6 +89,12 @@ describe('BookDetail', () => {
     expect(await screen.findByText(t('book.status.READING.line', { holder: '콩이' }))).toBeInTheDocument()
   })
 
+  it('상태 줄 이모지는 한 번만', async () => {
+    setup('/books/1')
+    const line = await screen.findByTestId('status-line')
+    expect(line.textContent?.match(/📖/gu)?.length).toBe(1)
+  })
+
   it('READY_TO_PASS 상태 줄과 보내 달라는 안내', async () => {
     setup('/books/2')
     expect(await screen.findByText(t('book.status.READY_TO_PASS.line', { holder: '보리', to: '두부' }))).toBeInTheDocument()
@@ -163,7 +169,7 @@ describe('BookDetail', () => {
     const lang = vi.spyOn(navigator, 'language', 'get').mockReturnValue('ko-KR')
     setup('/books/3')
     try {
-      expect(await screen.findByText('📚 밤톨이 보관 중')).toBeInTheDocument()
+      expect(await screen.findByText('밤톨이 보관 중')).toBeInTheDocument()
     } finally {
       lang.mockRestore()
     }
