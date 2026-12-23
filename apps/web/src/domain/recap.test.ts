@@ -8,7 +8,7 @@ const mk = (id: number, reads: [string, string][]): LibraryBook => ({
   author: null,
   publisher: null,
   coverUrl: null,
-  pageCount: null,
+  pageCount: null, kdcCode: null,
   createdAt: '2026-01-01T00:00:00Z',
   state: { book: { status: 'AT_HOME', owner: 'bori', holder: 'bori', passTo: null, isbn: null }, queue: [], readers: {}, otherBooks: [] },
   reads: reads.map(([member, finishedAt]): ReadInfo => ({ member, via: 'CIRCULATION', finishedAt })),

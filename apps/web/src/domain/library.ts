@@ -23,6 +23,7 @@ export type LibraryBook = {
   publisher: string | null
   coverUrl: string | null
   pageCount: number | null
+  kdcCode: string | null
   createdAt: string
   state: BookState
   /** finishedAt 오름차순 */
@@ -84,6 +85,7 @@ export function buildLibrary(rows: LibraryRows): Library {
         publisher: b.publisher,
         coverUrl: b.cover_url,
         pageCount: b.page_count,
+        kdcCode: b.kdc_code,
         createdAt: b.created_at,
         state: { ...base, otherBooks },
         reads: [...(reads.get(b.id) ?? [])]

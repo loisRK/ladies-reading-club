@@ -8,15 +8,17 @@ import { StatusBadge } from '../components/StatusBadge'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { Button, Note } from '../components/ui'
 import { availableActions } from '../domain/actions'
+import { everyoneRead } from '../domain/completion'
 import { eventSentence } from '../domain/eventLog'
+import { genreTags } from '../domain/genre'
 import { journeyChain, type ChainChip } from '../domain/journey'
 import type { LibraryBook } from '../domain/library'
 import { statusLineKey } from '../domain/shelf'
 import type { BookStatus, MemberId } from '../domain/types'
-import { t } from '../i18n'
+import { currentLocale, t } from '../i18n'
 import { withSubject } from '../i18n/particle'
 import { formatSeoulMonthDay } from '../lib/date'
-import { useBookEvents, useLibrary, useMe } from '../lib/queries'
+import { useBookEvents, useKdcClasses, useLibrary, useMe } from '../lib/queries'
 
 function BackBar() {
   const navigate = useNavigate()
@@ -103,6 +105,9 @@ function Detail({ book, me, name, members }: { book: LibraryBook; me: MemberId; 
   const { status, owner, holder, passTo } = book.state.book
   const chain = journeyChain(book)
   const note = availableActions(book.state, me).note
+  const kdc = useKdcClasses()
+  const genres = kdc.data ? genreTags(book.kdcCode, kdc.data, currentLocale()) : []
+  const done = everyoneRead(book.state.readers, members.map((m) => m.id))
   const readCount = members.filter((m) => Object.hasOwn(book.state.readers, m.id)).length
 
   return (
@@ -113,11 +118,19 @@ function Detail({ book, me, name, members }: { book: LibraryBook; me: MemberId; 
         <div className="drop-shadow-[0_24px_40px_color-mix(in_srgb,var(--magenta)_35%,transparent)]">
           <BookCover title={book.title} coverUrl={book.coverUrl} size="large" />
         </div>
+        {done && <span className="mt-4 rounded-pill bg-green px-3 py-1 text-xs font-extrabold text-ink-dark">{t('book.everyoneRead')}</span>}
         <h1 className="mt-5 text-[32px] leading-tight font-black tracking-tight">{book.title}</h1>
         <p className="mt-1 text-ink-2">
           {book.author && <>{book.author} · </>}
           <span>{owner === me ? t('book.ownerMine') : t('book.owner', { name: name(owner) })}</span>
         </p>
+        {genres.length > 0 && (
+          <ul aria-label={t('book.genre')} className="mt-3 flex flex-wrap justify-center gap-2">
+            {genres.map((g) => (
+              <li key={g} className="rounded-pill bg-indigo px-3 py-1 text-xs font-bold text-ink-2">{g}</li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div data-testid="status-line" className="flex items-center gap-3 rounded-[20px] bg-indigo px-[18px] py-4 font-bold">

@@ -419,6 +419,8 @@ export const en: Record<MessageKey, string> = {
   'book.chip.next': 'next',
   'book.chip.wait': 'waiting {n}',
   'book.readers': 'Read by',
+  'book.genre': 'Genre',
+  'book.everyoneRead': "🏅 Everyone's read it",
   'book.readers.none': 'No one yet',
   'book.readSeparately': 'read separately',
   'book.log': 'History',

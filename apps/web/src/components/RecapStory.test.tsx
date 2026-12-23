@@ -6,7 +6,7 @@ import { t } from '../i18n'
 import { RecapStory } from './RecapStory'
 
 const book = (id: number): LibraryBook => ({
-  id, title: `책${id}`, author: null, publisher: null, coverUrl: null, pageCount: null, createdAt: 'x',
+  id, title: `책${id}`, author: null, publisher: null, coverUrl: null, pageCount: null, kdcCode: null, createdAt: 'x',
   state: { book: { status: 'AT_HOME', owner: 'bori', holder: 'bori', passTo: null, isbn: null }, queue: [], readers: {}, otherBooks: [] },
   reads: [],
 })

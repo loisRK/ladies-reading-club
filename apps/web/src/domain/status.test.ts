@@ -5,7 +5,7 @@ import type { BookStatus, ReadVia } from './types'
 
 type Opts = { id: number; status?: BookStatus; owner?: string; holder?: string; passTo?: string | null; queue?: string[]; readers?: Record<string, ReadVia>; reads?: ReadInfo[] }
 const mk = (o: Opts): LibraryBook => ({
-  id: o.id, title: `책${o.id}`, author: null, publisher: null, coverUrl: null, pageCount: null, createdAt: 'x',
+  id: o.id, title: `책${o.id}`, author: null, publisher: null, coverUrl: null, pageCount: null, kdcCode: null, createdAt: 'x',
   state: {
     book: { status: o.status ?? 'AT_HOME', owner: o.owner ?? 'bori', holder: o.holder ?? o.owner ?? 'bori', passTo: o.passTo ?? null, isbn: null },
     queue: o.queue ?? [], readers: o.readers ?? {}, otherBooks: [],

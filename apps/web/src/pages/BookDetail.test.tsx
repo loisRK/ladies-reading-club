@@ -6,7 +6,8 @@ import { buildLibrary, type LibraryRows } from '../domain/library'
 import { t } from '../i18n'
 import { qk } from '../lib/queries'
 
-const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchBookEvents: vi.fn() }))
+const h = vi.hoisted(() => ({ fetchMe: vi.fn(), fetchLibrary: vi.fn(), fetchBookEvents: vi.fn(), fetchKdcClasses: vi.fn() }))
+vi.mock('../lib/kdc', () => ({ fetchKdcClasses: h.fetchKdcClasses }))
 vi.mock('../lib/members', async (orig) => ({ ...(await orig<typeof import('../lib/members')>()), fetchMe: h.fetchMe }))
 vi.mock('../lib/library', async (orig) => ({
   ...(await orig<typeof import('../lib/library')>()),
@@ -71,6 +72,12 @@ beforeEach(() => {
   h.fetchMe.mockReset().mockResolvedValue({ id: 'bori', displayName: '보리', role: 'member', status: 'active', onboardedAt: 'x', pushTestedAt: null })
   h.fetchLibrary.mockReset().mockResolvedValue(buildLibrary(rows()))
   h.fetchBookEvents.mockReset().mockResolvedValue([])
+  h.fetchKdcClasses.mockReset().mockResolvedValue(
+    new Map([
+      ['8', { ko: '문학', en: '문학' }],
+      ['81', { ko: '한국문학', en: '한국문학' }],
+    ]),
+  )
 })
 
 describe('BookDetail', () => {
@@ -221,5 +228,46 @@ describe('BookDetail', () => {
     setup('/books/1')
     await screen.findByText(t('book.ownerMine'))
     expect(screen.queryByText(t('register.done'))).toBeNull()
+  })
+
+  it('장르: kdc 가 있으면 칩으로, 없으면 목록 없음', async () => {
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rows({ books: [book({ id: 1, kdc_code: '813.7' })] })))
+    setup('/books/1')
+    const list = await screen.findByRole('list', { name: t('book.genre') })
+    expect(within(list).getByText('문학')).toBeInTheDocument()
+    expect(within(list).getByText('한국문학')).toBeInTheDocument()
+  })
+
+  it('장르: kdc 가 null 이면 칩 목록이 없다', async () => {
+    setup('/books/1')
+    await screen.findByText(t('book.ownerMine'))
+    await waitFor(() => expect(h.fetchKdcClasses).toHaveBeenCalled())
+    expect(screen.queryByRole('list', { name: t('book.genre') })).toBeNull()
+  })
+
+  it('장르: 이름표를 못 받아도 오류 없이 칩만 없다', async () => {
+    h.fetchKdcClasses.mockRejectedValue(new Error('x'))
+    h.fetchLibrary.mockResolvedValue(buildLibrary(rows({ books: [book({ id: 1, kdc_code: '813.7' })] })))
+    setup('/books/1')
+    await screen.findByText(t('book.ownerMine'))
+    await waitFor(() => expect(h.fetchKdcClasses).toHaveBeenCalled())
+    expect(screen.queryByRole('list', { name: t('book.genre') })).toBeNull()
+  })
+
+  it('완독 딱지: 활성 멤버 전원이 읽었으면 보인다', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(rows({ reads: ['bori', 'momo', 'tofu', 'kong'].map((m) => read(1, m, 'CIRCULATION', '05')) })),
+    )
+    setup('/books/1')
+    expect(await screen.findByText(t('book.everyoneRead'))).toBeInTheDocument()
+  })
+
+  it('완독 딱지: 한 명 빠지면 없다', async () => {
+    h.fetchLibrary.mockResolvedValue(
+      buildLibrary(rows({ reads: ['bori', 'momo', 'tofu'].map((m) => read(1, m, 'CIRCULATION', '05')) })),
+    )
+    setup('/books/1')
+    await screen.findByText(t('book.ownerMine'))
+    expect(screen.queryByText(t('book.everyoneRead'))).toBeNull()
   })
 })
