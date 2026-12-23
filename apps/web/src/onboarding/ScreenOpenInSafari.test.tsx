@@ -15,7 +15,7 @@ afterEach(() => {
 describe('ScreenOpenInSafari — 화면 A', () => {
   it('인스타그램이면 인스타그램 문구와 메뉴 안내', () => {
     render(<ScreenOpenInSafari variant="A" inApp="instagram" oldIos={false} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('install.a.title'))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(t('install.a.title').replace(/\n/g, ' '))
     expect(screen.getByText(t('install.a.desc.instagram'))).toBeInTheDocument()
     expect(screen.getByText(t('install.a.menu1.instagram'))).toBeInTheDocument()
   })

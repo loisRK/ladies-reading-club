@@ -1,7 +1,14 @@
 import { useState } from 'react'
-import { Button, Note } from '../components/ui'
+import { Note } from '../components/ui'
 import { t, type MessageKey } from '../i18n'
 import { signInWithGoogle } from '../lib/auth'
+import { AppIcon, BigTitle, ProgressDots, TOTAL_STEPS } from './ui'
+
+const POINTS = [
+  ['👀', 'welcome.point1'],
+  ['👆', 'welcome.point2'],
+  ['🔔', 'welcome.point3'],
+] as const
 
 /**
  * 화면 C ①② 환영 + 로그인. 구글 로그인만 둔다 (2026-12-21 Lois 결정).
@@ -26,17 +33,30 @@ export function ScreenWelcomeLogin() {
   }
 
   return (
-    <main data-testid="login-screen" className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-4">
-      <h1 className="text-2xl font-bold">{t('welcome.title')}</h1>
-      <ul className="flex flex-col gap-2 text-ink-2">
-        <li>{t('welcome.point1')}</li>
-        <li>{t('welcome.point2')}</li>
-        <li>{t('welcome.point3')}</li>
+    <main data-testid="login-screen" className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-5 pt-6">
+      <ProgressDots n={1} total={TOTAL_STEPS} />
+      <AppIcon />
+      <BigTitle>{t('welcome.title')}</BigTitle>
+      <ul className="flex flex-col gap-2.5">
+        {POINTS.map(([emoji, key]) => (
+          <li key={key} className="flex items-center gap-3 rounded-lg bg-indigo px-[18px] py-4 font-bold">
+            <span aria-hidden="true" className="text-2xl">{emoji}</span>
+            {t(key)}
+          </li>
+        ))}
       </ul>
-      <Button onClick={() => void onGoogle()} disabled={busy}>
-        {t('login.google')}
-      </Button>
-      {note && <Note>{t(note)}</Note>}
+      <div className="mt-auto flex flex-col gap-2 pb-4">
+        <button
+          type="button"
+          onClick={() => void onGoogle()}
+          disabled={busy}
+          className="flex min-h-12 items-center justify-center gap-2.5 rounded-pill bg-ink px-4 font-bold text-ink-dark disabled:opacity-40"
+        >
+          <img src="/google-g.svg" alt="" aria-hidden="true" className="size-5" />
+          {t('login.google')}
+        </button>
+        {note && <Note>{t(note)}</Note>}
+      </div>
     </main>
   )
 }

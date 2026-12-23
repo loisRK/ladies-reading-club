@@ -62,6 +62,12 @@ describe('OnboardingSteps', () => {
     expect(screen.getByLabelText(t('name.label'))).toHaveValue('보리')
   })
 
+  it('v11-progress: 진행 점은 로그인 다음인 2/5부터, 이름 안내 문구', () => {
+    setup()
+    expect(screen.getByText(t('onboarding.step', { n: 2, total: 5 }))).toBeInTheDocument()
+    expect(screen.getByText(t('onboarding.nameHint'))).toBeInTheDocument()
+  })
+
   it('이름 저장 → 알림 → 배송 순서로 간다', async () => {
     setup()
     fireEvent.change(screen.getByLabelText(t('name.label')), { target: { value: ' 모모 ' } })

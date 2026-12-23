@@ -46,7 +46,7 @@ describe('ScreenWaiting', () => {
   it('승인 대기 안내를 보여 주고 책장·현황으로 가는 링크는 없다', () => {
     setup()
     expect(screen.getByText(t('waiting.title'))).toBeInTheDocument()
-    expect(screen.getByText(t('waiting.body'))).toBeInTheDocument()
+    expect(screen.getByText(t('waiting.body').replace(/\n/g, ' '))).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
   })
 
