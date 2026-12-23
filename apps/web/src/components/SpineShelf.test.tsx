@@ -38,6 +38,7 @@ describe('SpineShelf', () => {
     const { rerender } = render(wrap(<SpineShelf books={[makeBook(1, '하나')]} />))
     const scroll = screen.getByTestId('spine-scroll')
     expect(scroll.className).toContain('overflow-x-auto')
+    expect(scroll.className).toContain('no-scrollbar')
     Object.defineProperty(scroll, 'scrollWidth', { value: 500, configurable: true })
     rerender(wrap(<SpineShelf books={[makeBook(1, '하나'), makeBook(2, '둘')]} />))
     expect(scroll.scrollLeft).toBe(500)

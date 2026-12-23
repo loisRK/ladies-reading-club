@@ -84,7 +84,7 @@ export function Shelf() {
         />
         {ready && <p className="-mt-2 text-sm text-ink-2">{t('shelf.total', { n: books.length })}</p>}
         <SearchField value={query} onChange={setQuery} placeholder={t('shelf.search')} label={t('shelf.search')} />
-        <div role="radiogroup" aria-label={t('shelf.filters')} className="-mx-4 flex gap-2 overflow-x-auto px-4">
+        <div role="radiogroup" aria-label={t('shelf.filters')} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
           {SHELF_FILTERS.map((f) => (
             <button
               key={f}
