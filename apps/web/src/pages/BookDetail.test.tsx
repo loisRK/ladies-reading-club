@@ -19,7 +19,7 @@ const { BookDetail } = await import('./BookDetail')
 type B = LibraryRows['books'][number]
 const book = (over: Partial<B> & { id: number }): B => ({
   author: '김초엽', cover_url: null, created_at: '2026-12-01T00:00:00Z', created_by: 'bori', description: null,
-  enriched_at: null, holder_id: 'bori', isbn: null, kdc_code: null, metadata_raw: null, metadata_source: null,
+  enrich_attempts: 0, enrich_last_error: null, enrich_tried_at: null, enriched_at: null, holder_id: 'bori', isbn: null, kdc_code: null, metadata_raw: null, metadata_source: null,
   owner_id: 'bori', page_count: null, pass_to_id: null, pub_date: null, publisher: '허블', status: 'AT_HOME',
   title: `책${over.id}`, updated_at: '2026-12-01T00:00:00Z', ...over,
 })

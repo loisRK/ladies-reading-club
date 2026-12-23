@@ -58,7 +58,7 @@ beforeEach(() => {
   h.results.books = ok([
     {
       id: 1, title: 'T', author: null, publisher: null, cover_url: null, created_at: '2026-12-01T00:00:00Z',
-      created_by: 'a', description: null, enriched_at: null, holder_id: 'a', isbn: null, kdc_code: null,
+      created_by: 'a', description: null, enrich_attempts: 0, enrich_last_error: null, enrich_tried_at: null, enriched_at: null, holder_id: 'a', isbn: null, kdc_code: null,
       metadata_raw: null, metadata_source: null, owner_id: 'a', page_count: null, pass_to_id: null,
       pub_date: null, status: 'AT_HOME', updated_at: 'x',
     },
