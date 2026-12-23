@@ -59,7 +59,8 @@ describe('Shelf', () => {
   it('카드 버튼은 작은 글씨 한 줄', async () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })
-    const btn = screen.getAllByRole('button', { name: t('book.action.request') })[0]
+    const [btn] = screen.getAllByRole('button', { name: t('book.action.request') })
+    if (!btn) throw new Error('no request button')
     expect(btn.className).toContain('text-sm')
     expect(btn.className).toContain('whitespace-nowrap')
   })
