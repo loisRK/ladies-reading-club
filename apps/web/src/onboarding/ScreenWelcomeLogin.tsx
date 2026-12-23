@@ -33,19 +33,20 @@ export function ScreenWelcomeLogin() {
   }
 
   return (
-    <main data-testid="login-screen" className="mx-auto flex min-h-screen max-w-md flex-col gap-6 p-5 pt-6">
+    // 작은 아이폰(SE)에서도 스크롤 없이 Google 버튼까지 한 화면에. 그래도 넘치면 버튼은 아래에 붙어 있다.
+    <main data-testid="login-screen" className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pt-5">
       <ProgressDots n={1} total={TOTAL_STEPS} />
-      <AppIcon />
-      <BigTitle>{t('welcome.title')}</BigTitle>
-      <ul className="flex flex-col gap-2.5">
+      <AppIcon small />
+      <BigTitle size="lg">{t('welcome.title')}</BigTitle>
+      <ul className="flex flex-col gap-2">
         {POINTS.map(([emoji, key]) => (
-          <li key={key} className="flex items-center gap-3 rounded-lg bg-indigo px-[18px] py-4 font-bold">
+          <li key={key} className="flex items-center gap-3 rounded-lg bg-indigo px-4 py-3 text-[15px] font-bold">
             <span aria-hidden="true" className="text-2xl">{emoji}</span>
             {t(key)}
           </li>
         ))}
       </ul>
-      <div className="mt-auto flex flex-col gap-2 pb-4">
+      <div data-testid="login-cta" className="sticky bottom-0 -mx-5 mt-auto flex flex-col gap-2 bg-canvas px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={() => void onGoogle()}

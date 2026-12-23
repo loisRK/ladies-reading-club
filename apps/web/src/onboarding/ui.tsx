@@ -64,6 +64,6 @@ export function Accordion({ summary, children }: { summary: string; children: Re
 }
 
 /** 앱 아이콘 */
-export function AppIcon() {
-  return <img src="/icon-180.png" alt={t('install.fig.iconAlt')} className="size-20 rounded-[22px]" />
+export function AppIcon({ small = false }: { small?: boolean }) {
+  return <img src="/icon-180.png" alt={t('install.fig.iconAlt')} className={small ? 'size-14 rounded-[16px]' : 'size-20 rounded-[22px]'} />
 }
