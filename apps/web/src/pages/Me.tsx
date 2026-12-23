@@ -157,6 +157,10 @@ export function Me() {
             <span className="rounded-lg bg-magenta px-2 py-0.5 text-[11px] font-semibold text-ink">{t('me.adminOnly')}</span>
           </h2>
           <AdminPanel />
+          {/* 홈 화면 앱엔 주소창이 없어서 /check 로 갈 길이 필요함. 관리자에게만 */}
+          <a href="/check" className="inline-flex min-h-11 items-center self-start rounded-pill bg-indigo px-4 text-sm text-ink">
+            {t('home.openCheck')}
+          </a>
         </div>
       )}
       <SignOutButton />

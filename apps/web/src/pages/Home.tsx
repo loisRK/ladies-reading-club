@@ -359,12 +359,6 @@ export function Home() {
           </>
         )}
 
-        {/* 0단계 전용: 홈 화면 앱엔 주소창이 없어서 /check 로 갈 길이 필요함. 관리자에게만 */}
-        {me.data?.role === 'admin' && (
-          <a href="/check" className="inline-flex min-h-11 items-center self-start rounded-pill bg-indigo px-4 text-sm text-ink">
-            {t('home.openCheck')}
-          </a>
-        )}
       </main>
     </>
   )

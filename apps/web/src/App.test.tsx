@@ -22,7 +22,7 @@ describe('App 라우팅', () => {
     expect(await screen.findByRole('heading', { name: t('home.title') })).toBeInTheDocument()
   })
 
-  it('/ 의 점검 화면 링크는 관리자에게만 (홈 화면 앱엔 주소창이 없음)', async () => {
+  it('/ 홈에는 점검 화면 링크가 없다 (관리자도 나 화면 관리 도구에서 연다)', async () => {
     window.history.pushState({}, '', '/')
     const first = render(<App />)
     await waitFor(() => expect(h.fetchMe).toHaveBeenCalled())
@@ -30,7 +30,8 @@ describe('App 라우팅', () => {
     first.unmount()
     h.fetchMe.mockResolvedValue(meOf('admin'))
     render(<App />)
-    expect(await screen.findByRole('link', { name: t('home.openCheck') })).toHaveAttribute('href', '/check')
+    await waitFor(() => expect(h.fetchMe).toHaveBeenCalledTimes(2))
+    expect(screen.queryByRole('link', { name: t('home.openCheck') })).not.toBeInTheDocument()
   })
 
   it('/check 에서는 check-page 를 보여준다', () => {

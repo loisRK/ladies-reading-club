@@ -143,6 +143,7 @@ describe('Me', () => {
     setup()
     await screen.findByTestId('profile-card')
     expect(screen.queryByTestId('me-admin')).toBeNull()
+    expect(screen.queryByRole('link', { name: t('home.openCheck') })).toBeNull()
   })
 
   it('관리자에게는 나 화면 안에 관리 도구와 "관리자에게만 보여요"', async () => {
@@ -151,6 +152,8 @@ describe('Me', () => {
     const admin = await screen.findByTestId('me-admin')
     expect(within(admin).getByText(t('me.adminOnly'))).toBeInTheDocument()
     expect(within(admin).getByTestId('admin-panel')).toBeInTheDocument()
+    // 점검 화면 열기는 관리 도구 맨 아래
+    expect(within(admin).getByRole('link', { name: t('home.openCheck') })).toHaveAttribute('href', '/check')
     expect(screen.getByText(t('me.role.admin'))).toBeInTheDocument()
   })
 

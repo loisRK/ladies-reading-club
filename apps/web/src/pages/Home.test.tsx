@@ -173,13 +173,15 @@ describe('Home', () => {
     expect(await screen.findByRole('link', { name: '고래' })).toHaveAttribute('href', '/books/1')
   })
 
-  it('admin-check-link: 관리자에게만', async () => {
+  it('admin-check-link: 홈에는 없다 (관리자도)', async () => {
     setup()
     await screen.findByRole('link', { name: '고래' })
     expect(screen.queryByRole('link', { name: t('home.openCheck') })).toBeNull()
     h.fetchMe.mockResolvedValue({ id: 'bori', displayName: '보리', role: 'admin', status: 'active', onboardedAt: 'x', pushTestedAt: null })
     await act(() => qc.invalidateQueries())
-    expect(await screen.findByRole('link', { name: t('home.openCheck') })).toHaveAttribute('href', '/check')
+    await act(() => qc.invalidateQueries())
+    // 관리자여도 홈에는 없다 (나 화면 관리 도구 아래로 옮김)
+    expect(screen.queryByRole('link', { name: t('home.openCheck') })).toBeNull()
   })
 
   it('unknown-member: 모르는 보유자도 깨지지 않는다', async () => {
