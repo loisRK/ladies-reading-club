@@ -15,7 +15,9 @@ export function filterShelf(books: LibraryBook[], filter: ShelfFilter, me: Membe
   return books.filter((b) => {
     const byFilter =
       filter === 'all' ||
-      (filter === 'requestable' && availableActions(b.state, me).primary.includes('request')) ||
+      // 신청 가능: 지금 쉬고 있는 책(책장·보관 중)만. 누가 읽는 중이거나 넘어가는 중인 책은 대기만 할 수 있어 빼 둔다
+      (filter === 'requestable' && (b.state.book.status === 'AT_HOME' || b.state.book.status === 'HOLDING') &&
+        availableActions(b.state, me).primary.includes('request')) ||
       (filter === 'reading' && b.state.book.status === 'READING') ||
       (filter === 'readByMe' && Object.hasOwn(b.state.readers, me)) ||
       (filter === 'mine' && b.state.book.owner === me)

@@ -56,13 +56,23 @@ describe('filterShelf', () => {
     expect(ids(filterShelf(all, 'reading', 'bori', ''))).toEqual([2])
     expect(ids(filterShelf(all, 'readByMe', 'bori', ''))).toEqual([4])
     expect(ids(filterShelf(all, 'mine', 'bori', ''))).toEqual([1, 4])
-    expect(ids(filterShelf(all, 'requestable', 'bori', ''))).toEqual([1, 2, 3, 5]) // 1: 주인이 집에 있는 안 읽은 책
+    expect(ids(filterShelf(all, 'requestable', 'bori', ''))).toEqual([1, 3, 5]) // 1: 주인이 집에 있는 안 읽은 책, 2: 누가 읽는 중이라 제외
   })
 
   it('requestable-excludes-read-and-queued: 읽은 책, 이미 대기 중인 책은 제외', () => {
     const r = ids(filterShelf(all, 'requestable', 'bori', ''))
     expect(r).not.toContain(4)
     expect(r).not.toContain(6)
+  })
+
+  it('requestable-only-resting: 누가 읽는 중·보낼 차례·배송 중인 책은 제외, 보관 중인 책은 포함', () => {
+    const books = [
+      mk({ id: 11, title: 'a', owner: 'momo', holder: 'dubu', status: 'READING' }),
+      mk({ id: 12, title: 'b', owner: 'momo', holder: 'dubu', status: 'READY_TO_PASS', passTo: 'kong', queue: ['kong'], readers: { dubu: 'CIRCULATION' } }),
+      mk({ id: 13, title: 'c', owner: 'momo', holder: 'dubu', status: 'IN_TRANSIT', passTo: 'kong', queue: ['kong'], readers: { dubu: 'CIRCULATION' } }),
+      mk({ id: 14, title: 'd', owner: 'momo', holder: 'dubu', status: 'HOLDING', readers: { dubu: 'CIRCULATION' } }),
+    ]
+    expect(ids(filterShelf(books, 'requestable', 'bori', ''))).toEqual([14])
   })
 
   it('search-trim-case: 공백·대소문자 무시, 영문 섞인 제목, 같은 제목 두 권', () => {

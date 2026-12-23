@@ -44,7 +44,8 @@ const DONE: Record<Exclude<UiAction, 'archive'>, MessageKey> = {
 const isStep = (a: UiAction): a is Step =>
   a === 'cancel' || a === 'archive' || a === 'finish' || a === 'separate' || a === 'edit' || a === 'findInfo'
 
-export function BookActions({ book, me, only }: { book: LibraryBook; me: MemberId; only?: UiAction[] }) {
+/** `compact`: 책장 카드처럼 좁은 곳 — 버튼 글씨를 줄이고 한 줄로. */
+export function BookActions({ book, me, only, compact = false }: { book: LibraryBook; me: MemberId; only?: UiAction[]; compact?: boolean }) {
   const navigate = useNavigate()
   const [step, setStep] = useState<Step | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -147,7 +148,7 @@ export function BookActions({ book, me, only }: { book: LibraryBook; me: MemberI
   return (
     <div className="flex flex-col gap-3">
       {primary.map((a) => (
-        <Button key={a} className="w-full text-lg" onClick={() => press(a)} disabled={busy}>
+        <Button key={a} className={compact ? 'w-full px-2 text-sm whitespace-nowrap' : 'w-full text-lg'} onClick={() => press(a)} disabled={busy}>
           {labelOf(a)}
         </Button>
       ))}

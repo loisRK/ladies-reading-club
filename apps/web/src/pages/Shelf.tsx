@@ -44,7 +44,7 @@ function ShelfCard({ book, me, name }: { book: LibraryBook; me: MemberId; name: 
                 : t(note.key)}
           </p>
         ) : (
-          <BookActions book={book} me={me} only={CARD_ACTIONS} />
+          <BookActions book={book} me={me} only={CARD_ACTIONS} compact />
         )}
       </div>
     </li>
