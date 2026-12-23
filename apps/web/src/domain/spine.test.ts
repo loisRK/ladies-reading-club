@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LibraryBook, ReadInfo } from './library'
-import { clubSpineOrder, myShelf, spineColorIndex, spineHeight, spineThickness, spineTitle } from './spine'
+import { clubSpineOrder, myShelf, spineColorIndex, spineHeight, spineThickness, spineTitle, stackOffset, stackOrder } from './spine'
 
 const mk = (id: number, createdAt: string, reads: ReadInfo[] = []): LibraryBook => ({
   id,
@@ -123,5 +123,25 @@ describe('myShelf', () => {
     const c = mk(3, '2026-12-03T00:00:00Z', [rd('momo', '2026-12-04T00:00:00Z')])
     expect(myShelf([c], 'bori', now)).toEqual({ books: [], thisYear: 0, total: 0 })
     expect(myShelf([], 'bori', now)).toEqual({ books: [], thisYear: 0, total: 0 })
+  })
+})
+
+describe('쌓아서 보기', () => {
+  it('stackOrder: 최근 책이 맨 위(배열 앞), 원본은 그대로', () => {
+    const a = { id: 1, createdAt: '2026-12-01T00:00:00Z' } as LibraryBook
+    const b = { id: 2, createdAt: '2026-12-03T00:00:00Z' } as LibraryBook
+    const c = { id: 3, createdAt: '2026-12-02T00:00:00Z' } as LibraryBook
+    const src = [a, b, c]
+    expect(stackOrder(src).map((x) => x.id)).toEqual([2, 3, 1])
+    expect(src.map((x) => x.id)).toEqual([1, 2, 3])
+  })
+  it('stackOffset: 같은 책이면 늘 같은 값, -12~12px', () => {
+    for (let id = 1; id < 200; id++) {
+      const o = stackOffset(id)
+      expect(o).toBe(stackOffset(id))
+      expect(o).toBeGreaterThanOrEqual(-12)
+      expect(o).toBeLessThanOrEqual(12)
+    }
+    expect(new Set(Array.from({ length: 20 }, (_, i) => stackOffset(i + 1))).size).toBeGreaterThan(3)
   })
 })

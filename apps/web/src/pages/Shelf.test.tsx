@@ -180,6 +180,16 @@ describe('Shelf', () => {
     for (const l of cardLinks()) expect(within(l).queryByText(t('book.status.READING.badge'))).toBeNull()
   })
 
+  it('쌓아서 보기: 최근 책이 맨 위, 필터 적용', async () => {
+    setup()
+    await screen.findByRole('link', { name: /궤도/ })
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.view.stack') }))
+    expect(screen.getByTestId('stack-base')).toBeInTheDocument()
+    expect(cardLinks().map((l) => l.getAttribute('href'))).toEqual(['/books/2', '/books/3', '/books/1'])
+    fireEvent.click(screen.getByRole('radio', { name: t('shelf.filter.mine') }))
+    expect(cardLinks()).toHaveLength(1)
+  })
+
   it('책등 보기에서 필터·검색하면 책등이 줄어든다', async () => {
     setup()
     await screen.findByRole('link', { name: /궤도/ })

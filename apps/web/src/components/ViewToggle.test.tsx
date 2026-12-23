@@ -10,11 +10,12 @@ describe('ViewToggle', () => {
     vi.restoreAllMocks()
   })
 
-  it('보기 방식 두 개를 라디오로 보여 준다', () => {
+  it('보기 방식 세 개를 라디오로 보여 준다', () => {
     render(<ViewToggle value="cover" onChange={() => {}} />)
     const group = screen.getByRole('radiogroup', { name: '책장 보기 방식' })
     expect(group).toBeInTheDocument()
-    expect(screen.getAllByRole('radio')).toHaveLength(2)
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    expect(screen.getByRole('radio', { name: '쌓아서 보기' })).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByRole('radio', { name: '표지로 보기' })).toHaveAttribute('aria-checked', 'true')
   })
 

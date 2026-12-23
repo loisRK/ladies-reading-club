@@ -67,6 +67,16 @@ export function clubSpineOrder(books: LibraryBook[]): LibraryBook[] {
   return [...books].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
 }
 
+/** 쌓아서 보기 순서: 최근 책이 맨 위(배열 앞). 새 배열. */
+export function stackOrder(books: LibraryBook[]): LibraryBook[] {
+  return clubSpineOrder(books).reverse()
+}
+
+/** 쌓은 책을 실제 더미처럼 조금씩 좌우로 어긋나게: -12~12px, 같은 책이면 늘 같은 값. */
+export function stackOffset(id: number): number {
+  return (hashString(`stack:${id}`) % 25) - 12
+}
+
 /** 내 책장: 내가 읽은 책을 내 finishedAt 오름차순으로. 올해/모두 권수는 서울 기준. */
 export function myShelf(books: LibraryBook[], me: MemberId, now: Date = new Date()): { books: LibraryBook[]; thisYear: number; total: number } {
   const year = seoulToday(now).slice(0, 4)
