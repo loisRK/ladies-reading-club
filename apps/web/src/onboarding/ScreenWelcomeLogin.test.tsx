@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { t } from '../i18n'
 
@@ -22,6 +22,14 @@ describe('ScreenWelcomeLogin', () => {
     }
     fireEvent.click(screen.getByRole('button', { name: t('login.google') }))
     expect(h.google).toHaveBeenCalledWith('/')
+  })
+
+  it('fit: Google 버튼은 화면 아래에 붙어 있어 스크롤 없이 보인다', () => {
+    render(<ScreenWelcomeLogin />)
+    const cta = screen.getByTestId('login-cta')
+    expect(cta.className).toContain('sticky')
+    expect(cta.className).toContain('bottom-0')
+    expect(within(cta).getByRole('button', { name: t('login.google') })).toBeInTheDocument()
   })
 
   it('이메일 로그인은 보이지 않는다 (기본 메일에 코드가 없어 구글만 둔다)', () => {
