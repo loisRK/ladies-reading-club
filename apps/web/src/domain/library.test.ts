@@ -9,7 +9,7 @@ const book = (over: Partial<B> & { id: number }): B => ({
   created_by: 'bori',
   description: null,
   enrich_attempts: 0,
-  enrich_last_error: null,
+  enrich_last_error: null, state_since: '2026-12-01T00:00:00Z',
   enrich_tried_at: null,
   enriched_at: null,
   holder_id: 'bori',

@@ -17,6 +17,12 @@ Deno.test('outboxUrl', () => {
   assertEquals(outboxUrl('book_coming', { book_id: '42' }), '/')
   assertEquals(outboxUrl('book_received', { book_id: '../x' }), '/')
   assertEquals(outboxUrl('book_received'), '/')
+  assertEquals(outboxUrl('remind_reading', { book_id: '7' }), '/books/7')
+  assertEquals(outboxUrl('remind_reading', { book_id: 'x' }), '/')
+  assertEquals(outboxUrl('remind_reading'), '/')
+  assertEquals(outboxUrl('remind_send', { book_id: '7' }), '/')
+  assertEquals(outboxUrl('remind_return', { book_id: '7' }), '/')
+  assertEquals(outboxUrl('remind_receive', { book_id: '7' }), '/')
 })
 
 Deno.test('outboxResult', () => {

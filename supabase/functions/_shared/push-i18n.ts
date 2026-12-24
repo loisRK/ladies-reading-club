@@ -55,6 +55,22 @@ const TEXTS: Record<PushKind, Record<PushLocale, Text>> = {
     ko: { title: '교환독서', body: '📚 새 책 『{title}』{title:이} 등록됐어요' },
     en: { title: 'Book Relay', body: '📚 New book "{title}" was added' },
   },
+  remind_send: {
+    ko: { title: '교환독서', body: "📦 {to}{to:이} 『{title}』{title:을} 기다리고 있어요. 보내면 '보냈어요'를 눌러 주세요" },
+    en: { title: 'Book Relay', body: "📦 {to} is waiting for \"{title}\". Tap 'Sent it' once you've sent it" },
+  },
+  remind_return: {
+    ko: { title: '교환독서', body: "🏠 『{title}』 주인 {to}에게 돌려주세요. 보내면 '보냈어요'를 눌러 주세요" },
+    en: { title: 'Book Relay', body: "🏠 Please return \"{title}\" to {to}. Tap 'Sent it' once you've sent it" },
+  },
+  remind_reading: {
+    ko: { title: '교환독서', body: '📖 『{title}』 잘 읽고 있어요? 기다리는 친구가 {n}명 있어요' },
+    en: { title: 'Book Relay', body: '📖 How\'s "{title}" going? {n} friend(s) are waiting' },
+  },
+  remind_receive: {
+    ko: { title: '교환독서', body: "🚚 『{title}』 받았으면 '받았어요'를 눌러 주세요" },
+    en: { title: 'Book Relay', body: "🚚 Got \"{title}\"? Tap 'Got it'" },
+  },
 }
 
 export function pushText(kind: PushKind, locale: PushLocale, params: Record<string, string> = {}): Text {
