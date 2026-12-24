@@ -87,16 +87,54 @@ isOneToOne: false
       referencedColumns: ["book_id"]
     }
                   ]
-                },"books": {
+                },"book_reminders": {
                   Row: {
-                    "author": string | null,"cover_url": string | null,"created_at": string,"created_by": string,"description": string | null,"enrich_attempts": number,"enrich_last_error": string | null,"enrich_tried_at": string | null,"enriched_at": string | null,"holder_id": string,"id": number,"isbn": string | null,"kdc_code": string | null,"metadata_raw": Json | null,"metadata_source": string | null,"owner_id": string,"page_count": number | null,"pass_to_id": string | null,"pub_date": string | null,"publisher": string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at": string
+                    "book_id": number,"kind": Database["public"]['Enums']["push_kind"],"recipient_id": string,"sent_at": string,"stage": number,"state_since": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"enrich_attempts"?: number,"enrich_last_error"?: string | null,"enrich_tried_at"?: string | null,"enriched_at"?: string | null,"holder_id": string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id": string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at"?: string
+                    "book_id": number,"kind": Database["public"]['Enums']["push_kind"],"recipient_id": string,"sent_at"?: string,"stage": number,"state_since": string
                   }
                   Update: {
-                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"enrich_attempts"?: number,"enrich_last_error"?: string | null,"enrich_tried_at"?: string | null,"enriched_at"?: string | null,"holder_id"?: string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id"?: string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"status"?: Database["public"]['Enums']["book_status"],"title"?: string,"updated_at"?: string
+                    "book_id"?: number,"kind"?: Database["public"]['Enums']["push_kind"],"recipient_id"?: string,"sent_at"?: string,"stage"?: number,"state_since"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "book_reminders_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "books"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "book_reminders_book_id_fkey"
+      columns: ["book_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["book_id"]
+    },{
+      foreignKeyName: "book_reminders_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "member_book_status"
+      referencedColumns: ["member_id"]
+    },{
+      foreignKeyName: "book_reminders_recipient_id_fkey"
+      columns: ["recipient_id"]
+isOneToOne: false
+      referencedRelation: "members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"books": {
+                  Row: {
+                    "author": string | null,"cover_url": string | null,"created_at": string,"created_by": string,"description": string | null,"enrich_attempts": number,"enrich_last_error": string | null,"enrich_tried_at": string | null,"enriched_at": string | null,"holder_id": string,"id": number,"isbn": string | null,"kdc_code": string | null,"metadata_raw": Json | null,"metadata_source": string | null,"owner_id": string,"page_count": number | null,"pass_to_id": string | null,"pub_date": string | null,"publisher": string | null,"state_since": string,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by": string,"description"?: string | null,"enrich_attempts"?: number,"enrich_last_error"?: string | null,"enrich_tried_at"?: string | null,"enriched_at"?: string | null,"holder_id": string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id": string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"state_since"?: string,"status": Database["public"]['Enums']["book_status"],"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author"?: string | null,"cover_url"?: string | null,"created_at"?: string,"created_by"?: string,"description"?: string | null,"enrich_attempts"?: number,"enrich_last_error"?: string | null,"enrich_tried_at"?: string | null,"enriched_at"?: string | null,"holder_id"?: string,"id"?: never,"isbn"?: string | null,"kdc_code"?: string | null,"metadata_raw"?: Json | null,"metadata_source"?: string | null,"owner_id"?: string,"page_count"?: number | null,"pass_to_id"?: string | null,"pub_date"?: string | null,"publisher"?: string | null,"state_since"?: string,"status"?: Database["public"]['Enums']["book_status"],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -417,6 +455,7 @@ isOneToOne: false
 "pass_to_id": string | null,
 "pub_date": string | null,
 "publisher": string | null,
+"state_since": string,
 "status": Database["public"]['Enums']["book_status"],
 "title": string,
 "updated_at": string
@@ -542,6 +581,9 @@ isOneToOne: false
 "save_shipping":
 { Args: { "p_address": string,"p_address_detail": string,"p_phone": string,"p_recipient_name": string }; Returns: undefined
                            },
+"send_reminders":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "set_book_holder":
 { Args: { "p_book_id": number,"p_holder_done": boolean,"p_holder_id": string }; Returns: undefined
                            },
@@ -553,7 +595,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "book_status": "READING"|"READY_TO_PASS"|"IN_TRANSIT"|"HOLDING"|"RETURNING"|"AT_HOME"|"ARCHIVED","member_role": "member"|"admin","member_status": "pending"|"active"|"removed","outbox_status": "pending"|"sent"|"failed"|"skipped","push_kind": "member_waiting"|"member_approved"|"book_coming"|"book_requested"|"book_received"|"book_receiver_changed"|"book_request_canceled"|"book_reclaim"|"book_registered"|"book_sent"|"book_sent_many","read_via": "CIRCULATION"|"SEPARATE","register_mode": "READ_NOW"|"ALREADY_READ"|"LEND_FIRST"
+            "book_status": "READING"|"READY_TO_PASS"|"IN_TRANSIT"|"HOLDING"|"RETURNING"|"AT_HOME"|"ARCHIVED","member_role": "member"|"admin","member_status": "pending"|"active"|"removed","outbox_status": "pending"|"sent"|"failed"|"skipped","push_kind": "member_waiting"|"member_approved"|"book_coming"|"book_requested"|"book_received"|"book_receiver_changed"|"book_request_canceled"|"book_reclaim"|"book_registered"|"book_sent"|"book_sent_many"|"remind_send"|"remind_return"|"remind_reading"|"remind_receive","read_via": "CIRCULATION"|"SEPARATE","register_mode": "READ_NOW"|"ALREADY_READ"|"LEND_FIRST"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -673,7 +715,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "book_status": ["READING", "READY_TO_PASS", "IN_TRANSIT", "HOLDING", "RETURNING", "AT_HOME", "ARCHIVED"],"member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"],"outbox_status": ["pending", "sent", "failed", "skipped"],"push_kind": ["member_waiting", "member_approved", "book_coming", "book_requested", "book_received", "book_receiver_changed", "book_request_canceled", "book_reclaim", "book_registered", "book_sent", "book_sent_many"],"read_via": ["CIRCULATION", "SEPARATE"],"register_mode": ["READ_NOW", "ALREADY_READ", "LEND_FIRST"]
+            "book_status": ["READING", "READY_TO_PASS", "IN_TRANSIT", "HOLDING", "RETURNING", "AT_HOME", "ARCHIVED"],"member_role": ["member", "admin"],"member_status": ["pending", "active", "removed"],"outbox_status": ["pending", "sent", "failed", "skipped"],"push_kind": ["member_waiting", "member_approved", "book_coming", "book_requested", "book_received", "book_receiver_changed", "book_request_canceled", "book_reclaim", "book_registered", "book_sent", "book_sent_many", "remind_send", "remind_return", "remind_reading", "remind_receive"],"read_via": ["CIRCULATION", "SEPARATE"],"register_mode": ["READ_NOW", "ALREADY_READ", "LEND_FIRST"]
           }
         }
 } as const

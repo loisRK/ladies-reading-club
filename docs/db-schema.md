@@ -74,6 +74,9 @@ create table books (
   created_by      uuid not null references members(id),
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now(),
+  state_since     timestamptz not null default now(), -- (0026) 지금 상태가 시작된 시각. 리마인드 일수 기준.
+                                           --   before update 트리거 books_state_since: status·holder_id·pass_to_id 중
+                                           --   하나라도 바뀌면 now(). 기존 책은 마지막 events(EDIT·ARCHIVE 제외), 없으면 created_at
   constraint pass_to_matches_status check (
     (status in ('READY_TO_PASS','IN_TRANSIT','RETURNING')) = (pass_to_id is not null)
   ),
@@ -166,6 +169,7 @@ create type push_kind     as enum ('member_waiting','member_approved');
 --   alter type push_kind add value 'book_coming' | 'book_requested' | 'book_received' | 'book_receiver_changed'
 --                                | 'book_request_canceled' | 'book_reclaim' | 'book_registered'
 --                                | 'book_sent' | 'book_sent_many';   -- 0020
+--                                | 'remind_send' | 'remind_return' | 'remind_reading' | 'remind_receive'; -- 0025
 create type outbox_status as enum ('pending','sent','failed','skipped');
 
 create table push_outbox (
@@ -182,6 +186,18 @@ create table push_outbox (
   claimed_at   timestamptz                    -- 잡은 지 30초 안이면 다시 안 잡음
 );
 create index push_outbox_status_send_after_idx on push_outbox (status, send_after);
+
+-- 0026: 보낸 리마인드 기록. state_since가 키에 있어 상태가 바뀌면 새로 센다. 같은 날 두 번 실행돼도 한 번만.
+-- RLS 켜고 정책 없음 (anon·authenticated 권한 없음, service_role은 select만). 쓰기는 send_reminders()만.
+create table book_reminders (
+  book_id      bigint not null references books(id) on delete cascade,
+  kind         push_kind not null,
+  stage        smallint not null check (stage in (1, 2)),
+  state_since  timestamptz not null,       -- 보낼 때의 books.state_since
+  recipient_id uuid not null references members(id),
+  sent_at      timestamptz not null default now(),  -- 그 실행의 시작 시각
+  primary key (book_id, kind, stage, state_since)
+);
 ```
 
 - `events.payload` 형식 (1단계부터 채움, 2단계 되돌리기가 마이그레이션 없이 쓰게):
@@ -312,6 +328,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | `claim_outbox(p_id bigint) → setof push_outbox` | send-push (service_role) | 조건부 UPDATE 한 번으로 행을 잡음: `send_after <= now()`, status가 pending/failed, `attempts < 3`, 만든 지 1일 안, 잡은 지 30초 지남. 잡으면 `attempts + 1` |
 | `finish_outbox(p_id bigint, p_status outbox_status, p_error text default null)` | send-push (service_role) | 결과 기록 (`sent`면 `sent_at`). `last_error`에는 상태 코드 등만 |
 | `retry_outbox() → int` | pg_cron `outbox-retry` (매 1분) | 먼저 만든 지 1일 넘은 pending/failed 행을 `skipped`(`last_error='expired'`)로 표시한 뒤, 잡을 수 있고 만든 지 30초 넘은 행을 다시 `_dispatch_outbox`. 보낸 건수 반환 |
+| `send_reminders() → int` | pg_cron `reminders-daily` (매일 01:00 UTC = 10:00 KST), service_role | 아래 "리마인드 알림" 표대로 멈춘 책을 찾아 `_enqueue_push`하고 `book_reminders`에 남김. 넣은 수 반환. events 안 남김 (0026) |
 | (크론) `cron-history-cleanup` | pg_cron 매일 03:15 UTC | `cron.job_run_details`에서 7일 지난 실행 기록 삭제 (1분 크론 기록이 무료 DB 용량을 채우지 않게) |
 | `incoming_count(p_member uuid) → int` | send-push (service_role만) | 그 사람이 받을 책 수 = `pass_to_id`가 그 사람이고 상태가 `READY_TO_PASS`·`IN_TRANSIT`·`RETURNING`인 책 수. 알림 아이콘 숫자로 쓰임. 웹 `incomingCount`와 같은 사례 표로 테스트 |
 | `_trim_ws(p text) → text` | `save_shipping` | 앞뒤 공백 제거. TS `normalizeShipping`과 같은 문자 집합 |
@@ -338,6 +355,22 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 - 표에 없는 기록(`HOLD`, `SEPARATE_READ`, `ARCHIVE`, `EDIT`, `MEMBER_APPROVED` 등)과 조건에 안 맞는 경우는 알림 없음. 대기열 사람(받을 차례 아님)의 `CANCEL`은 `payload.book.pass_to_id ≠ actor_id`라서 알림 없음. `mark_read_separately`를 받을 차례인 사람이 누르면 `CANCEL` 줄대로 알림이 가고 `SEPARATE_READ`는 추가 알림이 없다.
 - 검사: `supabase/tests/phase1_book_push.test.sql`.
 
+**리마인드 알림** (0026 `send_reminders()`, 매일 10:00 KST. 설계 `docs/superpowers/specs/2026-12-23-reminders-design.md`).
+일수 = Asia/Seoul 날짜로 `오늘 - state_since 날짜`. 책 하나당 한 번 실행에 최대 1개, 같은 `(book_id, kind, state_since)`에 최대 2번.
+
+| `push_kind` | 책 상태·조건 | 받는 사람 | 1번째 | 2번째 | params | 가는 곳 |
+|---|---|---|---|---|---|---|
+| `remind_send` | `READY_TO_PASS` | 보유자 | 3일째 | 7일째 | to(pass_to 이름), title, book_id | `/` |
+| `remind_return` | `RETURNING` | 보유자 | 3일째 | 7일째 | to(주인 이름), title, book_id | `/` |
+| `remind_reading` | `READING` + 보유자 아닌 신청 1개 이상 | 보유자 | 21일째 | 28일째 | title, book_id, n(그 신청 수, 문자열) | `/books/{id}` |
+| `remind_receive` | `IN_TRANSIT` | pass_to | 3일째 | 7일째 | title, book_id | `/` |
+
+- 받는 사람이 `active`가 아니면 보내지도 기록하지도 않음 (활성이 되면 그다음 실행에 보냄). `remind_send`·`remind_return`은 pass_to도 `active`일 때만. ARCHIVED 등 표에 없는 상태는 대상 아님.
+- 1번째: 기록이 없고 1번째 기준일 이상 (늦게 기준을 넘었으면 그때 1번째). 2번째: 1번째 기록의 `sent_at`이 이번 실행 시작보다 이전이고, 2번째 기록이 없고, 2번째 기준일 이상 → 1번째가 늦게 나가도 2번째는 다음 실행 이후.
+- `remind_reading`은 기다리는 사람이 없으면 그날은 건너뜀 (1번째·2번째 모두).
+- 발신함에서 구독이 없어 `skipped`가 돼도 보낸 것으로 친다. 넣기 실패는 책 단위로 경고만 남기고 다음 책으로.
+- 검사: `supabase/tests/phase2_reminders.test.sql`.
+
 공통: `security definer`, `set search_path = ''` (이름은 전부 `public.`으로 씀), 시작에 책 행 `for update` 잠금(`_lock_book`), 실패는 `raise exception using errcode = 'P0001', message = '<i18n 키>'` (화면에는 사전 문구로 번역, 코드 노출 금지).
 
 ## 7. RLS
@@ -350,6 +383,7 @@ create index push_outbox_status_send_after_idx on push_outbox (status, send_afte
 | push_subscriptions | 본인 행 | 본인 행 INSERT/DELETE |
 | member_shipping | 본인 + 그 멤버가 pass_to인 책(READY_TO_PASS·IN_TRANSIT·RETURNING)의 보유자(활성) — 0017 `member_shipping_select_sender` | **전부 금지** → `save_shipping`/`clear_shipping` RPC로만 |
 | push_outbox | **아무도 못 봄** (anon·authenticated 권한 전부 회수) | 금지. service_role(send-push)만 select/update, 행 추가는 `_enqueue_push`로만 |
+| book_reminders | **아무도 못 봄** (RLS 켜고 정책 없음, anon·authenticated 권한 회수) | 금지. 행 추가는 `send_reminders()`로만 (0026) |
 | kdc_classes | 로그인 사용자 | 금지 |
 
 **Realtime 발행** (`supabase_realtime`, RLS가 그대로 적용돼 active 멤버에게만 전달):
