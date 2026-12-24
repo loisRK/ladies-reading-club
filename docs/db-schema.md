@@ -188,7 +188,7 @@ create table push_outbox (
 create index push_outbox_status_send_after_idx on push_outbox (status, send_after);
 
 -- 0026: 보낸 리마인드 기록. state_since가 키에 있어 상태가 바뀌면 새로 센다. 같은 날 두 번 실행돼도 한 번만.
--- RLS 켜고 정책 없음 (anon·authenticated 권한 없음, service_role은 select만). 쓰기는 send_reminders()만.
+-- RLS 켜고 정책 없음. anon·authenticated 권한 회수, service_role 에는 select 만 grant (insert 는 security definer 인 send_reminders() 가 함).
 create table book_reminders (
   book_id      bigint not null references books(id) on delete cascade,
   kind         push_kind not null,

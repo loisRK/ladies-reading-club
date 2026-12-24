@@ -30,6 +30,10 @@ const BOOK_KINDS = [
   'book_sent',
   'book_sent_many',
   'book_registered',
+  'remind_send',
+  'remind_return',
+  'remind_reading',
+  'remind_receive',
 ] as const
 
 Deno.test('pushText book kinds ko', () => {

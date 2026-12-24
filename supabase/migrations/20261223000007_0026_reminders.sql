@@ -51,7 +51,7 @@ revoke all on public.book_reminders from anon, authenticated;
 grant select on public.book_reminders to service_role;
 
 -- 3. 하루 한 번: 대상 책마다 최대 1개(1번째 또는 2번째)를 발신함에 넣고, 넣은 수를 반환.
---    2번째는 1번째가 이번 실행보다 먼저(=이전 실행에서) 나갔을 때만 → 늦게 1번째가 나가도 2번째는 다음 날 이후.
+--    2번째는 1번째가 오늘(KST)보다 전 날짜에 나갔을 때만 → 늦게 1번째가 나가거나 같은 날 수동으로 또 돌려도 2번째는 다음 날 이후.
 --    받는 사람(알림을 받을 사람)이 active 가 아니면 보내지도 기록하지도 않는다.
 --    R1 은 받을 사람(pass_to)도 active 일 때만 (나간 멤버에게 보내라고 재촉하지 않음).
 create function public.send_reminders() returns int
@@ -77,6 +77,7 @@ begin
              case when b.status = 'READING' then 28 else 7 end                as second_day,
              v_today - (b.state_since at time zone 'Asia/Seoul')::date        as days,
              (select count(*) from public.requests q
+               join public.members qm on qm.id = q.member_id and qm.status = 'active'
                where q.book_id = b.id and q.member_id <> b.holder_id)::int    as waiting
         from public.books b
        where b.status in ('READY_TO_PASS', 'RETURNING', 'READING', 'IN_TRANSIT')
@@ -84,7 +85,7 @@ begin
     select c.*,
            case
              when s1.book_id is null then 1
-             when s1.sent_at < v_start and s2.book_id is null and c.days >= c.second_day then 2
+             when (s1.sent_at at time zone 'Asia/Seoul')::date < v_today and s2.book_id is null and c.days >= c.second_day then 2
            end as stage
       from cand c
       join public.members m on m.id = c.recipient and m.status = 'active'

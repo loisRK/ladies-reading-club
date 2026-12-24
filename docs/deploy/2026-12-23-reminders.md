@@ -55,6 +55,7 @@ select id, title, status, days, waiting, sent,
  order by days desc;
 ```
 - [ ] 크론 1행, `state_since is null` 0
+- 늦게 배포하는 경우: 12-23에 멈춘 책이 배포 날 이미 7일째를 넘었다면, 첫 실행에 1번째가 나가고 바로 다음 날 2번째가 이어서 나간다(연달아 2통). 미리보기 쿼리를 확인하고 배포 전에 Lois와 상의한다.
 - [ ] 미리보기: 설계(5.1) 기준으로 12-23에 상태가 바뀐 책이 가장 이르므로 `first_due_kst`가 2026-12-26 이후. `due_now`가 true인 책이 너무 많으면(첫날 몰림) 크론 전에 Lois와 상의.
 - 첫 실행 뒤 (10:00 KST 이후) 확인:
   ```sql

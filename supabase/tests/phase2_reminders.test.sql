@@ -4,7 +4,7 @@
 begin;
 -- 시드의 시험용 책이 있어도 빈 책 표에서 시작한다 (롤백되는 트랜잭션 안)
 truncate public.books restart identity cascade;
-select plan(58);
+select plan(65);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'bori.remind@example.com',   '{"full_name":"보리R"}'),
@@ -178,6 +178,33 @@ update public.book_reminders set sent_at = sent_at - interval '1 day' where book
 select is(pg_temp.run(), 1, '다음 실행 → 2번째 1건');
 select is(pg_temp.stages((select id from b4)), 'remind_send:1,remind_send:2', '늦은 경우도 기록 1·2번째');
 delete from public.books where id = (select id from b4);
+
+-- ───────── 같은 KST 날짜에 수동으로 다시 실행해도 2번째는 안 나감 ─────────
+create temp table b9 as select pg_temp.book('같은 날 두 번', 'READY_TO_PASS', '두부R', '두부R', '콩이R') as id;
+select pg_temp.age((select id from b9), 8);
+select is(pg_temp.run(), 1, '같은 날: 8일째 1번째 1건');
+-- 1번째가 오늘(KST) 0시에 나간 것으로: 이번 실행보다 먼저지만 같은 KST 날짜
+update public.book_reminders
+   set sent_at = date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul'
+ where book_id = (select id from b9);
+select is(pg_temp.run(), 0, '같은 KST 날짜에 다시 실행 → 2번째 안 나감');
+select is(pg_temp.stages((select id from b9)), 'remind_send:1', '같은 날: 기록은 1번째뿐');
+-- 1번째가 전날(KST) 마지막 순간에 나간 것으로 → 이제 2번째
+update public.book_reminders
+   set sent_at = (date_trunc('day', now() at time zone 'Asia/Seoul') at time zone 'Asia/Seoul') - interval '1 minute'
+ where book_id = (select id from b9);
+select is(pg_temp.run(), 1, '1번째가 전날(KST)이면 2번째 1건');
+delete from public.books where id = (select id from b9);
+
+-- ───────── R2: 기다리는 사람은 활성 멤버만 ─────────
+create temp table b10 as select pg_temp.book('활성만 셈', 'READING', '콩이R', '보리R', null) as id;
+select pg_temp.age((select id from b10), 21);
+insert into public.requests (book_id, member_id) values ((select id from b10), pg_temp.uid('밤톨R'));  -- 밤톨R 은 비활성
+select is(pg_temp.run(), 0, 'R2 신청이 비활성 멤버뿐 → 0건');
+insert into public.requests (book_id, member_id) values ((select id from b10), pg_temp.uid('모모R'));
+select is(pg_temp.run(), 1, 'R2 활성 1 + 비활성 1 → 1건');
+select is(pg_temp.params() ->> 'n', '1', 'R2 n = 활성 멤버 신청만');
+delete from public.books where id = (select id from b10);
 
 -- ───────── 44~46. 비활성 멤버·ARCHIVED 제외 ─────────
 create temp table b5 as select pg_temp.book('비활성 받을 사람', 'IN_TRANSIT', '보리R', '보리R', '밤톨R') as id;
