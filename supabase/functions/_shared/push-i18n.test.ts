@@ -71,3 +71,16 @@ Deno.test('book_sent: 한 권·여러 권 문구', () => {
   assertEquals(pushText('book_sent_many', 'ko', { from: '두부', title: '궤도', more: '2' }).body, "🚚 두부가 『궤도』 외 2권을 보냈어요. 받으면 '받았어요'를 눌러 주세요")
   assertEquals(pushText('book_sent', 'en', { from: 'Momo', title: 'Whale' }).body, '🚚 Momo sent "Whale". Tap "Got it" when it arrives')
 })
+
+Deno.test('리마인드 4종 문구', () => {
+  assertEquals(pushText('remind_send', 'ko', { to: '모모', title: '고래' }).body, "📦 모모가 『고래』를 기다리고 있어요. 보내면 '보냈어요'를 눌러 주세요")
+  assertEquals(pushText('remind_return', 'ko', { to: '밤톨', title: '궤도' }).body, "🏠 『궤도』 주인 밤톨에게 돌려주세요. 보내면 '보냈어요'를 눌러 주세요")
+  assertEquals(pushText('remind_reading', 'ko', { title: '고래', n: '2' }).body, '📖 『고래』 잘 읽고 있어요? 기다리는 친구가 2명 있어요')
+  assertEquals(pushText('remind_receive', 'ko', { title: '궤도' }).body, "🚚 『궤도』 받았으면 '받았어요'를 눌러 주세요")
+  assertEquals(pushText('remind_send', 'en', { to: '모모', title: '고래' }).body, "📦 모모 is waiting for \"고래\". Tap 'Sent it' once you've sent it")
+  assertEquals(pushText('remind_return', 'en', { to: '밤톨', title: '궤도' }).body, "🏠 Please return \"궤도\" to 밤톨. Tap 'Sent it' once you've sent it")
+  assertEquals(pushText('remind_reading', 'en', { title: '고래', n: '2' }).body, '📖 How\'s "고래" going? 2 friend(s) are waiting')
+  assertEquals(pushText('remind_receive', 'en', { title: '궤도' }).body, "🚚 Got \"궤도\"? Tap 'Got it'")
+  assertEquals(pushText('remind_send', 'ko').title, '교환독서')
+  assertEquals(pushText('remind_send', 'en').title, 'Book Relay')
+})
